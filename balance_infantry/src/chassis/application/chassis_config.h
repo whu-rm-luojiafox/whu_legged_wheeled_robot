@@ -2,7 +2,7 @@
 #define CHASSIS_CONFIG_H
 
 /* 2026-10-15：云台朝向车头时的编码器角度（deg）。 */
-#define CHASSIS_GIMBAL_FORWARD_DEG 42.8f
+#define CHASSIS_GIMBAL_FORWARD_DEG -79.71f
 
 #include "struct_typedef.h"
 
@@ -11,12 +11,18 @@
  * tune_* 保持为独立标量，便于调试器按 ELF/DWARF 名称安全读写。 */
 /* 跟随外环为角差 P + 相对转速 D + 云台速度前馈，不维护额外 PID 对象。 */
 #define FOLLOW_KP_RAD_S_PER_DEG 0.10f
-//腿长设定PID
-#define LEG_SET_PID_KP 350.0f
-#define LEG_SET_PID_KI 0.8f
-#define LEG_SET_PID_KD 300.0f
+//腿长设定PID：左右腿分别保存编译默认值
+#define LEG_L_SET_PID_KP 350.0f
+#define LEG_L_SET_PID_KI 1.05f
+#define LEG_L_SET_PID_KD 380.0f
+#define LEG_L_SET_PID_IOUT 30.0f
+
+#define LEG_R_SET_PID_KP 350.0f
+#define LEG_R_SET_PID_KI 1.05f
+#define LEG_R_SET_PID_KD 380.0f
+#define LEG_R_SET_PID_IOUT 30.0f
+
 #define LEG_SET_PID_OUT 60.0f
-#define LEG_SET_PID_IOUT 30.0f
 
 //roll轴水平pid
 #define ROLL_PID_KP 220.0f
@@ -48,9 +54,7 @@
 #define STARTUP_JOINT_TORQUE_SLEW_NM_S 20.0f
 #define STARTUP_LQR_BLEND_TIME_S 2.0f /* 交接时才从后摆角平滑回到配平角。 */
 
-/* 腿长、roll：每个控制周期同步到 PID，并将已有积分输出收回新限幅内。 */
-extern volatile float tune_leg_ki;
-extern volatile float tune_leg_i_limit;
+/* roll：每个控制周期同步到 PID，并将已有积分输出收回新限幅内。 */
 extern volatile float tune_roll_ki;
 extern volatile float tune_roll_i_limit;
 /* 跟随：角差单位 deg，输出角速度 rad/s，加速度 rad/s²。 */

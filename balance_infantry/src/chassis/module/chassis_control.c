@@ -14,8 +14,6 @@ chassis_feedforward_t chassis_feedforward __attribute__((section(".bss.chassis_f
 chassis_balance_reference_t chassis_balance_reference
     __attribute__((section(".bss.chassis_balance_reference")));
 chassis_lqr_feedback_t chassis_lqr_feedback __attribute__((section(".bss.chassis_lqr_feedback")));
-volatile fp32 tune_leg_ki __attribute__((section(".data.tune_leg_ki"))) = LEG_SET_PID_KI;
-volatile fp32 tune_leg_i_limit __attribute__((section(".data.tune_leg_i_limit"))) = LEG_SET_PID_IOUT;
 volatile fp32 tune_roll_ki __attribute__((section(".data.tune_roll_ki"))) = ROLL_PID_KI;
 volatile fp32 tune_roll_i_limit __attribute__((section(".data.tune_roll_i_limit"))) = ROLL_PID_IOUT;
 volatile uint8_t tune_com_ff_enable __attribute__((section(".data.tune_com_ff_enable"))) = 0u;
@@ -31,7 +29,7 @@ fp32 jump_stand_PD_R[2] = {30000000.0f, 10.0f};
 fp32 jump_canstacting_PD_L[2] = {30000000.0f, 10.0f};
 fp32 jump_canstacting_PD_R[2] = {30000000.0f, 10.0f};
 
-static void chassis_apply_pid_tuning(chassis_move_t *chassis);
+static void chassis_apply_roll_pid_tuning(chassis_move_t *chassis);
 static void chassis_calculate_lqr_feedback(const chassis_move_t *chassis, const float gain[4][10]);
 static void chassis_apply_com_feedforward(chassis_move_t *chassis, float dt_s);
 
@@ -68,10 +66,11 @@ static void calculate_roll(chassis_move_t *c, float dt_s)
 
 void chassisControlInit(chassis_move_t *c)
 {
-    const fp32 leg_pid[3] = {LEG_SET_PID_KP, LEG_SET_PID_KI, LEG_SET_PID_KD};
+    const fp32 leg_L_pid[3] = {LEG_L_SET_PID_KP, LEG_L_SET_PID_KI, LEG_L_SET_PID_KD};
+    const fp32 leg_R_pid[3] = {LEG_R_SET_PID_KP, LEG_R_SET_PID_KI, LEG_R_SET_PID_KD};
     const fp32 roll_pid[3] = {ROLL_PID_KP, ROLL_PID_KI, ROLL_PID_KD};
-    PID_init(&c->leg_L_length_pid, PID_POSITION, leg_pid, LEG_SET_PID_OUT, LEG_SET_PID_IOUT);
-    PID_init(&c->leg_R_length_pid, PID_POSITION, leg_pid, LEG_SET_PID_OUT, LEG_SET_PID_IOUT);
+    PID_init(&c->leg_L_length_pid, PID_POSITION, leg_L_pid, LEG_SET_PID_OUT, LEG_L_SET_PID_IOUT);
+    PID_init(&c->leg_R_length_pid, PID_POSITION, leg_R_pid, LEG_SET_PID_OUT, LEG_R_SET_PID_IOUT);
     PID_init(&c->chassis_roll_pid, PID_POSITION, roll_pid, ROLL_PID_OUT, ROLL_PID_IOUT);
 }
 
@@ -93,12 +92,8 @@ static void apply_integral_tuning(pid_type_def *pid, fp32 ki, fp32 limit)
         pid->Iout = -limit;
 }
 
-static void chassis_apply_pid_tuning(chassis_move_t *chassis)
+static void chassis_apply_roll_pid_tuning(chassis_move_t *chassis)
 {
-    const float leg_ki = tune_leg_ki;
-    const float leg_limit = tune_leg_i_limit;
-    apply_integral_tuning(&chassis->leg_L_length_pid, leg_ki, leg_limit);
-    apply_integral_tuning(&chassis->leg_R_length_pid, leg_ki, leg_limit);
     apply_integral_tuning(&chassis->chassis_roll_pid, tune_roll_ki, tune_roll_i_limit);
 }
 
@@ -178,7 +173,7 @@ void chassisControlCalculate(chassis_move_t *bl_ctrl, float dt_s)
     chassis_leg_posture_t *right = &bl_ctrl->chassis_posture_info.chassis_posture_R;
     bl_ctrl->swing_velocity_active = 0u;
     bl_ctrl->swing_rate_L = bl_ctrl->swing_rate_R = 0.0f;
-    chassis_apply_pid_tuning(bl_ctrl);
+    chassis_apply_roll_pid_tuning(bl_ctrl);
     chassis_balance_reference_step(&chassis_balance_reference, bl_ctrl->mode.chassis_mode == ENABLE_CHASSIS,
                                    tune_balance_pitch_rad, tune_balance_leg_ground_rad, dt_s);
 
