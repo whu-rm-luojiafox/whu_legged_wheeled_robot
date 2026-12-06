@@ -1,5 +1,6 @@
 {
     "files.encoding": "utf8",
     "files.autoGuessEncoding": false,
-    "cmake.sourceDirectory": "E:/02GC/balance_infantry/balance_infantry"
+    "cmake.sourceDirectory": "D:/AAA_RM/D/balance_infantry/balance_infantry/balance_infantry",
+    "emberprobe.sampleFrequencyHz": 30
 }

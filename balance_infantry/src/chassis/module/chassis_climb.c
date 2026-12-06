@@ -11,7 +11,7 @@
 
 #define CLIMB_HIGH_LENGTH_M 0.40f
 #define CLIMB_PULL_LENGTH_M 0.14f
-#define CLIMB_LENGTH_ERROR_M 0.06f
+#define CLIMB_LENGTH_ERROR_M 0.08f
 #define CLIMB_EXTEND_LENGTH_ERROR_M 0.040f
 
 /* -------------------------- 速度参数 -------------------------- */
@@ -432,7 +432,7 @@ void chassisClimbProcess(chassis_move_t *chassis)
         {
             fp32 lengthSet;
 
-            posture->foot_speed_set = 0.3f;
+            posture->foot_speed_set = 0.8f;
 
             lengthSet = climbSmoothLength(ctx->motionStartLength, ctx->normalLegLength, now, ctx->stateTick,
                                           CLIMB_STAND_TIME_MS);

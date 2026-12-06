@@ -12,8 +12,8 @@
       "generator": "Ninja",
       "toolchainFile": "${sourceDir}/cmake/toolchains/armclang.cmake",
       "cacheVariables": {
-        "CMAKE_MAKE_PROGRAM": "$penv{LOCALAPPDATA}/Microsoft/WinGet/Packages/Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe/ninja.exe",
-        "ARMCLANG_ROOT": "D:/Keil5/ARM/ARMCLANG",
+        "CMAKE_MAKE_PROGRAM": "D:/DevTools/Ninja/ninja.exe",
+        "ARMCLANG_ROOT": "D:/ArmTools/ARMCLANG-6.21.24",
         "CMAKE_BUILD_TYPE": "Release"
       }
     },
