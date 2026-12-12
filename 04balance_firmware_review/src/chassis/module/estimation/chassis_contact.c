@@ -23,14 +23,16 @@ static void calculate_wheel_vertical_acceleration(chassis_posture_info_t *postur
 /* 每侧支撑力由关节力投影、轮端重力和惯性力合成。 */
 static void update_support_forces(chassis_posture_info_t *posture, torque_info_t *torque)
 {
-    torque->forque_L = torque->joint_vertical_torque_L * cos(posture->chassis_posture_L.leg_angle) -
-                       torque->joint_horizontal_torque_L * sin(posture->chassis_posture_L.leg_angle) /
-                           posture->chassis_posture_L.leg_length;
-    torque->forque_R = torque->joint_vertical_torque_R * cos(posture->chassis_posture_R.leg_angle) -
-                       torque->joint_horizontal_torque_R * sin(posture->chassis_posture_R.leg_angle) /
-                           posture->chassis_posture_R.leg_length;
-    const fp32 projected_left = fp32_constrain(torque->forque_L, -100.0f, 100.0f);
-    const fp32 projected_right = fp32_constrain(torque->forque_R, -100.0f, 100.0f);
+    torque->projected_force_left_n =
+        torque->joint_vertical_torque_L * cos(posture->chassis_posture_L.leg_angle) -
+        torque->joint_horizontal_torque_L * sin(posture->chassis_posture_L.leg_angle) /
+            posture->chassis_posture_L.leg_length;
+    torque->projected_force_right_n =
+        torque->joint_vertical_torque_R * cos(posture->chassis_posture_R.leg_angle) -
+        torque->joint_horizontal_torque_R * sin(posture->chassis_posture_R.leg_angle) /
+            posture->chassis_posture_R.leg_length;
+    const fp32 projected_left = fp32_constrain(torque->projected_force_left_n, -100.0f, 100.0f);
+    const fp32 projected_right = fp32_constrain(torque->projected_force_right_n, -100.0f, 100.0f);
     calculate_wheel_vertical_acceleration(posture);
     torque->supportive_force_L =
         projected_left + wheel_mass_kg * gravity_m_s2 + wheel_mass_kg * posture->foot_accel_L;

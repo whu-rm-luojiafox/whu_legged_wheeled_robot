@@ -5,7 +5,6 @@
 #include "chassis_balance.h"
 #include "chassis_leg_math.h"
 #include "chassis_mode.h"
-#include "chassis_observer.h"
 #include "chassis_climb.h"
 #include "chassis_recovery.h"
 #include "lqr.h"
@@ -21,12 +20,13 @@ static void calculate_roll(chassis_move_t *c, float dt_s)
     const chassis_posture_info_t *p = &c->chassis_posture_info;
     const uint8_t blending = chassis_recovery_is_active() && chassis_recovery_balance_scale() > 0.0f;
     if ((!chassis_is_balancing_on_ground(c) && !blending) || !isfinite(dt_s) || dt_s <= 0.0f ||
-        dt_s > 0.05f || !isfinite(p->roll_angle) || !isfinite(p->roll_angle_set) || !isfinite(p->roll_gyro))
+        dt_s > 0.05f || !isfinite(p->roll_angle) || !isfinite(c->reference.roll_rad) ||
+        !isfinite(p->roll_gyro))
     {
         PID_clear(pid);
         return;
     }
-    pid->set = p->roll_angle_set;
+    pid->set = c->reference.roll_rad;
     pid->fdb = p->roll_angle;
     pid->error[0] = pid->set - pid->fdb;
     pid->Pout = pid->Kp * pid->error[0];
@@ -38,7 +38,7 @@ static void calculate_roll(chassis_move_t *c, float dt_s)
                                      fabsf(c->joint_motor_2.torque_out) >= JOINT_TORQUE_LIMIT - 0.01f ||
                                      fabsf(c->joint_motor_3.torque_out) >= JOINT_TORQUE_LIMIT - 0.01f ||
                                      fabsf(c->joint_motor_4.torque_out) >= JOINT_TORQUE_LIMIT - 0.01f;
-    /* Allow unwinding, but do not accumulate against the PID output limit. */
+    /* 饱和时只允许反向消除积分。 */
     if ((!actuator_limited && fabsf(raw_output) <= pid->max_out) ||
         (actuator_limited ? pid->Iout * delta_i < 0.0f : raw_output * delta_i <= 0.0f))
         pid->Iout = candidate;
@@ -74,33 +74,27 @@ static void apply_integral_tuning(pid_type_def *pid, fp32 ki, fp32 limit)
         pid->Iout = -limit;
 }
 
-static void chassis_calculate_lqr_feedback(const chassis_move_t *chassis, const float gain[4][10],
-                                           float cross_leg_scale)
+/* 误差只从已提交的目标和本拍观测形成。旧调试字段不再参与目标计算。 */
+static void calculate_lqr_feedback(const chassis_posture_info_t *posture, const chassis_odometry_t *odom,
+                                   const chassis_reference_t *ref, const float gain[4][10],
+                                   float cross_leg_scale)
 {
-    const chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     const chassis_leg_posture_t *left = &posture->chassis_posture_L;
     const chassis_leg_posture_t *right = &posture->chassis_posture_R;
     /* 数组下标与 K 的列一一对应；全部采用“目标 - 测量”。 */
     const float state_error[CHASSIS_LQR_STATE_COUNT] = {
-        [LQR_X_POSITION] =
-            chassis_odometry.sample_valid ? posture->foot_distance_set - posture->foot_distance_K : 0.0f,
-        [LQR_X_SPEED] =
-            chassis_odometry.sample_valid ? posture->foot_speed_set - posture->foot_speed_KF : 0.0f,
-        [LQR_X_YAW] = posture->yaw_angle_sett - posture->yaw_angle_total,
-        [LQR_X_YAW_RATE] = posture->yaw_gyro_set - posture->yaw_gyro,
-        [LQR_X_LEG_L_ANGLE] =
-            left->leg_angle_set + chassis_balance_reference.leg_ground_rad - left->leg_angle,
+        [LQR_X_POSITION] = odom->sample_valid ? ref->distance_m - odom->distance_m : 0.0f,
+        [LQR_X_SPEED] = odom->sample_valid ? ref->speed_m_s - odom->speed_m_s : 0.0f,
+        [LQR_X_YAW] = ref->yaw_rad - posture->yaw_angle_total,
+        [LQR_X_YAW_RATE] = ref->yaw_rate_rad_s - posture->yaw_gyro,
+        [LQR_X_LEG_L_ANGLE] = ref->left_rad + chassis_balance_reference.leg_ground_rad - left->leg_angle,
         [LQR_X_LEG_L_RATE] = -left->leg_gyro,
-        [LQR_X_LEG_R_ANGLE] =
-            right->leg_angle_set + chassis_balance_reference.leg_ground_rad - right->leg_angle,
+        [LQR_X_LEG_R_ANGLE] = ref->right_rad + chassis_balance_reference.leg_ground_rad - right->leg_angle,
         [LQR_X_LEG_R_RATE] = -right->leg_gyro,
         [LQR_X_BODY_PITCH] =
             posture->pitch_angle_set + chassis_balance_reference.pitch_rad - posture->pitch_angle,
         [LQR_X_BODY_PITCH_RATE] = posture->pitch_gyro_set - posture->pitch_gyro};
-    const uint8_t blending = chassis_recovery_is_active() && chassis_recovery_balance_scale() > 0.0f;
-    chassis_lqr_feedback_calculate(
-        gain, state_error, (chassis_is_balancing_on_ground(chassis) || blending) ? cross_leg_scale : 0.0f,
-        &chassis_lqr_feedback);
+    chassis_lqr_feedback_calculate(gain, state_error, cross_leg_scale, &chassis_lqr_feedback);
 }
 
 static void chassis_apply_com_feedforward(chassis_move_t *chassis, const chassis_balance_params_t *balance,
@@ -117,40 +111,29 @@ static void chassis_apply_com_feedforward(chassis_move_t *chassis, const chassis
 
 static void apply_airborne_torque(chassis_move_t *chassis)
 {
-    // 处理 joint_balancing_torque（平衡力矩）
+    /* 离地侧保留摆腿角反馈，清零轮端力矩。 */
     if (chassis->flag_info.suspend_flag_R == OFF_GROUND)
     {
         chassis->torque_info.joint_balancing_torque_R =
             (+LQR[LQR_U_LEG_R][LQR_X_LEG_R_ANGLE] *
-                 (chassis->chassis_posture_info.chassis_posture_R.leg_angle_set -
-                  chassis->chassis_posture_info.chassis_posture_R.leg_angle) +
+                 (chassis->reference.right_rad - chassis->chassis_posture_info.chassis_posture_R.leg_angle) +
              LQR[LQR_U_LEG_R][LQR_X_LEG_R_RATE] *
                  (0.0f - chassis->chassis_posture_info.chassis_posture_R.leg_gyro));
         chassis->torque_info.joint_moving_torque_R = 0.0f;
+        chassis->torque_info.foot_balancing_torque_R = 0.0f;
+        chassis->torque_info.foot_moving_torque_R = 0.0f;
     }
 
     if (chassis->flag_info.suspend_flag_L == OFF_GROUND)
     {
         chassis->torque_info.joint_balancing_torque_L =
             (+LQR[LQR_U_LEG_L][LQR_X_LEG_L_ANGLE] *
-                 (chassis->chassis_posture_info.chassis_posture_L.leg_angle_set -
-                  chassis->chassis_posture_info.chassis_posture_L.leg_angle) +
+                 (chassis->reference.left_rad - chassis->chassis_posture_info.chassis_posture_L.leg_angle) +
              LQR[LQR_U_LEG_L][LQR_X_LEG_L_RATE] *
                  (0.0f - chassis->chassis_posture_info.chassis_posture_L.leg_gyro));
         chassis->torque_info.joint_moving_torque_L = 0.0f;
-    }
-
-    // 处理 foot 相关力矩
-    if (chassis->flag_info.suspend_flag_R == OFF_GROUND)
-    {
-        chassis->torque_info.foot_balancing_torque_R = 0.0f;
-        chassis->torque_info.foot_moving_torque_R = 0;
-    }
-
-    if (chassis->flag_info.suspend_flag_L == OFF_GROUND)
-    {
         chassis->torque_info.foot_balancing_torque_L = 0.0f;
-        chassis->torque_info.foot_moving_torque_L = 0;
+        chassis->torque_info.foot_moving_torque_L = 0.0f;
     }
 }
 
@@ -164,15 +147,15 @@ static void calculate_leg_support(chassis_move_t *chassis, const chassis_jump_pa
     {
         const chassis_pd_t l = stage == EXTENDING_LEGS ? jump->extend_left : jump->retract_left;
         const chassis_pd_t r = stage == EXTENDING_LEGS ? jump->extend_right : jump->retract_right;
-        chassis->torque_info.joint_stand_torque_L =
-            l.kp * (left->leg_length_set - left->leg_length) + l.kd * (0.0f - left->leg_dlength_jacobian);
-        chassis->torque_info.joint_stand_torque_R =
-            r.kp * (right->leg_length_set - right->leg_length) + r.kd * (0.0f - right->leg_dlength_jacobian);
+        chassis->torque_info.joint_stand_torque_L = l.kp * (chassis->reference.left_m - left->leg_length) +
+                                                    l.kd * (0.0f - left->leg_dlength_jacobian);
+        chassis->torque_info.joint_stand_torque_R = r.kp * (chassis->reference.right_m - right->leg_length) +
+                                                    r.kd * (0.0f - right->leg_dlength_jacobian);
     }
     else
     {
-        PID_calc(&chassis->leg_L_length_pid, left->leg_length, left->leg_length_set);
-        PID_calc(&chassis->leg_R_length_pid, right->leg_length, right->leg_length_set);
+        PID_calc(&chassis->leg_L_length_pid, left->leg_length, chassis->reference.left_m);
+        PID_calc(&chassis->leg_R_length_pid, right->leg_length, chassis->reference.right_m);
         chassis->torque_info.joint_stand_torque_L =
             chassis->leg_L_length_pid.out +
             (chassis->flag_info.suspend_flag_L == OFF_GROUND ? 0.6f * FEED_f : FEED_f);
@@ -190,10 +173,10 @@ static void apply_leg_feedback(chassis_move_t *chassis)
     {
         /* 空中收腿阶段只保留各腿自身的角度和角速度反馈。 */
         chassis->torque_info.joint_balancing_torque_L =
-            (+LQR[LQR_U_LEG_L][LQR_X_LEG_L_ANGLE] * (left->leg_angle_set - left->leg_angle) +
+            (+LQR[LQR_U_LEG_L][LQR_X_LEG_L_ANGLE] * (chassis->reference.left_rad - left->leg_angle) +
              LQR[LQR_U_LEG_L][LQR_X_LEG_L_RATE] * (0.0f - left->leg_gyro));
         chassis->torque_info.joint_balancing_torque_R =
-            (+LQR[LQR_U_LEG_R][LQR_X_LEG_R_ANGLE] * (right->leg_angle_set - right->leg_angle) +
+            (+LQR[LQR_U_LEG_R][LQR_X_LEG_R_ANGLE] * (chassis->reference.right_rad - right->leg_angle) +
              LQR[LQR_U_LEG_R][LQR_X_LEG_R_RATE] * (0.0f - right->leg_gyro));
 
         chassis->torque_info.joint_moving_torque_L = 0.0f;
@@ -232,7 +215,8 @@ static void apply_wheel_feedback_and_limits(chassis_move_t *chassis)
         fp32_constrain(chassis->torque_info.joint_moving_torque_R, -MAX_ACCL_JOINT, MAX_ACCL_JOINT);
 }
 
-void chassis_control_calculate(chassis_move_t *chassis, const chassis_parameters_t *params, float dt_s)
+void chassis_control_calculate(chassis_move_t *chassis, const chassis_odometry_t *odometry,
+                               const chassis_parameters_t *params, float dt_s)
 {
     chassis_leg_posture_t *left = &chassis->chassis_posture_info.chassis_posture_L;
     chassis_leg_posture_t *right = &chassis->chassis_posture_info.chassis_posture_R;
@@ -258,7 +242,10 @@ void chassis_control_calculate(chassis_move_t *chassis, const chassis_parameters
     chassis->torque_info.joint_roll_torque_L = chassis->chassis_roll_pid.out;
 
     calculate_leg_support(chassis, &params->jump);
-    chassis_calculate_lqr_feedback(chassis, LQR, balance->cross_leg_scale);
+    const uint8_t blending = chassis_recovery_is_active() && chassis_recovery_balance_scale() > 0.0f;
+    const float cross_scale =
+        chassis_is_balancing_on_ground(chassis) || blending ? balance->cross_leg_scale : 0.0f;
+    calculate_lqr_feedback(&chassis->chassis_posture_info, odometry, &chassis->reference, LQR, cross_scale);
     apply_leg_feedback(chassis);
     apply_wheel_feedback_and_limits(chassis);
     chassis_apply_com_feedforward(chassis, balance, dt_s);
@@ -293,12 +280,6 @@ static void record_joint_torque_components(torque_info_t *record, const chassis_
     record->joint_horizontal_torque_temp2_R = right->balance_second_nm;
 }
 
-/* 从速度模式切回时，用实测承载力矩作为斜率限制的起点。 */
-static float previous_joint_torque(const joint_motor_t *motor)
-{
-    return motor->velocity_native ? motor->torque_get : motor->torque_out;
-}
-
 static void compose_wheel_and_leg_torques(chassis_move_t *chassis, uint8_t climb_length_only)
 {
     chassis->torque_info.foot_horizontal_torque_L =
@@ -331,14 +312,53 @@ static void compose_wheel_and_leg_torques(chassis_move_t *chassis, uint8_t climb
         chassis->torque_info.joint_stand_torque_R + chassis->torque_info.joint_roll_torque_R;
 }
 
+/* 左右腿局部坐标系不同，映射结果按实际电机顺序 1、2、3、4 返回。 */
+static void map_joint_requests(chassis_move_t *chassis, float request_nm[4])
+{
+    /* N=d(phi1,phi2)/d(length,Q0) 是逆运动学雅可比。
+     * phi1=-q_first, phi2=q_second，故电机力矩为
+     * diag(-1,+1)*N^(-T)*[F,T_local]，不能遗漏电机坐标变换。
+     * 左腿电机顺序为 (1,2)，theta_L=Q0；右腿为 (4,3)，theta_R=-Q0。
+     * 因此 T_local_L=T_model_L，T_local_R=-T_model_R。
+     */
+    const chassis_leg_jacobian_t left_jacobian =
+        chassis_leg_inverse_jacobian(&chassis->chassis_posture_info.chassis_posture_L);
+    const chassis_leg_jacobian_t right_jacobian =
+        chassis_leg_inverse_jacobian(&chassis->chassis_posture_info.chassis_posture_R);
+    chassis->mapping_info.invJ1_L = left_jacobian.n11;
+    chassis->mapping_info.invJ2_L = left_jacobian.n21;
+    chassis->mapping_info.invJ3_L = left_jacobian.n12;
+    chassis->mapping_info.invJ4_L = left_jacobian.n22;
+    chassis->mapping_info.invJ1_R = right_jacobian.n11;
+    chassis->mapping_info.invJ2_R = right_jacobian.n21;
+    chassis->mapping_info.invJ3_R = right_jacobian.n12;
+    chassis->mapping_info.invJ4_R = right_jacobian.n22;
+
+    const chassis_leg_motor_torque_t left_torque =
+        chassis_leg_map_wrench(left_jacobian, chassis->torque_info.joint_vertical_torque_L,
+                               chassis->torque_info.joint_horizontal_torque_L, 0);
+    const chassis_leg_motor_torque_t right_torque =
+        chassis_leg_map_wrench(right_jacobian, chassis->torque_info.joint_vertical_torque_R,
+                               chassis->torque_info.joint_horizontal_torque_R, 1);
+    record_joint_torque_components(&chassis->torque_info, &left_torque, &right_torque);
+
+    request_nm[0] = left_torque.support_first_nm + left_torque.balance_first_nm;
+    request_nm[1] = left_torque.support_second_nm + left_torque.balance_second_nm;
+    request_nm[2] = right_torque.support_second_nm + right_torque.balance_second_nm;
+    request_nm[3] = right_torque.support_first_nm + right_torque.balance_first_nm;
+}
+
 void chassis_control_map(chassis_move_t *chassis, float dt_s)
 {
     if (chassis_recovery_is_active())
         startup_torque_ramp = 1u;
-    const float previous_torque_1 = previous_joint_torque(&chassis->joint_motor_1);
-    const float previous_torque_2 = previous_joint_torque(&chassis->joint_motor_2);
-    const float previous_torque_3 = previous_joint_torque(&chassis->joint_motor_3);
-    const float previous_torque_4 = previous_joint_torque(&chassis->joint_motor_4);
+    joint_motor_t *const joints[4] = {&chassis->joint_motor_1, &chassis->joint_motor_2,
+                                      &chassis->joint_motor_3, &chassis->joint_motor_4};
+    /* 更新模式前保存斜坡起点。上拍处于速度模式时以反馈力矩为准。 */
+    float previous_nm[4];
+    for (unsigned i = 0; i < 4; ++i)
+        previous_nm[i] = joints[i]->velocity_native ? joints[i]->torque_get : joints[i]->torque_out;
+
     /* 所有目标和恢复力矩已更新；本周期只映射一次。
      * 进入 PULL_UP 时同周期清掉非腿长方向的输出。 */
     const uint8_t climb_length_only = chassis_climb_is_length_only();
@@ -377,63 +397,18 @@ void chassis_control_map(chassis_move_t *chassis, float dt_s)
         chassis_feedforward.applied_per_leg_nm = 0.0f;
     }
 
-    /* N=d(phi1,phi2)/d(length,Q0) 是逆运动学雅可比。
-     * phi1=-q_first, phi2=q_second，故电机力矩为
-     * diag(-1,+1)*N^(-T)*[F,T_local]，不能遗漏电机坐标变换。
-     * 左腿电机顺序为 (1,2)，theta_L=Q0；右腿为 (4,3)，theta_R=-Q0。
-     * 因此 T_local_L=T_model_L，T_local_R=-T_model_R。
-     */
-    const chassis_leg_jacobian_t left_jacobian =
-        chassis_leg_inverse_jacobian(&chassis->chassis_posture_info.chassis_posture_L);
-    const chassis_leg_jacobian_t right_jacobian =
-        chassis_leg_inverse_jacobian(&chassis->chassis_posture_info.chassis_posture_R);
-    chassis->mapping_info.invJ1_L = left_jacobian.n11;
-    chassis->mapping_info.invJ2_L = left_jacobian.n21;
-    chassis->mapping_info.invJ3_L = left_jacobian.n12;
-    chassis->mapping_info.invJ4_L = left_jacobian.n22;
-    chassis->mapping_info.invJ1_R = right_jacobian.n11;
-    chassis->mapping_info.invJ2_R = right_jacobian.n21;
-    chassis->mapping_info.invJ3_R = right_jacobian.n12;
-    chassis->mapping_info.invJ4_R = right_jacobian.n22;
-
     compose_wheel_and_leg_torques(chassis, climb_length_only);
-    const chassis_leg_motor_torque_t left_torque =
-        chassis_leg_map_wrench(left_jacobian, chassis->torque_info.joint_vertical_torque_L,
-                               chassis->torque_info.joint_horizontal_torque_L, 0);
-    const chassis_leg_motor_torque_t right_torque =
-        chassis_leg_map_wrench(right_jacobian, chassis->torque_info.joint_vertical_torque_R,
-                               chassis->torque_info.joint_horizontal_torque_R, 1);
-    record_joint_torque_components(&chassis->torque_info, &left_torque, &right_torque);
+    float request_nm[4];
+    map_joint_requests(chassis, request_nm);
 
-    chassis->joint_motor_1.torque_out = left_torque.support_first_nm + left_torque.balance_first_nm;
-    chassis->joint_motor_2.torque_out = left_torque.support_second_nm + left_torque.balance_second_nm;
-    chassis->joint_motor_4.torque_out = right_torque.support_first_nm + right_torque.balance_first_nm;
-    chassis->joint_motor_3.torque_out = right_torque.support_second_nm + right_torque.balance_second_nm;
-
-    /* PID 缩腿时为较低限幅；LQR 接管时逐步恢复到正常力矩范围。 */
-    chassis->joint_motor_1.torque_out =
-        limit_joint_torque(chassis->joint_motor_1.torque_out, previous_torque_1, dt_s);
-    chassis->joint_motor_2.torque_out =
-        limit_joint_torque(chassis->joint_motor_2.torque_out, previous_torque_2, dt_s);
-    chassis->joint_motor_3.torque_out =
-        limit_joint_torque(chassis->joint_motor_3.torque_out, previous_torque_3, dt_s);
-    chassis->joint_motor_4.torque_out =
-        limit_joint_torque(chassis->joint_motor_4.torque_out, previous_torque_4, dt_s);
-
-    /* LQR 交接时间结束后，若发送力矩还没追上请求，继续平滑到追上为止。
-     * 避免取消变化率限制的那一拍再出现一个力矩阶跃。 */
-    if (!chassis_recovery_is_active() &&
-        fabsf(chassis->joint_motor_1.torque_out -
-              fp32_constrain(left_torque.support_first_nm + left_torque.balance_first_nm, -JOINT_TORQUE_LIMIT,
-                             JOINT_TORQUE_LIMIT)) < 0.0001f &&
-        fabsf(chassis->joint_motor_2.torque_out -
-              fp32_constrain(left_torque.support_second_nm + left_torque.balance_second_nm,
-                             -JOINT_TORQUE_LIMIT, JOINT_TORQUE_LIMIT)) < 0.0001f &&
-        fabsf(chassis->joint_motor_3.torque_out -
-              fp32_constrain(right_torque.support_second_nm + right_torque.balance_second_nm,
-                             -JOINT_TORQUE_LIMIT, JOINT_TORQUE_LIMIT)) < 0.0001f &&
-        fabsf(chassis->joint_motor_4.torque_out -
-              fp32_constrain(right_torque.support_first_nm + right_torque.balance_first_nm,
-                             -JOINT_TORQUE_LIMIT, JOINT_TORQUE_LIMIT)) < 0.0001f)
+    /* LQR 交接后仍需等四路都追上请求，再退出变化率限制。 */
+    uint8_t settled = !chassis_recovery_is_active();
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        joints[i]->torque_out = limit_joint_torque(request_nm[i], previous_nm[i], dt_s);
+        const float target_nm = fp32_constrain(request_nm[i], -JOINT_TORQUE_LIMIT, JOINT_TORQUE_LIMIT);
+        settled = settled && fabsf(joints[i]->torque_out - target_nm) < 0.0001f;
+    }
+    if (settled)
         startup_torque_ramp = 0u;
 }

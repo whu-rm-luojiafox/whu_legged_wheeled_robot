@@ -51,7 +51,7 @@ void chassis_step(chassis_move_t *chassis, float dt_s, uint8_t mit_mask, uint8_t
     chassis_recovery_update(chassis, dt_s, mit_mask);
     chassis_reference_commit(&chassis->reference, &chassis->chassis_posture_info, link_fresh);
 
-    chassis_control_calculate(chassis, params, dt_s);
+    chassis_control_calculate(chassis, &chassis_odometry, params, dt_s);
     chassis_recovery_apply(chassis);
     chassis_control_map(chassis, dt_s);
 }

@@ -1,6 +1,9 @@
 #ifndef CHASSIS_RECOVERY_CONFIG_H
 #define CHASSIS_RECOVERY_CONFIG_H
 
+#define FALL_PITCH_RAD 0.80f
+#define FALL_ROLL_RAD 0.70f
+
 /* 起立/自救：双腿的对地角到位后开始缩腿。 */
 #define LEG_SWING_MOTOR_SPEED_RAD_S 0.80f
 #define STARTUP_SWING_DIRECTION (-1.0f) /* 手摆实测：前到后时机身局部角沿负方向跨过 ±π。 */

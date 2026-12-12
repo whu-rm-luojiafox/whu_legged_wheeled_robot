@@ -197,6 +197,26 @@ static void step(chassis_move_t *c, uint8_t fresh)
 }
 
 /* Real recovery, PID, LQR, mapping and grouped send. Only the hardware and observations are simulated. */
+/* 调试镜像故意填入无效值。控制器必须使用 reference 和传入的里程观测。 */
+static void test_control_inputs(const chassis_move_t *source)
+{
+    extern chassis_lqr_feedback_t chassis_lqr_feedback;
+    chassis_move_t copy = *source;
+    chassis_posture_info_t *p = &copy.chassis_posture_info;
+    const chassis_odometry_t odom = {.sample_valid = 1, .speed_m_s = .1f, .distance_m = .2f};
+    p->foot_speed_KF = p->foot_distance_K = p->foot_speed_set = p->foot_distance_set = NAN;
+    p->yaw_angle_sett = p->yaw_gyro_set = p->roll_angle_set = NAN;
+    p->chassis_posture_L.leg_angle_set = p->chassis_posture_R.leg_angle_set = NAN;
+    p->chassis_posture_L.leg_length_set = p->chassis_posture_R.leg_length_set = NAN;
+    assert(isnan(p->yaw_ref_rad));
+    chassis_control_calculate(&copy, &odom, &chassis_parameters, .004f);
+    assert(isfinite(chassis_lqr_feedback.left_wheel.total_nm));
+    assert(isfinite(chassis_lqr_feedback.right_leg.total_nm));
+    assert(chassis_lqr_feedback.left_wheel.speed_nm != 0.0f);
+    assert(copy.leg_L_length_pid.set == copy.reference.left_m);
+    assert(copy.leg_R_length_pid.set == copy.reference.right_m);
+}
+
 static void test_startup(const char *dump)
 {
     chassis_move_t *c = &chassis_move;
@@ -300,6 +320,7 @@ static void test_startup(const char *dump)
     c->command.vx_set = 1.0f;
     step(c, 15);
     assert(c->reference.speed_owner == REF_MOTION && c->chassis_posture_info.foot_speed_set == .5f);
+    test_control_inputs(c);
     /* 主动关闭保留斜率限制。无效的质心力矩必须立刻清空残留输出。 */
     extern chassis_feedforward_t chassis_feedforward;
     const float saved_moment = tune_com_ff_moment;

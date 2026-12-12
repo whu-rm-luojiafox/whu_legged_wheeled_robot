@@ -87,7 +87,13 @@ typedef struct
     fp32 yaw_accel, pitch_accel, roll_accel;
     fp32 x_accel, y_accel, z_accel;
 
-    fp32 yaw_angle_sett, pitch_angle_set, roll_angle_set;
+    /* 命名别名共享同一存储，旧调试表达式继续可用。 */
+    union
+    {
+        fp32 yaw_ref_rad;
+        fp32 yaw_angle_sett;
+    };
+    fp32 pitch_angle_set, roll_angle_set;
     fp32 yaw_gyro_set, pitch_gyro_set, roll_gyro_set;
 
     fp32 ideal_high;
@@ -140,7 +146,16 @@ typedef struct
     fp32 joint_vertical_torque_temp1_R, joint_vertical_torque_temp2_R;
     fp32 joint_vertical_torque_temp1_L, joint_vertical_torque_temp2_L;
 
-    fp32 forque_L, forque_R;
+    union
+    {
+        fp32 projected_force_left_n;
+        fp32 forque_L;
+    };
+    union
+    {
+        fp32 projected_force_right_n;
+        fp32 forque_R;
+    };
     fp32 supportive_force_L, supportive_force_R, last_supportive_force_L, last_supportive_force_R;
     fp32 balance_force_L, balance_force_R;
 } torque_info_t;

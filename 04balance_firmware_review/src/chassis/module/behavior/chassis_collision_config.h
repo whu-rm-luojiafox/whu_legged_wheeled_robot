@@ -1,9 +1,7 @@
 #ifndef CHASSIS_COLLISION_CONFIG_H
 #define CHASSIS_COLLISION_CONFIG_H
 
-/* 碰撞退离的编译期参数。 */
-/* Initial thresholds require restrained vehicle trials. The mass comes from
- * the existing model: body 12.01 + 2*leg 1.01 + 2*wheel .51 kg. */
+/* 模型总质量，车体 12.01 kg、两腿各 1.01 kg、两轮各 0.51 kg。 */
 #define COLLISION_MASS_KG 15.05f
 #define COLLISION_PUSH_FORCE_N 18.0f
 #define COLLISION_HIT_FORCE_N 35.0f
@@ -13,5 +11,21 @@
 #define COLLISION_RETREAT_DISTANCE_M 0.20f
 #define COLLISION_RETREAT_TIMEOUT_S 1.8f
 #define COLLISION_WHEEL_CURRENT_PER_NM 2598.20f
+
+/* 观测预热、推力与短时冲击确认 */
+#define COLLISION_READY_S 0.3f
+#define COLLISION_FORCE_FILTER_S 0.04f
+#define COLLISION_PUSH_TIME_S 0.35f
+#define COLLISION_PUSH_SPEED_M_S 0.2f
+#define COLLISION_HIT_ACCEL_M_S2 1.8f
+
+/* 制动、退离和松杆确认 */
+#define COLLISION_BRAKE_MIN_S 0.12f
+#define COLLISION_BRAKE_TIMEOUT_S 0.6f
+#define COLLISION_STOP_SPEED_M_S 0.08f
+#define COLLISION_BLOCKED_DELAY_S 0.25f
+#define COLLISION_RETREAT_ACCEL_M_S2 0.5f
+#define COLLISION_NEUTRAL_SPEED_M_S 0.02f
+#define COLLISION_RELEASE_S 0.2f
 
 #endif

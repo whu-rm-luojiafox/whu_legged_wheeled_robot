@@ -69,6 +69,10 @@ def run_tests(compiler):
     sources.append(COMMON / "components/controller/pid.c")
     with tempfile.TemporaryDirectory() as tmp:
         for name, board, files in (("control", "CHASSIS", [HOST / "control.c", *sources]),
+                                   ("behavior", "CHASSIS", [HOST / "behavior.c",
+                                        BOARD / "module/behavior/chassis_climb.c",
+                                        BOARD / "module/behavior/chassis_collision.c",
+                                        BOARD / "components/algorithm/user_lib.c"]),
                                    ("uart52", "CHASSIS", [HOST / "uart.c"]),
                                    ("uart8", "GIMBAL", [HOST / "uart.c"])):
             exe = Path(tmp) / (name + ".exe")

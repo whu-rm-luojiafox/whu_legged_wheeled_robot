@@ -7,10 +7,11 @@ void chassis_reference_commit(chassis_reference_t *ref, chassis_posture_info_t *
         chassis_set_speed(ref, 0.0f, REF_LINK_HOLD);
         ref->yaw_rate_rad_s = 0.0f;
     }
+    /* 旧界面与波形仍读取这些镜像。闭环计算直接读取 ref。 */
     posture->foot_speed_set = ref->speed_m_s;
     posture->foot_distance_set = ref->distance_m;
     posture->target_distance_set = ref->hold_m;
-    posture->yaw_angle_sett = ref->yaw_rad;
+    posture->yaw_ref_rad = ref->yaw_rad;
     posture->yaw_gyro_set = ref->yaw_rate_rad_s;
     posture->roll_angle_set = ref->roll_rad;
     posture->ideal_high = ref->height_m;
