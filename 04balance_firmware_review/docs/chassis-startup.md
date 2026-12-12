@@ -2,14 +2,14 @@
 
 ## 一拍数据如何流转
 
-1. [底盘任务](../src/chassis/application/chassis_task.c) 记录相邻循环起点的 RTOS tick 差。构建检查要求 1 kHz tick。模式、攀爬与接地计时共用本拍的 `cycle_ms`，速度积分使用实际 `dt_s`。
-2. 串口中断发布整帧与序号。底盘任务在短临界区取一份完整快照，供 [chassis_command_update](../src/chassis/module/chassis_command.c) 检查模式、运动浮点数及动作位。旧接口继续返回原始数据给历史调用方。四关节的反馈、时间戳和序号也在一个临界区内取出。各电机仍异步上报，快照不能消除采样时间差。
-3. [chassis_step](../src/chassis/module/chassis_step.c) 串行处理普通运动、跳跃、攀爬和恢复。调试器中的 `chassis_move.command` 是当拍输入，`chassis_move.reference` 是行为模块共同构造的目标。`speed_owner` 和 `length_owner` 分别记录最后一次设定速度和腿长的来源。[chassis_reference_commit](../src/chassis/module/chassis_reference.c) 在控制器运行前一次性写入旧姿态结构中的目标字段。
+1. [底盘任务](../src/chassis/application/runtime/chassis_task.c) 记录相邻循环起点的 RTOS tick 差。构建检查要求 1 kHz tick。模式、攀爬与接地计时共用本拍的 `cycle_ms`，速度积分使用实际 `dt_s`。
+2. 串口中断发布整帧与序号。底盘任务在短临界区取一份完整快照，供 [chassis_command_update](../src/chassis/module/state/chassis_command.c) 检查模式、运动浮点数及动作位。旧接口继续返回原始数据给历史调用方。四关节的反馈、时间戳和序号也在一个临界区内取出。各电机仍异步上报，快照不能消除采样时间差。
+3. [chassis_step](../src/chassis/application/runtime/chassis_step.c) 串行处理普通运动、跳跃、攀爬和恢复。调试器中的 `chassis_move.command` 是当拍输入，`chassis_move.reference` 是行为模块共同构造的目标。`speed_owner` 和 `length_owner` 分别记录最后一次设定速度和腿长的来源。[chassis_reference_commit](../src/chassis/module/control/chassis_reference.c) 在控制器运行前一次性写入旧姿态结构中的目标字段。
 4. 普通平移和偏航目标分别使用 `Plimit` 和 `Wlimit`，初始值均为 1。已移除映射之后的重复缩放。旧调试脚本若写入非 1 的系数，需留意偏航缩放现在发生在计算之前。这里没有新增功率闭环。
 
 ## 两处实车现象
 
-**髋关节发送间隔**　[发送函数](../src/chassis/application/motor_cmd.c) 保留 1、3 号 → `vTaskDelay(1)` → 2、4 号 → 轮毂。1 tick 对应 1 ms 的时基，实际等待受调用相位和任务调度影响。没有测到去掉等待时的总线波形，因此不能断定当时发生了邮箱溢出。使能沿清错后，四个使能请求使用原有两组时隙。停止帧或使能帧未入队时保留切换状态，在后续周期重试。常规运动帧入队失败只计数，下一轮使用最新请求。
+**髋关节发送间隔**　[发送函数](../src/chassis/service/motor_cmd.c) 保留 1、3 号 → `vTaskDelay(1)` → 2、4 号 → 轮毂。1 tick 对应 1 ms 的时基，实际等待受调用相位和任务调度影响。没有测到去掉等待时的总线波形，因此不能断定当时发生了邮箱溢出。使能沿清错后，四个使能请求使用原有两组时隙。停止帧或使能帧未入队时保留切换状态，在后续周期重试。常规运动帧入队失败只计数，下一轮使用最新请求。
 
 **左腿反复伸缩**　旧代码在摆腿结束时立刻采集收腿起点并开始计时。四路驱动实际切回 MIT 的应答与重新使能可以跨越不同周期，造成一侧先执行、另一侧仍切换。新状态 `REC_SYNC` 在起立入口和退出摆腿后等待，四路都满足下列条件才按当拍姿态重取轨迹起点。
 

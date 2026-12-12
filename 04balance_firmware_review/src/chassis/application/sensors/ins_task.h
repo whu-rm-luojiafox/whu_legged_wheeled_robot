@@ -20,21 +20,7 @@
 #define INS_Task_H
 #include "firmware_types.h"
 
-#define INS_YAW_ADDRESS_OFFSET 0
-#define INS_PITCH_ADDRESS_OFFSET 1
-#define INS_ROLL_ADDRESS_OFFSET 2
-
-#define INS_GYRO_ROLL_ADDRESS_OFFSET 0
-#define INS_GYRO_PITCH_ADDRESS_OFFSET 1
-#define INS_GYRO_YAW_ADDRESS_OFFSET 2
-
-#define INS_ACCEL_X_ADDRESS_OFFSET 0
-#define INS_ACCEL_Y_ADDRESS_OFFSET 1
-#define INS_ACCEL_Z_ADDRESS_OFFSET 2
-
-#define INS_MAG_X_ADDRESS_OFFSET 0
-#define INS_MAG_Y_ADDRESS_OFFSET 1
-#define INS_MAG_Z_ADDRESS_OFFSET 2
+#include "ins_axes.h"
 
 /**
   * @brief          imu任务, 初始化 bmi088, ist8310, 计算欧拉角

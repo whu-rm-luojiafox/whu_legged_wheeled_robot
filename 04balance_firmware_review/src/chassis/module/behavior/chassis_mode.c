@@ -2,7 +2,7 @@
 #include "chassis_mode.h"
 #include "chassis_climb.h"
 #include "chassis_recovery.h"
-#include "chassis_config.h"
+#include "chassis_jump_config.h"
 
 static void select_operating_mode(chassis_move_t *c)
 {

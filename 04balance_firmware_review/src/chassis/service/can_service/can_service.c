@@ -2,7 +2,7 @@
 #include "can.h"
 #include "cmsis_os.h"
 #include "main.h"
-#include "chassis_task.h"
+#include "user_lib.h"
 
 volatile chassis_can_stats_t chassis_can_stats;
 

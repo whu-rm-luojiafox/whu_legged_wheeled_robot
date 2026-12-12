@@ -1,7 +1,7 @@
 #ifndef CHASSIS_TASK_H
 #define CHASSIS_TASK_H
 
-#include "chassis_types.h"
+#include "chassis_fwd.h"
 
 void chassis_task(void const *pvParameters);
 extern chassis_move_t chassis_move;

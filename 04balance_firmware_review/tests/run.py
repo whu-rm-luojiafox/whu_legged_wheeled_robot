@@ -1,6 +1,7 @@
 """Run board-independent regressions. Use --firmware to clean-build both boards too."""
 import argparse
 import csv
+import re
 import sys
 import os
 from pathlib import Path
@@ -14,7 +15,23 @@ COMMON = ROOT / "src/common"
 HOST = ROOT / "tests/host"
 
 
+def check_module_dependencies():
+    """Keep the application responsible for wiring the chassis together."""
+    app_headers = {p.name for p in (BOARD / "application").rglob("*.h")}
+    forbidden = []
+    for path in (BOARD / "module").rglob("*"):
+        if path.suffix not in (".c", ".h"):
+            continue
+        for header in re.findall(r'^\s*#\s*include\s*[<"]([^>"]+)', path.read_text(encoding="utf-8-sig"), re.M):
+            if Path(header).name in app_headers:
+                forbidden.append(f"{path.relative_to(ROOT)} -> {header}")
+    if forbidden:
+        raise RuntimeError("Module includes an application header: " + ", ".join(forbidden))
+    print("PASS: no application headers in chassis modules", flush=True)
+
+
 def run_tests(compiler):
+    check_module_dependencies()
     local = ROOT / "build/host-cc.txt"
     if not compiler and local.is_file():
         compiler = local.read_text(encoding="utf-8-sig").strip()
@@ -22,27 +39,31 @@ def run_tests(compiler):
     if not cc:
         raise SystemExit("Host GCC or Clang required. Set CC or pass --cc <path>.")
     os.environ["PATH"] = str(Path(cc).parent) + os.pathsep + os.environ["PATH"]
-    # These modules must compile without board drivers, CAN, or RTOS include paths.
-    pure_includes = (HOST, COMMON / "include", COMMON / "protocols", BOARD / "application",
-                     BOARD / "module", BOARD / "components/algorithm")
-    pure_sources = [BOARD / "module" / f"chassis_{unit}.c" for unit in
-                    ("contact", "collision", "climb", "motion", "reference")]
+    modules = [BOARD / "module" / name for name in ("state", "motion", "estimation", "behavior", "control")]
+    # Compile portable modules with neither application nor hardware include directories.
+    pure_includes = [HOST, COMMON / "include", COMMON / "protocols", BOARD / "config",
+                     BOARD / "components/algorithm", *modules]
+    pure_sources = [BOARD / "module" / f"{unit}.c" for unit in (
+        "estimation/chassis_contact", "behavior/chassis_collision", "behavior/chassis_climb",
+        "motion/chassis_motion", "motion/chassis_position", "motion/chassis_follow",
+        "control/chassis_reference", "state/chassis_command")]
     subprocess.run([cc, "-std=c11", "-fsyntax-only", "-Werror=implicit-function-declaration",
                     "-fshort-enums", *("-I" + str(p) for p in pure_includes), *pure_sources], check=True)
     print("PASS: behavior modules without board or CAN headers", flush=True)
 
     includes = [HOST, COMMON / "bsp/boards", COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     includes.extend(BOARD / name for name in (
-        "service", "application", "module", "protocols", "service/can_service", "components/devices",
+        "service", "application/runtime", "application/communication", "config", "protocols", "service/can_service", "components/devices",
         "components/controller", "components/algorithm"))
+    includes.extend(modules)
     flags = [cc, "-std=c11", "-O2", "-fshort-enums", "-Wall", "-Werror=implicit-function-declaration",
              "-fno-strict-aliasing", *("-I" + str(p) for p in includes)]
     sources = [BOARD / name for name in (
-        "module/chassis_command.c", "module/chassis_position.c", "module/chassis_reference.c",
-        "module/chassis_motion.c", "module/chassis_climb.c", "module/chassis_collision.c",
-        "module/chassis_step.c", "module/chassis_follow.c", "module/chassis_contact.c",
-        "module/chassis_mode.c", "module/chassis_recovery.c", "module/chassis_control.c",
-        "application/motor_cmd.c", "application/chassis_diagnostics.c", "application/chassis_tuning.c",
+        "module/state/chassis_command.c", "module/motion/chassis_position.c", "module/control/chassis_reference.c",
+        "module/motion/chassis_motion.c", "module/behavior/chassis_climb.c", "module/behavior/chassis_collision.c",
+        "application/runtime/chassis_step.c", "module/motion/chassis_follow.c", "module/estimation/chassis_contact.c",
+        "module/behavior/chassis_mode.c", "module/behavior/chassis_recovery.c", "module/control/chassis_control.c",
+        "service/motor_cmd.c", "application/runtime/chassis_diagnostics.c", "config/chassis_tuning.c",
         "components/algorithm/chassis_leg_math.c", "components/algorithm/lqr.c",
         "components/controller/chassis_balance.c", "components/algorithm/user_lib.c")]
     sources.append(COMMON / "components/controller/pid.c")

@@ -4,7 +4,7 @@
 #include "chassis_contact.h"
 #include "chassis_mode.h"
 #include "kalman_service.h"
-#include "ins_task.h"
+#include "ins_axes.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "main.h"
@@ -187,10 +187,6 @@ void chassis_observer_init(chassis_move_t *c)
     c->foot_motor_L.motor_measure = get_chassis_motor_measure_point(0);
     c->foot_motor_R.motor_measure = get_chassis_motor_measure_point(1);
     c->gimbal_yaw_motor.gimbal_motor_measure = get_yaw_gimbal_motor_measure_point();
-
-    c->chassis_INS_angle = ins_get_angles();
-    c->chassis_INS_gyro = get_gyro_data_point();
-    c->chassis_INS_accel = get_accel_data_point();
 
     chassis_velocity_kf_init(0.0f);
     chassis_odometry = (chassis_odometry_t){0};

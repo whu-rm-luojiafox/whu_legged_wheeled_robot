@@ -3,7 +3,6 @@
 
 #include "chassis_fwd.h"
 
-void motor_cmd_task(void const *pvParameters);
 void chassis_motor_init(void);
 uint8_t chassis_motor_mit_ready_mask(uint8_t fresh_mask);
 void chassis_motor_send(chassis_move_t *chassis);

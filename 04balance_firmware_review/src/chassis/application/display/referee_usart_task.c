@@ -25,6 +25,7 @@
 #include "uart_receive.h"
 #include "ui.h"
 #include "chassis_task.h"
+#include "chassis_types.h"
 #include "shoot.h"
 
 /**

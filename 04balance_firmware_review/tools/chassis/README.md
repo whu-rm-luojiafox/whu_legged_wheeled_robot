@@ -17,5 +17,5 @@ is not connected to the vehicle control loop. Its existing fixed-leg model uses
 0.24 m legs, a 4 ms sample period, 10 states and 4 inputs.
 
 The follow adapter is `chassis_update_yaw_follow()` in
-`src/chassis/module/chassis_motion.c`. Control flow and tuning are documented in
+`src/chassis/module/motion/chassis_motion.c`. Control flow and tuning are documented in
 [the chassis guide](../../docs/chassis-control.md).

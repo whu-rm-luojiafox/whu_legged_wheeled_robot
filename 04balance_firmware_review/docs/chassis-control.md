@@ -1,12 +1,12 @@
 # 底盘控制结构
 
-`application/chassis_task.c` 只负责初始化、控制周期和调用次序。内部模块接收已初始化的非空底盘状态，周期参数以秒为单位；不在每个私有函数重复检查指针。
+`application/runtime/chassis_task.c` 只负责初始化、控制周期和调用次序。内部模块接收已初始化的非空底盘状态，周期参数以秒为单位；不在每个私有函数重复检查指针。
 
 ## 一个周期
 
-从 [chassis_task.c](../src/chassis/application/chassis_task.c) 看周期调度和收发。`chassis_init` 完成一次性初始化，`chassis_task` 的循环按执行顺序列出每一步。电机上电、模式确认和发送分组在 [motor_cmd.c](../src/chassis/application/motor_cmd.c)，耗时统计与起立记录在 [chassis_diagnostics.c](../src/chassis/application/chassis_diagnostics.c)。
+从 [chassis_task.c](../src/chassis/application/runtime/chassis_task.c) 看周期调度和收发。`chassis_init` 完成一次性初始化，`chassis_task` 的循环按执行顺序列出每一步。电机上电、模式确认和发送分组在 [motor_cmd.c](../src/chassis/service/motor_cmd.c)，耗时统计与起立记录在 [chassis_diagnostics.c](../src/chassis/application/runtime/chassis_diagnostics.c)。
 
-从 [chassis_step.c](../src/chassis/module/chassis_step.c) 看单周期控制。`chassis_step` 是板上与主机测试共用的入口，`plan_targets` 集中列出目标写入顺序。起立时序和波形导出见[起立同步说明](chassis-startup.md)。
+从 [chassis_step.c](../src/chassis/application/runtime/chassis_step.c) 看单周期控制。`chassis_step` 是板上与主机测试共用的入口，`plan_targets` 集中列出目标写入顺序。起立时序和波形导出见[起立同步说明](chassis-startup.md)。
 
 ```text
 采集与估计 → 参数采样 → 模式迁移 → 普通目标 → 跳跃目标 → 攀爬覆盖
@@ -19,35 +19,35 @@
 
 | 文件 | 负责 | 不负责 |
 | --- | --- | --- |
-| `application/chassis_task.c` | 初始化装配、实测周期、调度 | 传感器解算、目标和力矩公式 |
-| `module/chassis_command.c` | 本拍运动指令、数据有效性、过期处理 | 操作硬件、修改原始串口帧 |
-| `module/chassis_step.c` | 行为执行顺序、调用控制器和映射 | 等待中断、直接发送 |
-| `module/chassis_reference.c` | 统一发布最终速度、航向、腿长、腿角和停车目标 | 读取外设 |
-| `application/chassis_diagnostics.c` | 周期统计与起立环形记录 | 干预控制器输出 |
-| `module/chassis_types.h` | 组合 chassis_state.h 中的状态与 chassis_actuators.h 中的电机数据 | RTOS 任务入口 |
-| `application/chassis_config.h` | 硬件换算与控制默认值，在线调参声明见同目录的 `chassis_tuning.h` | 周期状态 |
-| `module/chassis_observer.c` | 电机/IMU读取、腿部运动学、重力投影、KF接入、速度回退、相对里程 | 操作手指令和目标生成 |
+| `application/runtime/chassis_task.c` | 初始化装配、实测周期、调度 | 传感器解算、目标和力矩公式 |
+| `module/state/chassis_command.c` | 本拍运动指令、数据有效性、过期处理 | 操作硬件、修改原始串口帧 |
+| `application/runtime/chassis_step.c` | 行为执行顺序、调用控制器和映射 | 等待中断、直接发送 |
+| `module/control/chassis_reference.c` | 统一发布最终速度、航向、腿长、腿角和停车目标 | 读取外设 |
+| `application/runtime/chassis_diagnostics.c` | 周期统计与起立环形记录 | 干预控制器输出 |
+| `module/state/chassis_types.h` | 组合 chassis_state.h 中的状态与 chassis_actuators.h 中的电机数据 | RTOS 任务入口 |
+| `config/chassis_config.h` | 硬件换算与控制默认值，在线调参声明见同目录的 `chassis_tuning.h` | 周期状态 |
+| `module/estimation/chassis_observer.c` | 电机/IMU读取、腿部运动学、重力投影、KF接入、速度回退、相对里程 | 操作手指令和目标生成 |
 | `service/kalman_service.c` | 两状态 `[速度, 加速度等效零偏]` KF | 接地判定、超时策略、坐标变换 |
-| `module/chassis_contact.c` | 支持力估计、接地/离地分类 | 修改控制力矩 |
-| `module/chassis_mode.c` | 使能、起立、跳跃迁移及对应腿部目标 | 普通移动、攀爬、自救 |
-| `module/chassis_motion.c` | 操作指令解释、退离请求接入、普通速度/高度、停车位置和yaw目标接入 | 估计真实位置、VMC、电机发送 |
-| [module/chassis_position.c](../src/chassis/module/chassis_position.c) | 速度死区、滑行制动、停车点捕获与释放 | 读取硬件、判断模式、直接输出力矩 |
-| `module/chassis_collision.c` | 纵向扰动估计、碰撞/顶推确认、有限距离退离与松杆重置 | 地图、侧向定位、直接发送电机力矩 |
-| `module/chassis_follow.c` | 手动/自动yaw参考算法 | 修改平移、腿长和电机力矩 |
-| `module/chassis_climb.c` | 攀爬状态、腿长/速度目标及阶段策略标志 | 清零LQR或映射电机输出 |
-| `module/chassis_recovery.c` | 正常起立/自救共用状态机、轨迹和力矩交接 | 直接发送电机指令 |
-| `module/chassis_control.c` | PID/LQR接入、离地控制、前馈、收腿输出策略、VMC及限幅 | 传感器采集、CAN打包 |
+| `module/estimation/chassis_contact.c` | 支持力估计、接地/离地分类 | 修改控制力矩 |
+| `module/behavior/chassis_mode.c` | 使能、起立、跳跃迁移及对应腿部目标 | 普通移动、攀爬、自救 |
+| `module/motion/chassis_motion.c` | 操作指令解释、退离请求接入、普通速度/高度、停车位置和yaw目标接入 | 估计真实位置、VMC、电机发送 |
+| [module/chassis_position.c](../src/chassis/module/motion/chassis_position.c) | 速度死区、滑行制动、停车点捕获与释放 | 读取硬件、判断模式、直接输出力矩 |
+| `module/behavior/chassis_collision.c` | 纵向扰动估计、碰撞/顶推确认、有限距离退离与松杆重置 | 地图、侧向定位、直接发送电机力矩 |
+| `module/motion/chassis_follow.c` | 手动/自动yaw参考算法 | 修改平移、腿长和电机力矩 |
+| `module/behavior/chassis_climb.c` | 攀爬状态、腿长/速度目标及阶段策略标志 | 清零LQR或映射电机输出 |
+| `module/behavior/chassis_recovery.c` | 正常起立/自救共用状态机、轨迹和力矩交接 | 直接发送电机指令 |
+| `module/control/chassis_control.c` | PID/LQR接入、离地控制、前馈、收腿输出策略、VMC及限幅 | 传感器采集、CAN打包 |
 | `components/controller/chassis_balance.c` | 姿态参考、LQR分量和质心前馈的数值算法 | 硬件和动作状态机 |
 | `components/algorithm/chassis_leg_math.c` | 五连杆FK、雅可比、虚拟力到关节力矩的数学映射 | 状态机和控制周期 |
-| `application/motor_cmd.c` | 按使能状态打包并发送电机指令、超电任务 | 求控制目标和控制力矩 |
-| `application/chassis_tuning.c` | 每周期采样、分组校验与异常统计 | 改写调试器输入、执行控制算法 |
+| `service/motor_cmd.c` | 按使能状态打包并发送电机指令、超电任务 | 求控制目标和控制力矩 |
+| `config/chassis_tuning.c` | 每周期采样、分组校验与异常统计 | 改写调试器输入、执行控制算法 |
 
 ## 参数与数据流
 
-[行为输入](../src/chassis/module/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 把最终目标发布到姿态结构。模式、观测、恢复、控制和单周期调度仍持有完整底盘结构。
+[行为输入](../src/chassis/module/state/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 把最终目标发布到姿态结构。模式、观测、恢复、控制和单周期调度仍持有完整底盘结构。
 
-- **改默认值**　从 [chassis_config.h](../src/chassis/application/chassis_config.h) 查找，跟随、停车、退离、攀爬和起立的专用常量分别在同目录的 `chassis_follow_config.h`、`chassis_position_config.h`、`chassis_collision_config.h`、`chassis_climb_config.h` 和 `chassis_recovery_config.h`。
-- **查在线输入**　[调参声明](../src/chassis/application/chassis_tuning.h) 保留 `tune_*`、`normal_move_scale`、`Plimit`、`Wlimit` 和跳跃参数。普通平移和偏航缩放在 `chassis_motion.c` 各执行一次。
+- **改默认值**　从 [chassis_config.h](../src/chassis/config/chassis_config.h) 查找，跟随、停车、退离、攀爬和起立的专用常量分别在同目录的 `chassis_follow_config.h`、`chassis_position_config.h`、`chassis_collision_config.h`、`chassis_climb_config.h` 和 `chassis_recovery_config.h`。
+- **查在线输入**　[调参声明](../src/chassis/config/chassis_tuning.h) 保留 `tune_*`、`normal_move_scale`、`Plimit`、`Wlimit` 和跳跃参数。普通平移和偏航缩放在 `chassis_motion.c` 各执行一次。
 - **看实际采样值**　`chassis_tuning_sample` 每周期读取一次，结果分为 `chassis_parameters.motion`、`.balance` 和 `.jump`。调试器分次写入多个字段时，写入可能跨周期，整组更新没有原子性保证。控制器仍会按当前状态执行限幅和渐变。
 - **查异常**　`chassis_tuning_status.rejected_mask` 表示本周期拒绝的参数组。`rejected_cycles` 按周期累计，同一周期多组异常只计一次。除表中单列的处理外，异常组沿用上次通过校验的值，各组互不阻塞。
 

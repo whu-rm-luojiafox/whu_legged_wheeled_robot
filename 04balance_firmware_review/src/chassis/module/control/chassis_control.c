@@ -1,6 +1,7 @@
 #include "chassis_types.h"
 #include "chassis_recovery_config.h"
 #include "chassis_control.h"
+#include "chassis_control_config.h"
 #include "chassis_balance.h"
 #include "chassis_leg_math.h"
 #include "chassis_mode.h"
@@ -9,8 +10,6 @@
 #include "chassis_recovery.h"
 #include "lqr.h"
 #include <math.h>
-
-#define FORWARD_TORQUE (-2.5f)
 
 chassis_feedforward_t chassis_feedforward;
 chassis_balance_reference_t chassis_balance_reference;

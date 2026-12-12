@@ -1,6 +1,7 @@
 #include "main.h"
 #include "can_service.h"
 #include "chassis_task.h"
+#include "chassis_types.h"
 #include "chassis_mode.h"
 #include "chassis_recovery.h"
 #include "chassis_control.h"

@@ -1,7 +1,12 @@
 #ifndef CHASSIS_FOLLOW_CONFIG_H
 #define CHASSIS_FOLLOW_CONFIG_H
 
-/* 航向跟随的编译期参数。 */
+/* 跟随外环为角差 P + 相对转速 D + 云台速度前馈，不维护额外 PID 对象。 */
+#define FOLLOW_KP_RAD_S_PER_DEG 0.10f
+#define FOLLOW_MAX_RATE_RAD_S 1.5f
+#define FOLLOW_RATE_ACCEL_RAD_S2 4.5f
+#define FOLLOW_ERROR_FILTER_S 0.02f
+
 #define FOLLOW_ANGLE_ENTER_DEG 1.0f
 #define FOLLOW_ANGLE_EXIT_DEG 0.4f
 #define FOLLOW_TARGET_RATE_FILTER_S 0.10f

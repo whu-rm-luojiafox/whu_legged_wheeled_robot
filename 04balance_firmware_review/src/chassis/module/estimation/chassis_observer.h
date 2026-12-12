@@ -12,7 +12,7 @@ typedef struct
 } chassis_joint_status_t;
 extern chassis_joint_status_t chassis_joint_status;
 
-/* 绑定反馈指针并清零里程积分。 */
+/* 调用前由任务绑定 IMU 数组。此处绑定电机反馈并清零里程积分。 */
 void chassis_observer_init(chassis_move_t *chassis);
 
 /* 每轮先更新反馈与里程估计，再由模式和控制模块读取。 */

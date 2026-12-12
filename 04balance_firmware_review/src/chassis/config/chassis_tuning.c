@@ -1,5 +1,8 @@
 #include "chassis_tuning.h"
 #include "chassis_config.h"
+#include "chassis_jump_config.h"
+#include "chassis_control_config.h"
+#include "chassis_follow_config.h"
 
 #include <math.h>
 

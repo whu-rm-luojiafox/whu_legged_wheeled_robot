@@ -9,6 +9,7 @@
 #include "user_lib.h"
 #include "math.h"
 #include "chassis_task.h"
+#include "chassis_types.h"
 #include "uart_receive.h"
 
 typedef struct
