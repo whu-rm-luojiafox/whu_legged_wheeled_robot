@@ -1,4 +1,5 @@
 #include "chassis_diagnostics.h"
+#include "can_service.h"
 #include "chassis_types.h"
 #include "chassis_recovery.h"
 #include "chassis_observer.h"
@@ -53,22 +54,13 @@ void chassis_timing_before_send(void)
         chassis_timing.max_compute_us = chassis_timing.compute_us;
 }
 
-void chassis_timing_end(void)
-{
-    if (!chassis_timing.clock_enabled)
-        return;
-    chassis_timing.send_us = (DWT->CYCCNT - send_cycles) / cycles_per_us;
-    if (chassis_timing.send_us > chassis_timing.max_send_us)
-        chassis_timing.max_send_us = chassis_timing.send_us;
-}
-
 /* 只记录最近一次起立。约每 10 ms 采一拍，阶段变化强制采样；退出后冻结。
  * 指令是映射后的请求值，实际入队还需结合就绪掩码和 CAN 失败计数判断。 */
 _Static_assert(sizeof(recovery_sample_t) == 76 && sizeof(chassis_startup_trace_t) == 38920,
                "Update tools/chassis/startup_csv.py when changing the trace layout");
 volatile chassis_startup_trace_t chassis_startup_trace;
 
-void chassis_trace_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
+static void record_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
 {
     static chassis_recovery_stage_e previous;
     static uint32_t last_ms;
@@ -114,4 +106,20 @@ void chassis_trace_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
         ++chassis_startup_trace.count;
     previous = stage;
     last_ms = chassis->cycle_ms;
+}
+
+static void update_send_duration(void)
+{
+    if (!chassis_timing.clock_enabled)
+        return;
+    chassis_timing.send_us = (DWT->CYCCNT - send_cycles) / cycles_per_us;
+    if (chassis_timing.send_us > chassis_timing.max_send_us)
+        chassis_timing.max_send_us = chassis_timing.send_us;
+}
+
+/* 先结束发送耗时统计，避免把波形复制计入 CAN 等待时间。 */
+void chassis_diagnostics_finish(const chassis_move_t *chassis, uint8_t mit_mask)
+{
+    update_send_duration();
+    record_recovery(chassis, mit_mask);
 }

@@ -1,21 +1,9 @@
 #include "chassis_follow.h"
 #include <math.h>
 
-#define FOLLOW_ANGLE_ENTER_DEG 1.0f
-#define FOLLOW_ANGLE_EXIT_DEG 0.4f
-#define FOLLOW_TARGET_RATE_FILTER_S 0.10f
-#define FOLLOW_TARGET_RATE_GAIN 0.5f
-#define FOLLOW_RELATIVE_RATE_D_GAIN 0.3f
-#define FOLLOW_TARGET_RATE_EXIT_RAD_S 0.04f
-#define FOLLOW_BRAKE_ACCEL_RATIO 2.0f
-#define FOLLOW_MANUAL_ENTER_RAD_S 0.5f
-#define FOLLOW_MANUAL_EXIT_RAD_S 0.4f
-#define FOLLOW_MANUAL_MAX_RAD_S 10.0f
-#define FOLLOW_MANUAL_STOP_TIME_S 0.035f
+#include "chassis_follow_config.h"
 
 #define DEG_TO_RAD 0.01745329252f
-#define FOLLOW_MAX_STEP_S 0.05f
-#define FOLLOW_MANUAL_STOP_RATE_RAD_S 0.02f
 
 static float clamp(float value, float lower, float upper)
 {

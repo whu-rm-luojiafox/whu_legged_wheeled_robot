@@ -1,122 +1,97 @@
-#include "chassis_types.h"
-#include "chassis_tuning.h"
 #include "chassis_motion.h"
-#include "chassis_follow.h"
-#include "chassis_mode.h"
-#include "chassis_observer.h"
-#include "chassis_climb.h"
-#include "chassis_recovery.h"
 #include "chassis_collision.h"
-#include "chassis_power.h"
-#include "arm_math.h"
+#include "chassis_config.h"
+#include "user_lib.h"
 #include <math.h>
 
 chassis_follow_t chassis_follow;
 chassis_position_t chassis_position;
 
-static void chassis_update_stop_position(chassis_move_t *chassis, float dt_s);
-static void chassis_update_yaw_follow(chassis_move_t *chassis, float move_deg, float dt_s);
-
-static void update_translation(chassis_move_t *chassis, float normalized_speed)
+static float translation_speed(const chassis_behavior_input_t *in, const chassis_motion_params_t *params)
 {
-    const uint8_t on_ground =
-        chassis->flag_info.suspend_flag_L == ON_GROUND && chassis->flag_info.suspend_flag_R == ON_GROUND;
-    const uint8_t allow_translation = chassis->mode.sport_mode != NONE && on_ground &&
-                                      fabs(chassis->command.wz_set) < CHASSIS_RC_WZ_DEADLINE;
-    if (!allow_translation)
-    {
-        chassis_set_speed(&chassis->reference, 0.0f, REF_MOTION);
-        return;
-    }
+    const chassis_command_t *cmd = in->command;
+    if (in->mode->sport_mode == NONE || !in->both_ground || !(fabsf(cmd->wz_set) < CHASSIS_RC_WZ_DEADLINE))
+        return 0.0f;
 
+    const float magnitude =
+        fminf(sqrtf(cmd->vx_set * cmd->vx_set + cmd->vy_set * cmd->vy_set), CHASSIS_VECTOR_LIMIT_M_S);
+    const float signed_speed = cmd->vx_set >= 0.0f ? magnitude : -magnitude;
     const float speed =
-        chassis_position_speed_request(fp32_constrain(normalized_speed * normal_move_scale, -2.2f, 2.2f));
-    chassis_set_speed(&chassis->reference, chassis_scale_translation(speed), REF_MOTION);
+        fp32_constrain(signed_speed * params->move_scale, -CHASSIS_SPEED_LIMIT_M_S, CHASSIS_SPEED_LIMIT_M_S);
+    return chassis_position_speed_request(speed) * params->translation_scale;
 }
 
-/* 按横滚角做对称补偿，两腿都受可用行程限制。 */
-static void update_leg_targets(chassis_move_t *chassis)
+static void update_position(const chassis_behavior_input_t *in, chassis_reference_t *ref)
 {
-    chassis->reference.roll_rad = 0.0f;
-
-    chassis->reference.height_m =
-        fp32_constrain(chassis->command.high_set, CHASSIS_MIN_HEIGHT_M, CHASSIS_MAX_HEIGHT_M);
-    float height = chassis->reference.height_m;
-    float offset = 0.0f;
-    if (chassis->flag_info.suspend_flag_L != OFF_GROUND || chassis->flag_info.suspend_flag_R != OFF_GROUND)
-    {
-        float roll = chassis->chassis_posture_info.roll_angle;
-        chassis->chassis_posture_info.foot_roll_angle = roll;
-        offset = 0.24f * arm_sin_f32(roll) / arm_cos_f32(roll);
-    }
-    const float available_offset = fminf(height - CHASSIS_MIN_HEIGHT_M, CHASSIS_MAX_HEIGHT_M - height);
-    offset = fp32_constrain(offset, -available_offset, available_offset);
-    chassis_set_lengths(&chassis->reference, height - offset, height + offset, REF_MOTION);
-}
-
-void chassis_motion_update(chassis_move_t *chassis, float dt_s)
-{
-    const chassis_command_t *cmd = &chassis->command;
-    float speed = fminf(sqrtf(cmd->vx_set * cmd->vx_set + cmd->vy_set * cmd->vy_set), 2.8f);
-    const float normalized_speed = cmd->vx_set >= 0.0f ? speed : -speed;
-    float move_angle = atan2f(cmd->vy_set, cmd->vx_set) * 180.0f / PI;
-    if (move_angle > 90.0f)
-        move_angle -= 180.0f;
-    else if (move_angle < -90.0f)
-        move_angle += 180.0f;
-
-    /* 碰撞退离可以覆盖速度，锁位和航向跟随都要读取覆盖后的目标。 */
-    update_translation(chassis, normalized_speed);
-    chassis_collision_update(chassis, dt_s);
-    chassis_update_stop_position(chassis, dt_s);
-    chassis_update_yaw_follow(chassis, move_angle, dt_s);
-    update_leg_targets(chassis);
-}
-
-static void chassis_update_stop_position(chassis_move_t *chassis, float dt_s)
-{
-    chassis_position_input_t input = {0};
-    /* 攀爬模块允许锁位的阶段，移动指令仍可释放停车点。 */
-    input.allowed =
-        chassis_is_enabled_on_ground(chassis) && chassis->mode.chassis_balancing_mode == BALANCING_READY &&
-        chassis->mode.sport_mode == NORMAL_MOVING_MODE && chassis_climb_allows_position_hold() &&
-        !chassis_recovery_is_active() && !chassis_collision_is_active() && !chassis->command.recovery_flag &&
-        chassis_odometry.sample_valid && fabsf(chassis->command.wz_set) < CHASSIS_RC_WZ_DEADLINE;
-    input.dt_s = dt_s;
-    input.command_speed_m_s = chassis->reference.speed_m_s;
-    input.measured_speed_m_s = chassis_odometry.speed_m_s;
-    input.distance_m = chassis_odometry.distance_m;
+    const chassis_position_input_t input = {
+        .allowed = in->allow_hold && chassis_collision.state == COLLISION_IDLE &&
+                   in->odometry->sample_valid && fabsf(in->command->wz_set) < CHASSIS_RC_WZ_DEADLINE,
+        .dt_s = in->dt_s,
+        .command_speed_m_s = ref->speed_m_s,
+        .measured_speed_m_s = in->odometry->speed_m_s,
+        .distance_m = in->odometry->distance_m,
+    };
     chassis_position_step(&chassis_position, &input);
-    chassis->reference.lock = chassis_position.locked;
-    chassis->reference.lock_state = chassis_position.locked;
-    chassis->reference.hold_m = chassis_position.reference_m;
-    chassis->reference.distance_m = chassis_position.reference_m;
+    ref->lock = ref->lock_state = chassis_position.locked;
+    ref->hold_m = ref->distance_m = chassis_position.reference_m;
 }
 
-static void chassis_update_yaw_follow(chassis_move_t *chassis, float move_deg, float dt_s)
+static void update_heading(const chassis_behavior_input_t *in, const chassis_motion_params_t *params,
+                           chassis_reference_t *ref)
 {
-    chassis_follow_input_t input = {0};
-    const fp32 forward_deg = tune_gimbal_forward_deg;
-    if (isfinite(forward_deg) && forward_deg >= -180.0f && forward_deg <= 180.0f)
-        chassis->gimbal_yaw_motor.relative_angle_init = forward_deg;
-    input.dt_s = dt_s;
-    input.allowed = chassis_is_enabled_on_ground(chassis) && chassis->mode.sport_mode != NONE;
-    input.auto_inhibited = chassis->command.auto_flag != 0u || chassis_collision_is_active();
-    input.relative_deg = chassis->gimbal_yaw_motor.relative_angle;
-    input.zero_deg = chassis->gimbal_yaw_motor.relative_angle_init;
-    /* 无平移指令时朝向云台，忽略死区内 atan2 得到的不稳定方向。 */
-    input.move_deg = chassis->reference.speed_m_s != 0.0f ? move_deg : 0.0f;
-    input.yaw_rad = chassis->chassis_posture_info.yaw_angle_total;
-    input.manual_rate_rad_s = chassis->command.wz_set;
-    input.kp_rad_s_per_deg = tune_follow_kp;
-    input.rate_limit_rad_s = tune_follow_rate_limit;
-    input.accel_rad_s2 = tune_follow_accel;
-    input.filter_s = tune_follow_filter_s;
+    const chassis_command_t *cmd = in->command;
+    const uint8_t collision = chassis_collision.state != COLLISION_IDLE;
+    float angle = atan2f(cmd->vy_set, cmd->vx_set) * 180.0f / PI;
+    if (angle > 90.0f)
+        angle -= 180.0f;
+    else if (angle < -90.0f)
+        angle += 180.0f;
+
+    const chassis_follow_input_t input = {
+        .dt_s = in->dt_s,
+        .allowed =
+            in->both_ground && in->mode->chassis_mode == ENABLE_CHASSIS && in->mode->sport_mode != NONE,
+        .auto_inhibited = cmd->auto_flag != 0u || collision,
+        .relative_deg = in->relative_deg,
+        .zero_deg = params->forward_deg,
+        .move_deg = ref->speed_m_s != 0.0f ? angle : 0.0f,
+        .yaw_rad = in->posture->yaw_angle_total,
+        .manual_rate_rad_s = cmd->wz_set,
+        .kp_rad_s_per_deg = params->follow_kp,
+        .rate_limit_rad_s = params->rate_limit_rad_s,
+        .accel_rad_s2 = params->accel_rad_s2,
+        .filter_s = params->filter_s,
+    };
     chassis_follow_step(&chassis_follow, &input);
-    chassis->reference.yaw_rad = chassis_follow.angle_ref_rad;
-    if (chassis_collision_is_active())
-        chassis->reference.yaw_rad = chassis_collision.heading_rad;
-    chassis->reference.yaw_rate_rad_s = chassis_scale_yaw(chassis_follow.rate_ref_rad_s);
-    chassis->reference.yaw_lock = !chassis_follow.heading_locked;
-    chassis->gimbal_yaw_motor.relative_limit = chassis_follow.error_deg;
+    ref->yaw_rad = collision ? chassis_collision.heading_rad : chassis_follow.angle_ref_rad;
+    ref->yaw_rate_rad_s = chassis_follow.rate_ref_rad_s * params->yaw_scale;
+    ref->yaw_lock = !chassis_follow.heading_locked;
+}
+
+static void update_leg_targets(const chassis_behavior_input_t *in, chassis_reference_t *ref)
+{
+    const float height = fp32_constrain(in->command->high_set, CHASSIS_MIN_HEIGHT_M, CHASSIS_MAX_HEIGHT_M);
+    float offset = 0.0f;
+    if (in->any_ground)
+    {
+        const float roll = in->posture->roll_angle;
+        offset = CHASSIS_ROLL_LEVER_M * arm_sin_f32(roll) / arm_cos_f32(roll);
+    }
+    /* 两侧使用相同的剩余行程，避免单侧限幅改变平均高度。 */
+    const float travel = fminf(height - CHASSIS_MIN_HEIGHT_M, CHASSIS_MAX_HEIGHT_M - height);
+    offset = fp32_constrain(offset, -travel, travel);
+    ref->roll_rad = 0.0f;
+    ref->height_m = height;
+    chassis_set_lengths(ref, height - offset, height + offset, REF_MOTION);
+}
+
+void chassis_motion_update(const chassis_behavior_input_t *in, const chassis_motion_params_t *params,
+                           chassis_reference_t *ref)
+{
+    chassis_set_speed(ref, translation_speed(in, params), REF_MOTION);
+    /* 退离可以覆盖速度，停车和航向都需要读取覆盖后的目标。 */
+    chassis_collision_update(&chassis_collision, in, ref);
+    update_position(in, ref);
+    update_heading(in, params, ref);
+    update_leg_targets(in, ref);
 }

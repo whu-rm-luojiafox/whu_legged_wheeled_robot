@@ -32,7 +32,6 @@ extern volatile chassis_startup_trace_t chassis_startup_trace;
 void chassis_timing_init(void);
 void chassis_timing_begin(void);
 void chassis_timing_before_send(void);
-void chassis_timing_end(void);
-void chassis_trace_recovery(const chassis_move_t *chassis, uint8_t mit_mask);
+void chassis_diagnostics_finish(const chassis_move_t *chassis, uint8_t mit_mask);
 
 #endif

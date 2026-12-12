@@ -1,6 +1,7 @@
 #ifndef CHASSIS_COLLISION_H
 #define CHASSIS_COLLISION_H
-#include "chassis_fwd.h"
+#include "chassis_behavior.h"
+#include "chassis_reference.h"
 
 typedef enum
 {
@@ -22,6 +23,6 @@ typedef struct
 } chassis_collision_t;
 extern chassis_collision_t chassis_collision;
 /* Run after operator speed selection, before stop-position and yaw references. */
-void chassis_collision_update(chassis_move_t *chassis, float dt_s);
-uint8_t chassis_collision_is_active(void);
+void chassis_collision_update(chassis_collision_t *s, const chassis_behavior_input_t *input,
+                              chassis_reference_t *ref);
 #endif

@@ -2,17 +2,8 @@
 #define CHASSIS_OBSERVER_H
 
 #include "chassis_fwd.h"
+#include "chassis_state.h"
 
-/* 速度以车体前方为正，单位 m/s。距离是速度对时间的积分，单位 m。 */
-typedef struct
-{
-    uint8_t sample_valid;
-    uint8_t stationary_filter;
-    float stationary_time_s;
-    float forward_accel_m_s2;
-    float speed_m_s;
-    float distance_m;
-} chassis_odometry_t;
 extern chassis_odometry_t chassis_odometry;
 typedef struct
 {

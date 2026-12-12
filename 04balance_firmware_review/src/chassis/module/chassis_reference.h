@@ -1,6 +1,6 @@
 #ifndef CHASSIS_REFERENCE_H
 #define CHASSIS_REFERENCE_H
-#include "chassis_fwd.h"
+#include "chassis_state.h"
 
 /* 速度和腿长独立标记来源，避免把“当前模式”误当成所有目标的来源。 */
 typedef enum
@@ -36,5 +36,5 @@ static inline void chassis_set_lengths(chassis_reference_t *ref, float left_m, f
 }
 
 /* 所有行为完成后只提交一次，供控制器与旧调试表达式读取。 */
-void chassis_reference_commit(chassis_move_t *chassis, uint8_t link_fresh);
+void chassis_reference_commit(chassis_reference_t *ref, chassis_posture_info_t *posture, uint8_t link_fresh);
 #endif

@@ -1,6 +1,5 @@
 #include "chassis_types.h"
 #include "chassis_recovery_config.h"
-#include "chassis_tuning.h"
 #include "chassis_control.h"
 #include "chassis_balance.h"
 #include "chassis_leg_math.h"
@@ -76,12 +75,8 @@ static void apply_integral_tuning(pid_type_def *pid, fp32 ki, fp32 limit)
         pid->Iout = -limit;
 }
 
-static void chassis_apply_roll_pid_tuning(chassis_move_t *chassis)
-{
-    apply_integral_tuning(&chassis->chassis_roll_pid, tune_roll_ki, tune_roll_i_limit);
-}
-
-static void chassis_calculate_lqr_feedback(const chassis_move_t *chassis, const float gain[4][10])
+static void chassis_calculate_lqr_feedback(const chassis_move_t *chassis, const float gain[4][10],
+                                           float cross_leg_scale)
 {
     const chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     const chassis_leg_posture_t *left = &posture->chassis_posture_L;
@@ -105,15 +100,15 @@ static void chassis_calculate_lqr_feedback(const chassis_move_t *chassis, const 
         [LQR_X_BODY_PITCH_RATE] = posture->pitch_gyro_set - posture->pitch_gyro};
     const uint8_t blending = chassis_recovery_is_active() && chassis_recovery_balance_scale() > 0.0f;
     chassis_lqr_feedback_calculate(
-        gain, state_error,
-        (chassis_is_balancing_on_ground(chassis) || blending) ? tune_lqr_cross_leg_scale : 0.0f,
+        gain, state_error, (chassis_is_balancing_on_ground(chassis) || blending) ? cross_leg_scale : 0.0f,
         &chassis_lqr_feedback);
 }
 
-static void chassis_apply_com_feedforward(chassis_move_t *chassis, float dt_s)
+static void chassis_apply_com_feedforward(chassis_move_t *chassis, const chassis_balance_params_t *balance,
+                                          float dt_s)
 {
-    chassis_feedforward_step(&chassis_feedforward, chassis_is_balancing_on_ground(chassis),
-                             tune_com_ff_enable == 1u, tune_com_ff_moment,
+    const uint8_t allowed = balance->com_moment_valid && chassis_is_balancing_on_ground(chassis);
+    chassis_feedforward_step(&chassis_feedforward, allowed, balance->com_enabled, balance->com_moment_kg_m,
                              chassis->chassis_posture_info.pitch_angle, dt_s);
     /* 模型坐标下左右同号，右腿镜像仍只在 VMC 内进行一次。
      * 不向轮端加恒定驱动力，不绕过原有关节输出限幅。 */
@@ -161,29 +156,19 @@ static void apply_airborne_torque(chassis_move_t *chassis)
 }
 
 /* 伸腿、收腿阶段使用各自的 PD 参数，常规支撑由腿长 PID 和前馈合成。 */
-static void calculate_leg_support(chassis_move_t *chassis)
+static void calculate_leg_support(chassis_move_t *chassis, const chassis_jump_params_t *jump)
 {
     const chassis_leg_posture_t *left = &chassis->chassis_posture_info.chassis_posture_L;
     const chassis_leg_posture_t *right = &chassis->chassis_posture_info.chassis_posture_R;
-    if (chassis->mode.jumping_stage == EXTENDING_LEGS)
+    const jumping_stage_e stage = chassis->mode.jumping_stage;
+    if (stage == EXTENDING_LEGS || stage == CONSTACTING_LEGS_2)
     {
+        const chassis_pd_t l = stage == EXTENDING_LEGS ? jump->extend_left : jump->retract_left;
+        const chassis_pd_t r = stage == EXTENDING_LEGS ? jump->extend_right : jump->retract_right;
         chassis->torque_info.joint_stand_torque_L =
-            +jump_stand_PD_L[0] * (left->leg_length_set - left->leg_length) +
-            jump_stand_PD_L[1] * (0 - left->leg_dlength_jacobian);
-
+            l.kp * (left->leg_length_set - left->leg_length) + l.kd * (0.0f - left->leg_dlength_jacobian);
         chassis->torque_info.joint_stand_torque_R =
-            +jump_stand_PD_R[0] * (right->leg_length_set - right->leg_length) +
-            jump_stand_PD_R[1] * (0 - right->leg_dlength_jacobian);
-    }
-    else if (chassis->mode.jumping_stage == CONSTACTING_LEGS_2)
-    {
-        chassis->torque_info.joint_stand_torque_L =
-            +jump_canstacting_PD_L[0] * (left->leg_length_set - left->leg_length) +
-            jump_canstacting_PD_L[1] * (0 - left->leg_dlength_jacobian);
-
-        chassis->torque_info.joint_stand_torque_R =
-            +jump_canstacting_PD_R[0] * (right->leg_length_set - right->leg_length) +
-            jump_canstacting_PD_R[1] * (0 - right->leg_dlength_jacobian);
+            r.kp * (right->leg_length_set - right->leg_length) + r.kd * (0.0f - right->leg_dlength_jacobian);
     }
     else
     {
@@ -248,16 +233,17 @@ static void apply_wheel_feedback_and_limits(chassis_move_t *chassis)
         fp32_constrain(chassis->torque_info.joint_moving_torque_R, -MAX_ACCL_JOINT, MAX_ACCL_JOINT);
 }
 
-void chassis_control_calculate(chassis_move_t *chassis, float dt_s)
+void chassis_control_calculate(chassis_move_t *chassis, const chassis_parameters_t *params, float dt_s)
 {
     chassis_leg_posture_t *left = &chassis->chassis_posture_info.chassis_posture_L;
     chassis_leg_posture_t *right = &chassis->chassis_posture_info.chassis_posture_R;
     chassis->swing_velocity_active = 0u;
     chassis->swing_rate_L = chassis->swing_rate_R = 0.0f;
-    chassis_apply_roll_pid_tuning(chassis);
+    const chassis_balance_params_t *balance = &params->balance;
+    apply_integral_tuning(&chassis->chassis_roll_pid, balance->roll_ki, balance->roll_i_limit);
     const float leg_length_m = 0.5f * (left->leg_length + right->leg_length);
     chassis_balance_reference_step(&chassis_balance_reference, chassis->mode.chassis_mode == ENABLE_CHASSIS,
-                                   tune_balance_pitch_rad, leg_length_m, tune_balance_leg_ground_rad, dt_s);
+                                   balance->pitch_rad, leg_length_m, balance->leg_ground_rad, dt_s);
 
     chassis_lqr_gain_calculate(left->leg_length, right->leg_length, LQR);
     /* 预起立阶段由恢复控制器输出速度/PID，先不计算大角度 LQR 力矩。 */
@@ -272,11 +258,11 @@ void chassis_control_calculate(chassis_move_t *chassis, float dt_s)
     chassis->torque_info.joint_roll_torque_R = -chassis->chassis_roll_pid.out;
     chassis->torque_info.joint_roll_torque_L = chassis->chassis_roll_pid.out;
 
-    calculate_leg_support(chassis);
-    chassis_calculate_lqr_feedback(chassis, LQR);
+    calculate_leg_support(chassis, &params->jump);
+    chassis_calculate_lqr_feedback(chassis, LQR, balance->cross_leg_scale);
     apply_leg_feedback(chassis);
     apply_wheel_feedback_and_limits(chassis);
-    chassis_apply_com_feedforward(chassis, dt_s);
+    chassis_apply_com_feedforward(chassis, balance, dt_s);
 }
 
 /* 起立力矩先按每台电机限幅，再限制变化率；正常运动保留原限幅。 */

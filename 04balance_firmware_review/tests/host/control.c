@@ -1,15 +1,18 @@
 #include "main.h"
+#include "can_service.h"
 #include "chassis_task.h"
 #include "chassis_mode.h"
 #include "chassis_recovery.h"
 #include "chassis_control.h"
+#include "chassis_balance.h"
 #include "chassis_climb.h"
 #include "chassis_observer.h"
 #include "chassis_position.h"
 #include "chassis_diagnostics.h"
 #include "motor_cmd.h"
 #include "chassis_step.h"
-#include "chassis_power.h"
+#include "chassis_tuning.h"
+#include "chassis_contact.h"
 #include "kalman_service.h"
 #include "referee.h"
 #include <assert.h>
@@ -124,7 +127,7 @@ static void test_timing(void)
     test_clock.CYCCNT += 168 * 300;
     chassis_timing_before_send();
     test_clock.CYCCNT += 168 * 1000;
-    chassis_timing_end();
+    chassis_diagnostics_finish(&chassis_move, 0u);
     test_clock.CYCCNT += 168 * 2700;
     chassis_timing_begin();
     test_clock.CYCCNT += 168 * 6000;
@@ -186,10 +189,10 @@ static void assert_zero(void)
 static void step(chassis_move_t *c, uint8_t fresh)
 {
     c->cycle_ms += 4;
-    uint8_t ready = chassis_motor_ready_mask(DM_CONTROL_MIT) & fresh;
+    uint8_t ready = chassis_motor_mit_ready_mask(fresh);
     chassis_step(c, .004f, ready, 1u);
     transmit(c);
-    chassis_trace_recovery(c, ready);
+    chassis_diagnostics_finish(c, ready);
 }
 
 /* Real recovery, PID, LQR, mapping and grouped send. Only the hardware and observations are simulated. */
@@ -296,6 +299,22 @@ static void test_startup(const char *dump)
     c->command.vx_set = 1.0f;
     step(c, 15);
     assert(c->reference.speed_owner == REF_MOTION && c->chassis_posture_info.foot_speed_set == .5f);
+    /* 主动关闭保留斜率限制。无效的质心力矩必须立刻清空残留输出。 */
+    extern chassis_feedforward_t chassis_feedforward;
+    const float saved_moment = tune_com_ff_moment;
+    tune_com_ff_enable = 1;
+    tune_com_ff_moment = .04f;
+    for (unsigned i = 0; i < 4; ++i)
+        step(c, 15);
+    const float applied = chassis_feedforward.applied_per_leg_nm;
+    tune_com_ff_enable = 0;
+    step(c, 15);
+    assert(chassis_feedforward.applied_per_leg_nm > 0 && chassis_feedforward.applied_per_leg_nm < applied);
+    tune_com_ff_moment = NAN;
+    step(c, 15);
+    assert(chassis_tuning_status.rejected_mask == TUNING_COM && chassis_feedforward.applied_per_leg_nm == 0);
+    tune_com_ff_moment = saved_moment;
+
     chassis_step(c, .004f, 15, 0u);
     assert(c->reference.speed_owner == REF_LINK_HOLD && !c->chassis_posture_info.foot_speed_set);
     c->command.chassis_mode = CHASSIS_MODE_OFF;
@@ -311,8 +330,106 @@ static void test_startup(const char *dump)
     assert(chassis_recovery_stage() == REC_WAIT);
 }
 
+static void test_tuning(void)
+{
+    const chassis_parameters_t *params = chassis_tuning_sample();
+    const chassis_parameters_t defaults = *params;
+    assert(chassis_tuning_status.rejected_mask == 0 && isnan(params->balance.leg_ground_rad));
+
+    /* 采样后修改调试变量，本拍仍使用先前的值。 */
+    tune_follow_kp = .25f;
+    assert(params->motion.follow_kp == defaults.motion.follow_kp);
+    params = chassis_tuning_sample();
+    assert(params->motion.follow_kp == .25f);
+
+    tune_follow_kp = .75f;
+    tune_follow_accel = NAN;
+    tune_roll_ki = -1.0f;
+    tune_gimbal_forward_deg = 181.0f;
+    tune_balance_pitch_rad = INFINITY;
+    tune_lqr_cross_leg_scale = 1.2f;
+    tune_com_ff_enable = 2;
+    Plimit = NAN;
+    jump_stand_PD_L[0] = 1.0f;
+    jump_stand_PD_R[1] = NAN;
+    params = chassis_tuning_sample();
+    assert(chassis_tuning_status.rejected_mask == 0xffu && chassis_tuning_status.rejected_cycles == 1u);
+    assert(params->motion.follow_kp == .25f &&
+           params->motion.translation_scale == defaults.motion.translation_scale);
+    assert(params->balance.roll_ki == defaults.balance.roll_ki && params->balance.cross_leg_scale == 0.0f);
+    assert(!params->balance.com_enabled && params->jump.extend_left.kp == defaults.jump.extend_left.kp);
+
+    tune_follow_kp = defaults.motion.follow_kp;
+    tune_follow_accel = defaults.motion.accel_rad_s2;
+    tune_roll_ki = defaults.balance.roll_ki;
+    tune_gimbal_forward_deg = defaults.motion.forward_deg;
+    tune_balance_pitch_rad = defaults.balance.pitch_rad;
+    tune_lqr_cross_leg_scale = defaults.balance.cross_leg_scale;
+    tune_com_ff_enable = defaults.balance.com_enabled;
+    Plimit = defaults.motion.translation_scale;
+    jump_stand_PD_L[0] = defaults.jump.extend_left.kp;
+    jump_stand_PD_R[1] = defaults.jump.extend_right.kd;
+    chassis_tuning_sample();
+    assert(chassis_tuning_status.rejected_mask == 0 && chassis_tuning_status.rejected_cycles == 1u);
+}
+
+static void test_jump_stages(void)
+{
+    chassis_move_t c = {0};
+    c.command.chassis_mode = CHASSIS_MOVE_ON;
+    c.command.jump_flag = 1;
+    c.mode.chassis_mode = ENABLE_CHASSIS;
+    c.mode.chassis_balancing_mode = BALANCING_READY;
+    c.mode.sport_mode = NORMAL_MOVING_MODE;
+    chassis_mode_update(&c, 1);
+    assert(c.mode.jumping_stage == READY_TO_JUMP);
+    c.command.jump_flag = 0;
+    chassis_mode_update(&c, 2);
+    assert(c.mode.jumping_stage == PREPARING_STAND_JUMPING);
+    chassis_mode_update(&c, 3);
+    assert(c.mode.jumping_stage == EXTENDING_LEGS);
+    c.chassis_posture_info.chassis_posture_L.leg_length = .34f;
+    c.chassis_posture_info.chassis_posture_R.leg_length = .34f;
+    chassis_mode_update(&c, 53);
+    assert(c.mode.jumping_stage == EXTENDING_LEGS);
+    chassis_mode_update(&c, 54);
+    assert(c.mode.jumping_stage == CONSTACTING_LEGS_2);
+    /* 未缩到位时等待超时，落地计时仍从收腿开始算。 */
+    chassis_mode_update(&c, 354);
+    assert(c.mode.jumping_stage == CONSTACTING_LEGS_2);
+    chassis_mode_update(&c, 355);
+    assert(c.mode.jumping_stage == PREPARING_LANDING);
+    c.flag_info.suspend_flag_L = c.flag_info.suspend_flag_R = ON_GROUND;
+    chassis_mode_update(&c, 554);
+    assert(c.mode.jumping_stage == PREPARING_LANDING);
+    chassis_mode_update(&c, 555);
+    assert(c.mode.jumping_stage == FINISHED);
+}
+
+static void test_contact(void)
+{
+    chassis_contact_t timers = {0};
+    chassis_posture_info_t posture = {0};
+    torque_info_t torque = {0};
+    flag_info_t flags = {0};
+    posture.chassis_posture_L.leg_length = posture.chassis_posture_R.leg_length = .24f;
+    torque.joint_vertical_torque_L = -20.0f;
+    torque.joint_vertical_torque_R = 20.0f;
+    chassis_contact_update(&timers, &posture, &torque, &flags, FINISHED, 1);
+    chassis_contact_update(&timers, &posture, &torque, &flags, FINISHED, 20);
+    assert(flags.suspend_flag_L == ON_GROUND);
+    chassis_contact_update(&timers, &posture, &torque, &flags, FINISHED, 21);
+    assert(flags.suspend_flag_L == OFF_GROUND && flags.suspend_flag_R == ON_GROUND);
+    chassis_contact_update(&timers, &posture, &torque, &flags, EXTENDING_LEGS, 22);
+    assert(flags.suspend_flag_L == ON_GROUND && timers.left_off_ms == 0);
+}
+
 int main(int argc, char **argv)
 {
+    test_tuning();
+    test_contact();
+    test_jump_stages();
+    puts("PASS parameter snapshots, eight rejection groups, independent contact timers, jump stage timing");
     test_link();
     test_timing();
     test_position();

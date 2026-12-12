@@ -4,7 +4,7 @@
 
 ## 本轮底盘版本
 
-[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/module/chassis_step.c)。本次改造前的本地 Git 基线为 `2b5d291`。
+[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/module/chassis_step.c)。本轮从 `15e2d76` 继续整理任务入口、行为输入和在线参数，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
 
 在本目录执行 `python tests/run.py` 跑主机回归，追加 `--firmware` 可在测试通过后全量重建两板。编译器选择、当前限制和验证结果见[验证说明](docs/chassis-startup.md#验证)。
 

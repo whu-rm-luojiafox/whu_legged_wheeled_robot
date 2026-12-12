@@ -3,17 +3,6 @@
 #include <math.h>
 #include <stddef.h>
 
-#define BALANCE_LEG_GROUND_DEFAULT_RAD 0.2002f /* 无有效测量时的初始参考。 */
-#define BALANCE_PITCH_LIMIT_RAD 0.15f
-#define BALANCE_LEG_GROUND_LIMIT_RAD 0.31f /* 标定表最大参考为 0.302 rad。 */
-#define BALANCE_LEG_LOCAL_LIMIT_RAD 0.31f
-#define BALANCE_BIAS_SLEW_RAD_S 0.01f
-#define BALANCE_LEG_GROUND_SLEW_RAD_S 0.5f
-#define BALANCE_LEG_LENGTH_FILTER_TAU_S 0.04f
-#define COM_FF_MAX_MOMENT_KG_M 0.10f
-#define COM_FF_MAX_LEG_TORQUE_NM 0.50f
-#define COM_FF_SLEW_NM_S 0.50f
-
 static float leg_ground_reference_from_length(float length_m)
 {
     /* 低腿沿用标定表；高腿按 2026-12-10 回杆锁位数据和轮端 LQR 增益修正。

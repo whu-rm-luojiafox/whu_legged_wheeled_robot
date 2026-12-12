@@ -1,7 +1,8 @@
 #ifndef CHASSIS_CLIMB_H
 #define CHASSIS_CLIMB_H
 
-#include "chassis_fwd.h"
+#include "chassis_behavior.h"
+#include "chassis_reference.h"
 
 typedef enum
 {
@@ -21,7 +22,7 @@ typedef enum
  * 必须放在 chassis_motion_update() 之后、
  * chassis_reference_commit() 之前调用。
  */
-void chassis_climb_update(chassis_move_t *chassis, uint32_t now);
+void chassis_climb_update(const chassis_behavior_input_t *input, chassis_reference_t *ref);
 
 /* 方便调试器或者上位机查看当前状态。 */
 climb_state_e chassis_climb_get_state(void);

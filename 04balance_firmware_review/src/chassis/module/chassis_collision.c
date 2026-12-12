@@ -1,28 +1,11 @@
-#include "chassis_types.h"
 #include "chassis_collision.h"
-#include "chassis_mode.h"
-#include "chassis_observer.h"
-#include "kalman_service.h"
+#include "chassis_config.h"
+#include "user_lib.h"
 #include <math.h>
 
-/* Initial thresholds require restrained vehicle trials. The mass comes from
- * the existing model: body 12.01 + 2*leg 1.01 + 2*wheel .51 kg. */
-#define COLLISION_MASS_KG 15.05f
-#define COLLISION_PUSH_FORCE_N 18.0f
-#define COLLISION_HIT_FORCE_N 35.0f
-#define COLLISION_HIT_DELTA_V_M_S 0.04f
-#define COLLISION_HIT_MIN_TIME_S 0.008f
-#define COLLISION_RETREAT_SPEED_M_S 0.18f
-#define COLLISION_RETREAT_DISTANCE_M 0.20f
-#define COLLISION_RETREAT_TIMEOUT_S 1.8f
-#define COLLISION_WHEEL_CURRENT_PER_NM 2598.20f
+#include "chassis_collision_config.h"
 
 chassis_collision_t chassis_collision;
-
-uint8_t chassis_collision_is_active(void)
-{
-    return chassis_collision.state != COLLISION_IDLE;
-}
 
 static void hold(chassis_collision_t *s)
 {
@@ -31,29 +14,31 @@ static void hold(chassis_collision_t *s)
     s->speed_ref_m_s = 0.0f;
 }
 
-void chassis_collision_update(chassis_move_t *c, float dt_s)
+void chassis_collision_update(chassis_collision_t *s, const chassis_behavior_input_t *input,
+                              chassis_reference_t *ref)
 {
-    chassis_collision_t *s = &chassis_collision;
-    chassis_posture_info_t *p = &c->chassis_posture_info;
+    const chassis_posture_info_t *p = input->posture;
+    const chassis_odometry_t *odom = input->odometry;
+    const float dt_s = input->dt_s;
     /* Special manoeuvres own their commands. Do not reinterpret a stair/jump
      * or recovery as a collision, and never automatically retry a retreat. */
-    if (!chassis_is_balancing_on_ground(c) || fabsf(c->command.wz_set) >= 0.1f)
+    if (!input->balancing || fabsf(input->command->wz_set) >= 0.1f)
     {
         const uint32_t events = s->events;
         *s = (chassis_collision_t){.events = events};
         return;
     }
-    const float requested = c->reference.speed_m_s;
-    const float speed = chassis_odometry.speed_m_s;
-    const float accel = chassis_odometry.forward_accel_m_s2 - chassis_velocity_kf_get()->accel_bias_m_s2;
-    s->observer_valid =
-        chassis_odometry.sample_valid && chassis_velocity_kf_get()->valid && isfinite(dt_s) && dt_s > 0.0f &&
-        dt_s <= 0.05f && isfinite(accel) && isfinite(p->yaw_angle_total) && isfinite(speed) &&
-        isfinite(chassis_odometry.distance_m) && fabsf(p->pitch_angle) < 0.30f &&
-        fabsf(p->roll_angle) < 0.20f && fabsf(p->yaw_gyro) < 0.40f && fabsf(p->pitch_gyro) < 0.60f &&
-        fabsf(p->chassis_posture_L.leg_gyro) < 0.5f && fabsf(p->chassis_posture_R.leg_gyro) < 0.5f &&
-        fabsf(p->chassis_posture_L.leg_dlength_jacobian) < 0.04f &&
-        fabsf(p->chassis_posture_R.leg_dlength_jacobian) < 0.04f;
+    const float requested = ref->speed_m_s;
+    const float speed = odom->speed_m_s;
+    const float accel = odom->forward_accel_m_s2 - odom->accel_bias_m_s2;
+    s->observer_valid = odom->sample_valid && odom->fusion_valid && isfinite(dt_s) && dt_s > 0.0f &&
+                        dt_s <= 0.05f && isfinite(accel) && isfinite(p->yaw_angle_total) && isfinite(speed) &&
+                        isfinite(odom->distance_m) && fabsf(p->pitch_angle) < 0.30f &&
+                        fabsf(p->roll_angle) < 0.20f && fabsf(p->yaw_gyro) < 0.40f &&
+                        fabsf(p->pitch_gyro) < 0.60f && fabsf(p->chassis_posture_L.leg_gyro) < 0.5f &&
+                        fabsf(p->chassis_posture_R.leg_gyro) < 0.5f &&
+                        fabsf(p->chassis_posture_L.leg_dlength_jacobian) < 0.04f &&
+                        fabsf(p->chassis_posture_R.leg_dlength_jacobian) < 0.04f;
     if (!s->observer_valid)
     {
         s->ready_time_s = s->push_time_s = s->hit_time_s = 0.0f;
@@ -66,8 +51,7 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
     {
         /* Read measured wheel current, not the unclipped LQR request.
          * Motor polarity is L negative/R positive for forward model force. */
-        const float drive_force = ((float)c->foot_motor_R.motor_measure->given_current -
-                                   (float)c->foot_motor_L.motor_measure->given_current) /
+        const float drive_force = ((float)odom->right_current - (float)odom->left_current) /
                                   (COLLISION_WHEEL_CURRENT_PER_NM * WHEEL_RADIUS);
         s->external_force_n = COLLISION_MASS_KG * accel - drive_force;
         s->force_filtered_n += dt_s / (0.04f + dt_s) * (s->external_force_n - s->force_filtered_n);
@@ -95,7 +79,7 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
             s->state = impact_confirmed ? COLLISION_RETREAT : COLLISION_BRAKE;
             const float disturbance = impact_confirmed ? s->impact_delta_v_m_s : s->force_filtered_n;
             s->retreat_direction = disturbance < 0.0f ? -1.0f : 1.0f;
-            s->start_distance_m = chassis_odometry.distance_m;
+            s->start_distance_m = odom->distance_m;
             s->heading_rad = p->yaw_angle_total;
             s->stage_time_s = s->neutral_time_s = s->speed_ref_m_s = 0.0f;
             /* Yield immediately to an impact. A sustained drive into a wall
@@ -117,14 +101,14 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
             {
                 s->state = COLLISION_RETREAT;
                 s->stage_time_s = 0.0f;
-                s->start_distance_m = chassis_odometry.distance_m;
+                s->start_distance_m = odom->distance_m;
             }
             else if (s->stage_time_s >= 0.6f)
                 hold(s);
         }
         if (s->state == COLLISION_RETREAT)
         {
-            const float distance = s->retreat_direction * (chassis_odometry.distance_m - s->start_distance_m);
+            const float distance = s->retreat_direction * (odom->distance_m - s->start_distance_m);
             const uint8_t blocked_again =
                 s->stage_time_s > 0.25f &&
                 s->force_filtered_n * s->retreat_direction < -COLLISION_PUSH_FORCE_N;
@@ -149,8 +133,8 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
             }
         }
     }
-    chassis_set_speed(&c->reference, s->speed_ref_m_s, REF_COLLISION);
+    chassis_set_speed(ref, s->speed_ref_m_s, REF_COLLISION);
     /* Release the old parking target immediately, including the detection cycle. */
-    c->reference.distance_m = c->reference.hold_m = chassis_odometry.distance_m;
-    c->reference.lock = c->reference.lock_state = 0u;
+    ref->distance_m = ref->hold_m = odom->distance_m;
+    ref->lock = ref->lock_state = 0u;
 }

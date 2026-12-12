@@ -1,10 +1,7 @@
 #include "chassis_position.h"
 #include <math.h>
 
-#define POSITION_COMMAND_DEADBAND_M_S 0.02f
-#define POSITION_SETTLED_SPEED_M_S 0.10f
-#define POSITION_SETTLE_TIME_S 0.15f
-#define POSITION_BRAKE_ERROR_LIMIT_M 0.06f
+#include "chassis_position_config.h"
 
 float chassis_position_speed_request(float command_m_s)
 {

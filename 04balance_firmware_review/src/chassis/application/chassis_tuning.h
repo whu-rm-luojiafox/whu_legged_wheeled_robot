@@ -1,7 +1,7 @@
 #ifndef CHASSIS_TUNING_H
 #define CHASSIS_TUNING_H
 
-#include <stdint.h>
+#include "chassis_parameters.h"
 
 /* 在线调参接口。调试器按符号名访问这些 RAM 变量，复位时恢复编译默认值。 */
 /* roll：每个控制周期同步到 PID，并将已有积分输出收回新限幅内。 */
@@ -23,12 +23,35 @@ extern volatile float tune_balance_leg_ground_rad;
 /* 对侧腿反馈：默认 1 使用完整矩阵，0 可对比之前删减的反馈。 */
 extern volatile float tune_lqr_cross_leg_scale;
 
-extern float normal_move_scale;
+extern volatile float normal_move_scale;
+extern volatile float Plimit, Wlimit;
+extern volatile float IDEAL_PREPARING_STAND_JUMPING_ANGLE;
 
 /* 跳跃阶段的腿长 PD，每组按 P、D 排列。 */
-extern float jump_stand_PD_L[2];
-extern float jump_stand_PD_R[2];
-extern float jump_canstacting_PD_L[2];
-extern float jump_canstacting_PD_R[2];
+extern volatile float jump_stand_PD_L[2];
+extern volatile float jump_stand_PD_R[2];
+extern volatile float jump_canstacting_PD_L[2];
+extern volatile float jump_canstacting_PD_R[2];
 
+enum
+{
+    TUNING_TRANSLATION = 1u << 0,
+    TUNING_FOLLOW = 1u << 1,
+    TUNING_FORWARD = 1u << 2,
+    TUNING_ROLL = 1u << 3,
+    TUNING_REFERENCE = 1u << 4,
+    TUNING_CROSS_LEG = 1u << 5,
+    TUNING_COM = 1u << 6,
+    TUNING_JUMP = 1u << 7
+};
+
+typedef struct
+{
+    uint32_t rejected_mask; /* 本拍拒绝的参数组 */
+    uint32_t rejected_cycles;
+} chassis_tuning_status_t;
+
+extern chassis_tuning_status_t chassis_tuning_status;
+extern chassis_parameters_t chassis_parameters;
+const chassis_parameters_t *chassis_tuning_sample(void);
 #endif

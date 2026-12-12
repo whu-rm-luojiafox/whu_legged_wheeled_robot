@@ -12,7 +12,7 @@
 | `chassisClimbGetState` | `chassis_climb_get_state` | [chassis/chassis_climb.c](../src/chassis/module/chassis_climb.c) |
 | `chassisClimbLengthOnly` | `chassis_climb_is_length_only` | [chassis/chassis_climb.c](../src/chassis/module/chassis_climb.c) |
 | `chassisClimbProcess` | `chassis_climb_update` | [chassis/chassis_climb.c](../src/chassis/module/chassis_climb.c) |
-| `chassisCollisionIsActive` | `chassis_collision_is_active` | [chassis/chassis_collision.c](../src/chassis/module/chassis_collision.c) |
+| `chassisCollisionIsActive` | 直接判断 `chassis_collision.state != COLLISION_IDLE` | [chassis/chassis_motion.c](../src/chassis/module/chassis_motion.c) |
 | `chassisCollisionProcess` | `chassis_collision_update` | [chassis/chassis_collision.c](../src/chassis/module/chassis_collision.c) |
 | `Chassis_Status_Detect` | `chassis_contact_update` | [chassis/chassis_contact.c](../src/chassis/module/chassis_contact.c) |
 | `chassisControlCalculate` | `chassis_control_calculate` | [chassis/chassis_control.c](../src/chassis/module/chassis_control.c) |

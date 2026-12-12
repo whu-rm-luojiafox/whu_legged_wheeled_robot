@@ -1,4 +1,5 @@
 #include "chassis_types.h"
+#include "can_service.h"
 #include "chassis_observer.h"
 #include "chassis_contact.h"
 #include "chassis_mode.h"
@@ -10,6 +11,7 @@
 #include <math.h>
 
 chassis_odometry_t chassis_odometry;
+static chassis_contact_t contact_timers;
 
 chassis_joint_status_t chassis_joint_status;
 static void read_motor_feedback(chassis_move_t *chassis)
@@ -164,6 +166,10 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
     /* IMU/滤波异常但落地轮速仍可信时，回退原轮速。
      * 两者都无效则暂停积分和位置锁，不能继续使用过期的 KF 数值。 */
     const float speed = fused_valid ? result->speed_m_s : (wheel_valid ? wheel_velocity : NAN);
+    chassis_odometry.accel_bias_m_s2 = result->accel_bias_m_s2;
+    chassis_odometry.fusion_valid = result->valid;
+    chassis_odometry.left_current = chassis->foot_motor_L.motor_measure->given_current;
+    chassis_odometry.right_current = chassis->foot_motor_R.motor_measure->given_current;
     chassis_odometry.sample_valid = isfinite(speed) && isfinite(dt_s) && dt_s > 0.0f && dt_s <= 0.05f;
     chassis_odometry.speed_m_s = chassis_odometry.sample_valid ? speed : 0.0f;
     if (chassis_odometry.sample_valid)
@@ -188,6 +194,7 @@ void chassis_observer_init(chassis_move_t *c)
 
     chassis_velocity_kf_init(0.0f);
     chassis_odometry = (chassis_odometry_t){0};
+    contact_timers = (chassis_contact_t){0};
     c->flag_info.init_flag = 1;
     read_feedback(c, 0.0f);
     c->flag_info.init_flag = 0;
@@ -197,6 +204,7 @@ void chassis_observer_init(chassis_move_t *c)
 void chassis_observer_update(chassis_move_t *c, float dt_s)
 {
     read_feedback(c, dt_s);
-    chassis_contact_update(c, c->cycle_ms);
+    chassis_contact_update(&contact_timers, &c->chassis_posture_info, &c->torque_info, &c->flag_info,
+                           c->mode.jumping_stage, c->cycle_ms);
     update_velocity(c, dt_s);
 }

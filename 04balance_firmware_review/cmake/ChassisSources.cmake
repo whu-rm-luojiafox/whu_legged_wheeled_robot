@@ -32,7 +32,6 @@ set(board_sources
   "${board_dir}/module/chassis_mode.c"
   "${board_dir}/module/chassis_control.c"
   "${board_dir}/components/controller/chassis_balance.c"
-  "${board_dir}/module/chassis_power.c"
   "${board_dir}/module/chassis_recovery.c"
   "${board_dir}/module/chassis_climb.c"
   "${board_dir}/service/can_service/can_service.c"

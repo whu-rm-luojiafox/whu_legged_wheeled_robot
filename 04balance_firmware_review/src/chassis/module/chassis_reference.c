@@ -1,10 +1,7 @@
-#include "chassis_types.h"
 #include "chassis_reference.h"
 
-void chassis_reference_commit(chassis_move_t *chassis, uint8_t link_fresh)
+void chassis_reference_commit(chassis_reference_t *ref, chassis_posture_info_t *posture, uint8_t link_fresh)
 {
-    chassis_reference_t *ref = &chassis->reference;
-    chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     if (!link_fresh)
     {
         chassis_set_speed(ref, 0.0f, REF_LINK_HOLD);

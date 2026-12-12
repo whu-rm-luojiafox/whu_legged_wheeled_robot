@@ -14,8 +14,22 @@ typedef struct
 
 static joint_switch_t drive;
 
+/* 上电依次选定关节模式并使能，沿用原来的等待时序。 */
+void chassis_motor_init(void)
+{
+    vTaskDelay(CHASSIS_DRIVE_STARTUP_MS);
+    for (uint8_t id = 1; id <= 4; ++id)
+    {
+        /* 上电先选择 MIT，摆腿时由发送模块成组切换。 */
+        CAN_dm_request_control_mode(id, DM_CONTROL_MIT);
+        vTaskDelay(CHASSIS_DRIVE_INIT_GAP_MS);
+        CAN_dm_enable(id);
+        vTaskDelay(CHASSIS_DRIVE_INIT_GAP_MS);
+    }
+}
+
 /* 先读完四路状态。同一轮内即使收到后两路 ACK，也只能在下一周期统一放行。 */
-uint8_t chassis_motor_ready_mask(uint8_t mode)
+static uint8_t mode_ready_mask(uint8_t mode)
 {
     uint8_t mask = 0u;
     if (drive.clear_pending)
@@ -30,6 +44,11 @@ uint8_t chassis_motor_ready_mask(uint8_t mode)
             mask |= bit;
     }
     return mask;
+}
+
+uint8_t chassis_motor_mit_ready_mask(uint8_t fresh_mask)
+{
+    return mode_ready_mask(DM_CONTROL_MIT) & fresh_mask;
 }
 
 static void send_joint(const joint_motor_t *motor, uint16_t id, uint8_t all_ready)
@@ -72,26 +91,6 @@ static void send_joint(const joint_motor_t *motor, uint16_t id, uint8_t all_read
         MIT_CtrlMotor(0.0f, 0.0f, 0.0f, 0.0f, force_enabled && all_ready ? motor->torque_out : 0.0f, id);
 }
 
-void motor_cmd_task(void const *pvParameters)
-{
-    osDelay(500);
-    chassis_move.super_power.enableDCDC = 1;
-    chassis_move.super_power.systemRestart = 0;
-    chassis_move.super_power.useNewFeedbackMessage = 1;
-    chassis_move.super_power.enableActiveChargingLimit = 1;
-    while (1)
-    {
-        //超电
-        chassis_move.super_power.refereePowerLimit = robot_state.chassis_power_limit;
-        chassis_move.super_power.refereeEnergyBuffer = power_heat_data.buffer_energy;
-        chassis_move.super_power.activeChargingLimitRatio = 80;
-        // CAN_SuperPower_Control(chassis_move.super_power);
-        //轮毂
-
-        osDelay(1);
-    }
-}
-
 void chassis_motor_send(chassis_move_t *chassis)
 {
     /* 发送关节 1/3 -> 等待 1 tick -> 关节 2/4 -> 轮毂，保持原顺序。 */
@@ -114,7 +113,7 @@ void chassis_motor_send(chassis_move_t *chassis)
     if (drive.clear_pending && CAN_clear_dm_error())
         drive.clear_pending = 0u;
     const uint8_t target = chassis->swing_velocity_active ? DM_CONTROL_SPEED : DM_CONTROL_MIT;
-    const uint8_t all_ready = chassis_motor_ready_mask(target) == 0x0fu;
+    const uint8_t all_ready = mode_ready_mask(target) == 0x0fu;
     /* 实车依赖此分组及 1 tick 间隔；不在切换或错误路径跳过等待。 */
     send_joint(&chassis->joint_motor_1, 0x01, all_ready);
     send_joint(&chassis->joint_motor_3, 0x03, all_ready);
@@ -132,4 +131,21 @@ void chassis_motor_send(chassis_move_t *chassis)
                    : (int16_t)fp32_constrain(((-1.0f) * chassis->foot_motor_R.torque_out * 2598.20f),
                                              -16384.0f, 16384.0f);
     CAN_cmd_chassis(cmd_L, cmd_R, 0, 0);
+}
+
+/* 保留 FreeRTOS 注册名。此任务只维护超级电容数据，关节发送由底盘任务负责。 */
+void motor_cmd_task(void const *pvParameters)
+{
+    osDelay(500);
+    chassis_move.super_power.enableDCDC = 1;
+    chassis_move.super_power.systemRestart = 0;
+    chassis_move.super_power.useNewFeedbackMessage = 1;
+    chassis_move.super_power.enableActiveChargingLimit = 1;
+    while (1)
+    {
+        chassis_move.super_power.refereePowerLimit = robot_state.chassis_power_limit;
+        chassis_move.super_power.refereeEnergyBuffer = power_heat_data.buffer_energy;
+        chassis_move.super_power.activeChargingLimitRatio = 80;
+        osDelay(1);
+    }
 }

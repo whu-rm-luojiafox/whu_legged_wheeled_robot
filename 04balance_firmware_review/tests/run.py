@@ -22,6 +22,15 @@ def run_tests(compiler):
     if not cc:
         raise SystemExit("Host GCC or Clang required. Set CC or pass --cc <path>.")
     os.environ["PATH"] = str(Path(cc).parent) + os.pathsep + os.environ["PATH"]
+    # These modules must compile without board drivers, CAN, or RTOS include paths.
+    pure_includes = (HOST, COMMON / "include", COMMON / "protocols", BOARD / "application",
+                     BOARD / "module", BOARD / "components/algorithm")
+    pure_sources = [BOARD / "module" / f"chassis_{unit}.c" for unit in
+                    ("contact", "collision", "climb", "motion", "reference")]
+    subprocess.run([cc, "-std=c11", "-fsyntax-only", "-Werror=implicit-function-declaration",
+                    "-fshort-enums", *("-I" + str(p) for p in pure_includes), *pure_sources], check=True)
+    print("PASS: behavior modules without board or CAN headers", flush=True)
+
     includes = [HOST, COMMON / "bsp/boards", COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     includes.extend(BOARD / name for name in (
         "service", "application", "module", "protocols", "service/can_service", "components/devices",
@@ -31,7 +40,7 @@ def run_tests(compiler):
     sources = [BOARD / name for name in (
         "module/chassis_command.c", "module/chassis_position.c", "module/chassis_reference.c",
         "module/chassis_motion.c", "module/chassis_climb.c", "module/chassis_collision.c",
-        "module/chassis_step.c", "module/chassis_follow.c", "module/chassis_power.c",
+        "module/chassis_step.c", "module/chassis_follow.c", "module/chassis_contact.c",
         "module/chassis_mode.c", "module/chassis_recovery.c", "module/chassis_control.c",
         "application/motor_cmd.c", "application/chassis_diagnostics.c", "application/chassis_tuning.c",
         "components/algorithm/chassis_leg_math.c", "components/algorithm/lqr.c",

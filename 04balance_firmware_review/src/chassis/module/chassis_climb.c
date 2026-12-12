@@ -1,57 +1,11 @@
-#include "chassis_types.h"
+#include "chassis_config.h"
 #include "chassis_climb.h"
 
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
 
-/* -------------------------- 腿长参数 -------------------------- */
-
-#define CLIMB_HIGH_LENGTH_M 0.40f
-#define CLIMB_PULL_LENGTH_M 0.14f
-#define CLIMB_LENGTH_ERROR_M 0.08f
-#define CLIMB_EXTEND_LENGTH_ERROR_M 0.040f
-
-/* -------------------------- 速度参数 -------------------------- */
-
-/* 攀爬阶段限制操作手的最大前进速度 */
-#define CLIMB_APPROACH_SPEED_MAX 1.5f
-
-/* -------------------------- 姿态参数 -------------------------- */
-
-#define CLIMB_READY_PITCH_RAD 0.20f
-#define CLIMB_READY_ROLL_RAD 0.10f
-
-/* 向前接近时，机身正向俯仰超过门限并持续确认，才判定撞阶。 */
-#define CLIMB_HIT_PITCH_RAD 0.22f
-
-#define CLIMB_ABORT_PITCH_RAD 0.55f
-#define CLIMB_ABORT_ROLL_RAD 0.30f
-
-#define CLIMB_PITCH_GYRO_STABLE 0.5f
-
-/* -------------------------- 时间参数 -------------------------- */
-
-#define CLIMB_READY_STABLE_MS 20u
-#define CLIMB_READY_TIMEOUT_MS 8000u
-
-#define CLIMB_EXTEND_TIME_MS 900u
-#define CLIMB_EXTEND_STABLE_MS 100u
-#define CLIMB_EXTEND_TIMEOUT_MS 10000u
-
-#define CLIMB_HIT_CONFIRM_MS 100u
-
-#define CLIMB_PULL_TIME_MS 300u
-#define CLIMB_PULL_STABLE_MS 10u
-#define CLIMB_PULL_TIMEOUT_MS 5000u
-
-#define CLIMB_STAND_TIME_MS 500u
-#define CLIMB_STAND_STABLE_MS 200u
-#define CLIMB_STAND_TIMEOUT_MS 6000u
-
-#define CLIMB_FINISHED_STABLE_MS 200u
-#define CLIMB_ABORT_RESET_MS 300u
-#define CLIMB_RETURN_TIME_MS 1500u
+#include "chassis_climb_config.h"
 
 typedef struct
 {
@@ -79,9 +33,9 @@ typedef struct
  * 初次必须先看到 climb_flag 释放，才接受下一次上升沿。
  */
 ClimbContext climbContext = {.state = CLIMB_IDLE,
-                             .normalLegLength = 0.19f,
-                             .motionStartLength = 0.19f,
-                             .abortHoldLength = 0.19f,
+                             .normalLegLength = CLIMB_DEFAULT_LENGTH_M,
+                             .motionStartLength = CLIMB_DEFAULT_LENGTH_M,
+                             .abortHoldLength = CLIMB_DEFAULT_LENGTH_M,
                              .lastCommand = true};
 
 static fp32 climb_clamp(fp32 value, fp32 minimum, fp32 maximum)
@@ -95,12 +49,12 @@ static fp32 climb_clamp(fp32 value, fp32 minimum, fp32 maximum)
     return value;
 }
 
-static bool climb_time_passed(uint32_t now, uint32_t start, uint32_t durationMs)
+static bool climb_time_passed(uint32_t now, uint32_t start, uint32_t duration_ms)
 {
-    return start != 0u && now - start >= durationMs;
+    return start != 0u && now - start >= duration_ms;
 }
 
-static bool climb_condition_hold(ClimbContext *ctx, bool condition, uint32_t now, uint32_t durationMs)
+static bool climb_condition_hold(ClimbContext *ctx, bool condition, uint32_t now, uint32_t duration_ms)
 {
     if (!condition)
     {
@@ -111,7 +65,7 @@ static bool climb_condition_hold(ClimbContext *ctx, bool condition, uint32_t now
     if (ctx->conditionTick == 0u)
         ctx->conditionTick = now;
 
-    return climb_time_passed(now, ctx->conditionTick, durationMs);
+    return climb_time_passed(now, ctx->conditionTick, duration_ms);
 }
 
 static void climb_enter_state(ClimbContext *ctx, climb_state_e state, uint32_t now)
@@ -137,10 +91,10 @@ static void climb_reset(ClimbContext *ctx)
      */
 }
 
-static void climb_enter_abort(ClimbContext *ctx, const chassis_move_t *chassis, uint32_t now)
+static void climb_enter_abort(ClimbContext *ctx, const chassis_posture_info_t *posture, uint32_t now)
 {
-    ctx->abortHoldLength = 0.5f * (chassis->chassis_posture_info.chassis_posture_L.leg_length +
-                                   chassis->chassis_posture_info.chassis_posture_R.leg_length);
+    ctx->abortHoldLength =
+        0.5f * (posture->chassis_posture_L.leg_length + posture->chassis_posture_R.leg_length);
 
     if (!isfinite(ctx->abortHoldLength))
         ctx->abortHoldLength = ctx->normalLegLength;
@@ -151,67 +105,61 @@ static void climb_enter_abort(ClimbContext *ctx, const chassis_move_t *chassis, 
 /*
  * 攀爬过程中关闭普通位置锁，避免旧的位置目标阻止机器人向前。
  */
-static void climb_release_position_lock(chassis_move_t *chassis)
+static void climb_release_position_lock(chassis_reference_t *ref, float distance_m)
 {
-    chassis->reference.lock = 0u;
-    chassis->reference.lock_state = 0u;
+    ref->lock = 0u;
+    ref->lock_state = 0u;
 
-    chassis->reference.distance_m = chassis->chassis_posture_info.foot_distance_K;
+    ref->distance_m = distance_m;
 }
 
-/*
- * 设置左右腿相同的目标长度。
- */
-static void climb_set_leg_targets(chassis_move_t *chassis, fp32 left, fp32 right)
+/* 同步保存左右目标，供退出时连续交接。 */
+static void climb_set_leg_targets(ClimbContext *ctx, chassis_reference_t *ref, fp32 left, fp32 right)
 {
-    chassis_set_lengths(&chassis->reference, left, right, REF_CLIMB);
+    chassis_set_lengths(ref, left, right, REF_CLIMB);
 
-    climbContext.lastLengthSetL = left;
-    climbContext.lastLengthSetR = right;
-    climbContext.lengthTargetValid = true;
+    ctx->lastLengthSetL = left;
+    ctx->lastLengthSetR = right;
+    ctx->lengthTargetValid = true;
 }
 
-static void climb_set_leg_length(chassis_move_t *chassis, fp32 length)
+static void climb_set_leg_length(ClimbContext *ctx, chassis_reference_t *ref, fp32 length)
 {
-    climb_set_leg_targets(chassis, length, length);
+    climb_set_leg_targets(ctx, ref, length, length);
 }
 
-static void climb_enter_return(ClimbContext *ctx, chassis_move_t *chassis, uint32_t now)
+static void climb_enter_return(ClimbContext *ctx, const chassis_posture_info_t *posture,
+                               chassis_reference_t *ref, uint32_t now)
 {
-    /* chassis_motion_update has already published ordinary targets for this cycle.
-     * Start from the last climb targets, not those overwritten ordinary ones,
-     * and not measured lengths: changing PID error at handoff causes a kick.
-     */
-    ctx->returnStartLengthL = ctx->lengthTargetValid
-                                  ? ctx->lastLengthSetL
-                                  : chassis->chassis_posture_info.chassis_posture_L.leg_length;
-    ctx->returnStartLengthR = ctx->lengthTargetValid
-                                  ? ctx->lastLengthSetR
-                                  : chassis->chassis_posture_info.chassis_posture_R.leg_length;
+    /* 从上次攀爬目标开始交接，避免本拍普通目标或实测值让 PID 误差突变。 */
+    ctx->returnStartLengthL =
+        ctx->lengthTargetValid ? ctx->lastLengthSetL : posture->chassis_posture_L.leg_length;
+    ctx->returnStartLengthR =
+        ctx->lengthTargetValid ? ctx->lastLengthSetR : posture->chassis_posture_R.leg_length;
     if (!isfinite(ctx->returnStartLengthL) || ctx->returnStartLengthL <= 0.0f)
         ctx->returnStartLengthL = ctx->normalLegLength;
     if (!isfinite(ctx->returnStartLengthR) || ctx->returnStartLengthR <= 0.0f)
         ctx->returnStartLengthR = ctx->normalLegLength;
     climb_enter_state(ctx, CLIMB_RETURN_NORMAL, now);
-    climb_set_leg_targets(chassis, ctx->returnStartLengthL, ctx->returnStartLengthR);
+    climb_set_leg_targets(ctx, ref, ctx->returnStartLengthL, ctx->returnStartLengthR);
 }
 
 /*
  * 在两个腿长之间使用三次平滑曲线插值。
  * 起点和终点的一阶导数均为0，避免目标腿长突然改变。
  */
-static fp32 climb_smooth_length(fp32 startLength, fp32 targetLength, uint32_t now, uint32_t startTick,
-                                uint32_t durationMs)
+static fp32 climb_smooth_length(fp32 start_length, fp32 target_length, uint32_t now, uint32_t start_tick,
+                                uint32_t duration_ms)
 {
     fp32 progress;
     fp32 smooth;
 
-    progress = (fp32)(now - startTick) / (fp32)durationMs;
+    progress = (fp32)(now - start_tick) / (fp32)duration_ms;
 
     progress = climb_clamp(progress, 0.0f, 1.0f);
     smooth = progress * progress * (3.0f - 2.0f * progress);
 
-    return startLength + (targetLength - startLength) * smooth;
+    return start_length + (target_length - start_length) * smooth;
 }
 
 climb_state_e chassis_climb_get_state(void)
@@ -229,79 +177,63 @@ uint8_t chassis_climb_is_length_only(void)
 {
     return climbContext.state == CLIMB_PULL_UP || climbContext.state == CLIMB_WHEEL_CONFIRM;
 }
-bool hitRiser;
-ClimbContext *ctx;
-void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
+
+void chassis_climb_update(const chassis_behavior_input_t *input, chassis_reference_t *ref)
 {
-    ctx = &climbContext;
-    chassis_posture_info_t *posture = &chassis->chassis_posture_info;
+    ClimbContext *ctx = &climbContext;
+    const uint32_t now = input->now_ms;
+    const chassis_posture_info_t *posture = input->posture;
     const chassis_leg_posture_t *left = &posture->chassis_posture_L;
     const chassis_leg_posture_t *right = &posture->chassis_posture_R;
 
-    bool command;
-    bool commandPressed;
-
-    bool bothGround;
-    bool postureReady;
-    bool legsExtended;
-    bool legsPulledUp;
-    bool legsAtNormalHeight;
-    bool standingStable;
-
-    fp32 requestedSpeed;
-    fp32 legLength;
-    fp32 normalTargetL;
-    fp32 normalTargetR;
-
-    command = chassis->command.climb_flag == 1u;
-    commandPressed = command && !ctx->lastCommand;
-    normalTargetL = chassis->reference.left_m;
-    normalTargetR = chassis->reference.right_m;
-
+    const bool command = input->command->climb_flag == 1u;
+    const bool command_pressed = command && !ctx->lastCommand;
+    float normal_left = ref->left_m;
+    float normal_right = ref->right_m;
     ctx->lastCommand = command;
 
-    if (commandPressed && ctx->state != CLIMB_IDLE && ctx->state != CLIMB_ABORT &&
+    if (command_pressed && ctx->state != CLIMB_IDLE && ctx->state != CLIMB_ABORT &&
         ctx->state != CLIMB_RETURN_NORMAL)
-        climb_enter_return(ctx, chassis, now);
+        climb_enter_return(ctx, posture, ref, now);
 
-    requestedSpeed = chassis->reference.speed_m_s;
-    legLength = 0.5f * (left->leg_length + right->leg_length);
+    const float requested_speed = ref->speed_m_s;
+    const float approach_speed =
+        climb_clamp(requested_speed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX);
+    const float leg_length = 0.5f * (left->leg_length + right->leg_length);
 
-    bothGround =
-        chassis->flag_info.suspend_flag_L == ON_GROUND && chassis->flag_info.suspend_flag_R == ON_GROUND;
+    const bool posture_ready = fabsf(posture->pitch_angle) < CLIMB_READY_PITCH_RAD &&
+                               fabsf(posture->roll_angle) < CLIMB_READY_ROLL_RAD;
 
-    postureReady = fabsf(posture->pitch_angle) < CLIMB_READY_PITCH_RAD &&
-                   fabsf(posture->roll_angle) < CLIMB_READY_ROLL_RAD;
+    const bool legs_extended = left->leg_length >= CLIMB_HIGH_LENGTH_M - CLIMB_EXTEND_LENGTH_ERROR_M &&
+                               right->leg_length >= CLIMB_HIGH_LENGTH_M - CLIMB_EXTEND_LENGTH_ERROR_M;
 
-    legsExtended = left->leg_length >= CLIMB_HIGH_LENGTH_M - CLIMB_EXTEND_LENGTH_ERROR_M &&
-                   right->leg_length >= CLIMB_HIGH_LENGTH_M - CLIMB_EXTEND_LENGTH_ERROR_M;
+    const bool legs_pulled_up = fabsf(left->leg_length - CLIMB_PULL_LENGTH_M) < CLIMB_LENGTH_ERROR_M &&
+                                fabsf(right->leg_length - CLIMB_PULL_LENGTH_M) < CLIMB_LENGTH_ERROR_M;
 
-    legsPulledUp = fabsf(left->leg_length - CLIMB_PULL_LENGTH_M) < CLIMB_LENGTH_ERROR_M &&
-                   fabsf(right->leg_length - CLIMB_PULL_LENGTH_M) < CLIMB_LENGTH_ERROR_M;
+    const bool legs_at_normal_height =
+        fabsf(left->leg_length - ctx->normalLegLength) < CLIMB_LENGTH_ERROR_M &&
+        fabsf(right->leg_length - ctx->normalLegLength) < CLIMB_LENGTH_ERROR_M;
 
-    legsAtNormalHeight = fabsf(left->leg_length - ctx->normalLegLength) < CLIMB_LENGTH_ERROR_M &&
-                         fabsf(right->leg_length - ctx->normalLegLength) < CLIMB_LENGTH_ERROR_M;
+    const bool hit_riser =
+        ctx->state == CLIMB_APPROACH && requested_speed > 0.0f && posture->pitch_angle > CLIMB_HIT_PITCH_RAD;
 
-    hitRiser =
-        ctx->state == CLIMB_APPROACH && requestedSpeed > 0.0f && posture->pitch_angle > CLIMB_HIT_PITCH_RAD;
-
-    standingStable = legsAtNormalHeight && bothGround && postureReady &&
-                     fabsf(posture->pitch_gyro) < CLIMB_PITCH_GYRO_STABLE;
+    const bool standing_stable = legs_at_normal_height && input->both_ground && posture_ready &&
+                                 fabsf(posture->pitch_gyro) < CLIMB_PITCH_GYRO_STABLE;
 
     if (ctx->state != CLIMB_IDLE && ctx->state != CLIMB_FINISHED && ctx->state != CLIMB_ABORT)
     {
-        bool sensorInvalid =
-            !isfinite(posture->pitch_angle) || !isfinite(posture->roll_angle) || !isfinite(legLength);
+        bool sensor_invalid =
+            !isfinite(posture->pitch_angle) || !isfinite(posture->roll_angle) || !isfinite(leg_length);
 
-        bool dangerousPosture = fabsf(posture->pitch_angle) > CLIMB_ABORT_PITCH_RAD ||
-                                fabsf(posture->roll_angle) > CLIMB_ABORT_ROLL_RAD;
+        bool dangerous_posture = fabsf(posture->pitch_angle) > CLIMB_ABORT_PITCH_RAD ||
+                                 fabsf(posture->roll_angle) > CLIMB_ABORT_ROLL_RAD;
 
-        bool modeConflict = chassis->mode.chassis_mode != ENABLE_CHASSIS ||
-                            chassis->mode.sport_mode == JUMPING_MODE || chassis->command.recovery_flag == 1u;
+        bool mode_conflict = input->mode->chassis_mode != ENABLE_CHASSIS ||
+                             input->mode->sport_mode == JUMPING_MODE || input->command->recovery_flag == 1u;
 
-        if (sensorInvalid || dangerousPosture || modeConflict)
+        if (sensor_invalid || dangerous_posture || mode_conflict)
         {
-            climb_enter_abort(ctx, chassis, now);
+            climb_enter_abort(ctx, posture, now);
         }
     }
 
@@ -309,20 +241,18 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
     {
     case CLIMB_IDLE:
 
-        if (!commandPressed)
+        if (!command_pressed)
             return;
 
-        ctx->normalLegLength = chassis->reference.height_m;
+        ctx->normalLegLength = ref->height_m;
 
         if (!isfinite(ctx->normalLegLength))
-            ctx->normalLegLength = 0.19f;
+            ctx->normalLegLength = CLIMB_DEFAULT_LENGTH_M;
 
         ctx->normalLegLength = climb_clamp(ctx->normalLegLength, CHASSIS_MIN_HEIGHT_M, CLIMB_HIGH_LENGTH_M);
 
-        climb_set_leg_targets(chassis, normalTargetL, normalTargetR);
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
+        climb_set_leg_targets(ctx, ref, normal_left, normal_right);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
 
         ctx->riserDetected = false;
 
@@ -331,23 +261,21 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
 
     case CLIMB_READY:
     {
-        bool ready = chassis->mode.chassis_mode == ENABLE_CHASSIS &&
-                     chassis->mode.chassis_balancing_mode == BALANCING_READY &&
-                     chassis->mode.sport_mode == NORMAL_MOVING_MODE;
+        bool ready = input->mode->chassis_mode == ENABLE_CHASSIS &&
+                     input->mode->chassis_balancing_mode == BALANCING_READY &&
+                     input->mode->sport_mode == NORMAL_MOVING_MODE;
 
-        climb_set_leg_targets(chassis, normalTargetL, normalTargetR);
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
+        climb_set_leg_targets(ctx, ref, normal_left, normal_right);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
 
         if (climb_condition_hold(ctx, ready, now, CLIMB_READY_STABLE_MS))
         {
-            ctx->motionStartLength = legLength;
+            ctx->motionStartLength = leg_length;
             climb_enter_state(ctx, CLIMB_EXTEND, now);
         }
         else if (now - ctx->stateTick >= CLIMB_READY_TIMEOUT_MS)
         {
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
@@ -355,67 +283,62 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
 
     case CLIMB_EXTEND:
 
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
 
-        climb_set_leg_length(chassis, climb_smooth_length(ctx->motionStartLength, CLIMB_HIGH_LENGTH_M, now,
-                                                          ctx->stateTick, CLIMB_EXTEND_TIME_MS));
+        climb_set_leg_length(ctx, ref,
+                             climb_smooth_length(ctx->motionStartLength, CLIMB_HIGH_LENGTH_M, now,
+                                                 ctx->stateTick, CLIMB_EXTEND_TIME_MS));
 
-        if (climb_condition_hold(ctx, now - ctx->stateTick >= CLIMB_EXTEND_TIME_MS && legsExtended, now,
+        if (climb_condition_hold(ctx, now - ctx->stateTick >= CLIMB_EXTEND_TIME_MS && legs_extended, now,
                                  CLIMB_EXTEND_STABLE_MS))
         {
             climb_enter_state(ctx, CLIMB_APPROACH, now);
         }
         else if (now - ctx->stateTick >= CLIMB_EXTEND_TIMEOUT_MS)
         {
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
 
     case CLIMB_APPROACH:
 
-        climb_set_leg_length(chassis, CLIMB_HIGH_LENGTH_M);
+        climb_set_leg_length(ctx, ref, CLIMB_HIGH_LENGTH_M);
 
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
 
-        if (climb_condition_hold(ctx, hitRiser, now, CLIMB_HIT_CONFIRM_MS))
+        if (climb_condition_hold(ctx, hit_riser, now, CLIMB_HIT_CONFIRM_MS))
         {
             ctx->riserDetected = true;
-            ctx->motionStartLength = legLength;
-            chassis_set_speed(&chassis->reference, 0.0f, REF_CLIMB);
+            ctx->motionStartLength = leg_length;
+            chassis_set_speed(ref, 0.0f, REF_CLIMB);
             /* 本周期立即切换收腿输出策略，从实测腿长开始平滑收缩。 */
             climb_enter_state(ctx, CLIMB_PULL_UP, now);
-            climb_set_leg_length(chassis, ctx->motionStartLength);
+            climb_set_leg_length(ctx, ref, ctx->motionStartLength);
         }
 
         break;
 
     case CLIMB_PULL_UP:
     {
-        fp32 lengthSet;
+        chassis_set_speed(ref, 0.0f, REF_CLIMB);
 
-        chassis_set_speed(&chassis->reference, 0.0f, REF_CLIMB);
-
-        lengthSet = climb_smooth_length(ctx->motionStartLength, CLIMB_PULL_LENGTH_M, now, ctx->stateTick,
-                                        CLIMB_PULL_TIME_MS);
-        climb_set_leg_length(chassis, lengthSet);
+        const float length_set = climb_smooth_length(ctx->motionStartLength, CLIMB_PULL_LENGTH_M, now,
+                                                     ctx->stateTick, CLIMB_PULL_TIME_MS);
+        climb_set_leg_length(ctx, ref, length_set);
 
         /* 收腿到位的确认与轨迹并行，不再串行等待机身静止。
              * 轨迹完成后直接恢复平衡并起立；俯仰/横滚异常仍由全局保护中止。 */
-        bool pulledStable = climb_condition_hold(ctx, legsPulledUp, now, CLIMB_PULL_STABLE_MS);
-        if (now - ctx->stateTick >= CLIMB_PULL_TIME_MS && pulledStable)
+        bool pulled_stable = climb_condition_hold(ctx, legs_pulled_up, now, CLIMB_PULL_STABLE_MS);
+        if (now - ctx->stateTick >= CLIMB_PULL_TIME_MS && pulled_stable)
         {
             /* 延续本周期目标，避免从实测腿长重置 PID 误差造成切换冲击。 */
-            ctx->motionStartLength = lengthSet;
+            ctx->motionStartLength = length_set;
             climb_enter_state(ctx, CLIMB_STAND_UP, now);
         }
         else if (now - ctx->stateTick >= CLIMB_PULL_TIMEOUT_MS)
         {
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
@@ -423,35 +346,29 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
 
     case CLIMB_WHEEL_CONFIRM:
         /* 保留旧状态编号供历史波形使用，恢复到此状态时也不额外停等。 */
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
-        climb_set_leg_length(chassis, CLIMB_PULL_LENGTH_M);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
+        climb_set_leg_length(ctx, ref, CLIMB_PULL_LENGTH_M);
         ctx->motionStartLength = CLIMB_PULL_LENGTH_M;
         climb_enter_state(ctx, CLIMB_STAND_UP, now);
         break;
 
     case CLIMB_STAND_UP:
     {
-        fp32 lengthSet;
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
 
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
+        const float length_set = climb_smooth_length(ctx->motionStartLength, ctx->normalLegLength, now,
+                                                     ctx->stateTick, CLIMB_STAND_TIME_MS);
 
-        lengthSet = climb_smooth_length(ctx->motionStartLength, ctx->normalLegLength, now, ctx->stateTick,
-                                        CLIMB_STAND_TIME_MS);
+        climb_set_leg_length(ctx, ref, length_set);
 
-        climb_set_leg_length(chassis, lengthSet);
-
-        if (climb_condition_hold(ctx, now - ctx->stateTick >= CLIMB_STAND_TIME_MS && standingStable, now,
+        if (climb_condition_hold(ctx, now - ctx->stateTick >= CLIMB_STAND_TIME_MS && standing_stable, now,
                                  CLIMB_STAND_STABLE_MS))
         {
             climb_enter_state(ctx, CLIMB_FINISHED, now);
         }
         else if (now - ctx->stateTick >= CLIMB_STAND_TIMEOUT_MS)
         {
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
@@ -459,52 +376,48 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
 
     case CLIMB_FINISHED:
 
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
-        climb_set_leg_length(chassis, ctx->normalLegLength);
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
+        climb_set_leg_length(ctx, ref, ctx->normalLegLength);
 
-        if (climb_condition_hold(ctx, standingStable, now, CLIMB_FINISHED_STABLE_MS))
+        if (climb_condition_hold(ctx, standing_stable, now, CLIMB_FINISHED_STABLE_MS))
         {
-            chassis->reference.lock_state = 0u;
+            ref->lock_state = 0u;
 
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
 
     case CLIMB_ABORT:
 
-        chassis_set_speed(&chassis->reference, 0.0f, REF_CLIMB);
-        climb_set_leg_length(chassis, ctx->abortHoldLength);
+        chassis_set_speed(ref, 0.0f, REF_CLIMB);
+        climb_set_leg_length(ctx, ref, ctx->abortHoldLength);
 
         if (climb_condition_hold(
                 ctx,
-                postureReady && isfinite(legLength) && chassis->mode.chassis_mode == ENABLE_CHASSIS &&
-                    chassis->mode.chassis_balancing_mode == BALANCING_READY &&
-                    chassis->mode.sport_mode == NORMAL_MOVING_MODE && chassis->command.recovery_flag == 0u,
+                posture_ready && isfinite(leg_length) && input->mode->chassis_mode == ENABLE_CHASSIS &&
+                    input->mode->chassis_balancing_mode == BALANCING_READY &&
+                    input->mode->sport_mode == NORMAL_MOVING_MODE && input->command->recovery_flag == 0u,
                 now, CLIMB_ABORT_RESET_MS))
         {
-            chassis->reference.lock_state = 0u;
+            ref->lock_state = 0u;
 
-            climb_enter_return(ctx, chassis, now);
+            climb_enter_return(ctx, posture, ref, now);
         }
 
         break;
 
     case CLIMB_RETURN_NORMAL:
 
-        if (!isfinite(normalTargetL) || normalTargetL <= 0.0f)
-            normalTargetL = ctx->normalLegLength;
-        if (!isfinite(normalTargetR) || normalTargetR <= 0.0f)
-            normalTargetR = ctx->normalLegLength;
-        chassis_set_speed(&chassis->reference,
-                          climb_clamp(requestedSpeed, -CLIMB_APPROACH_SPEED_MAX, CLIMB_APPROACH_SPEED_MAX),
-                          REF_CLIMB);
-        climb_set_leg_targets(chassis,
-                              climb_smooth_length(ctx->returnStartLengthL, normalTargetL, now, ctx->stateTick,
+        if (!isfinite(normal_left) || normal_left <= 0.0f)
+            normal_left = ctx->normalLegLength;
+        if (!isfinite(normal_right) || normal_right <= 0.0f)
+            normal_right = ctx->normalLegLength;
+        chassis_set_speed(ref, approach_speed, REF_CLIMB);
+        climb_set_leg_targets(ctx, ref,
+                              climb_smooth_length(ctx->returnStartLengthL, normal_left, now, ctx->stateTick,
                                                   CLIMB_RETURN_TIME_MS),
-                              climb_smooth_length(ctx->returnStartLengthR, normalTargetR, now, ctx->stateTick,
+                              climb_smooth_length(ctx->returnStartLengthR, normal_right, now, ctx->stateTick,
                                                   CLIMB_RETURN_TIME_MS));
         if (now - ctx->stateTick >= CLIMB_RETURN_TIME_MS)
             climb_reset(ctx);
@@ -512,10 +425,10 @@ void chassis_climb_update(chassis_move_t *chassis, uint32_t now)
 
     default:
 
-        climb_enter_abort(ctx, chassis, now);
+        climb_enter_abort(ctx, posture, now);
         break;
     }
 
     if (!chassis_climb_allows_position_hold())
-        climb_release_position_lock(chassis);
+        climb_release_position_lock(ref, posture->foot_distance_K);
 }
