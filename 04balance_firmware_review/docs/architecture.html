@@ -66,17 +66,17 @@ summary b{margin-left:auto}
 <section id="overview" aria-label="当前目录与执行顺序">
 <header>
   <div><div class="label">04BALANCE_FIRMWARE_REVIEW　/　STM32F407</div><h1>双板固件工程一览</h1></div>
-  <div><a href="#groups" class="label">底盘目录与源码索引 ↓</a><p>当前结构 · ffa7e2e · 2026-12-12</p></div>
+  <div><a href="#groups" class="label">底盘目录与源码索引 ↓</a><p>当前结构 · b8ab371 · 2026-12-12</p></div>
 </header>
-<div class="root"><a href="../src/"><code>src/</code>　237 个文件</a></div>
+<div class="root"><a href="../src/"><code>src/</code>　239 个文件</a></div>
 <div class="branch"></div>
 <div class="grid">
 <article>
-  <h3 class="row"><a href="../src/chassis/"><code>chassis/</code>　底盘</a><b>113</b></h3>
+  <h3 class="row"><a href="../src/chassis/"><code>chassis/</code>　底盘</a><b>115</b></h3>
   <div class="list">
     <a class="hot" href="../src/chassis/application/"><code>application</code><span>任务与调度</span><b>28</b></a>
-    <a class="hot" href="../src/chassis/module/"><code>module</code><span>状态与控制</span><b>36</b></a>
-    <a href="../src/chassis/config/"><code>config</code><span>共享参数</span><b>4</b></a>
+    <a class="hot" href="../src/chassis/module/"><code>module</code><span>状态与控制</span><b>37</b></a>
+    <a href="../src/chassis/config/"><code>config</code><span>共享参数</span><b>5</b></a>
     <a href="../src/chassis/components/"><code>components</code><span>算法与设备</span><b>32</b></a>
     <a href="../src/chassis/service/"><code>service</code><span>收发与估计</span><b>6</b></a>
     <a href="../src/chassis/bsp/"><code>bsp</code><span>板级接口</span><b>4</b></a>
@@ -113,7 +113,7 @@ summary b{margin-left:auto}
 <div class="flow">
   <a href="../src/chassis/application/runtime/chassis_task.c">任务入口<code>chassis_task.c</code></a>
   <a href="../src/chassis/module/estimation/chassis_observer.c">采样与观测<code>chassis_observer.c</code></a>
-  <a href="../src/chassis/application/runtime/chassis_step.c">目标规划与提交<code>chassis_step.c</code></a>
+  <a href="../src/chassis/application/runtime/chassis_step.c">编排与目标提交<code>chassis_step.c</code></a>
   <a href="../src/chassis/module/control/chassis_control.c">控制与映射<code>chassis_control.c</code></a>
   <a href="../src/chassis/service/motor_cmd.c">分组发送<code>motor_cmd.c</code></a>
 </div>
@@ -123,11 +123,11 @@ summary b{margin-left:auto}
   <a href="../cmake/Firmware.cmake"><code>cmake/</code><small>双板构建与源码清单</small></a>
   <a href="../tests/run.py"><code>tests/</code><small>主机回归与构建验证</small></a>
   <a href="../tools/"><code>tools/</code><small>模型、记录导出与工程脚本</small></a>
-  <a href="architecture.md"><code>docs/</code><small>结构评审与维护说明</small></a>
+  <a href="architecture.md"><code>docs/</code><small>架构与开发规范</small></a>
 </div>
 </section>
 <section id="groups">
-<div class="row"><h2>底盘目录索引 · 67 个文件</h2><a class="label" href="#overview">返回全局 ↑</a></div>
+<div class="row"><h2>底盘目录索引 · 69 个文件</h2><a class="label" href="#overview">返回全局 ↑</a></div>
 <p>从 src/chassis/ 开始。展开分组可打开源码。service 和 protocols 只列本轮涉及的接口。</p>
 <details id="application-runtime">
   <summary><code>application/runtime/</code><span>任务调度、单周期编排和诊断</span><b>6</b></summary>
@@ -149,8 +149,14 @@ summary b{margin-left:auto}
     <div><a href="../src/chassis/config/chassis_tuning.h">chassis_tuning.h</a></div>
   </div>
 </details>
+<details id="config-profiles">
+  <summary><code>config/profiles/</code><span>车型标定与物理参数</span><b>1</b></summary>
+  <div class="files">
+    <div><a href="../src/chassis/config/profiles/balance_04.h">balance_04.h</a></div>
+  </div>
+</details>
 <details id="module-state">
-  <summary><code>module/state/</code><span>状态类型、行为输入和指令快照</span><b>7</b></summary>
+  <summary><code>module/state/</code><span>状态、输入输出与目标提交</span><b>10</b></summary>
   <div class="files">
     <div><a href="../src/chassis/module/state/chassis_types.h">chassis_types.h</a></div>
     <div><a href="../src/chassis/module/state/chassis_state.h">chassis_state.h</a></div>
@@ -159,6 +165,9 @@ summary b{margin-left:auto}
     <div><a href="../src/chassis/module/state/chassis_behavior.h">chassis_behavior.h</a></div>
     <div><a href="../src/chassis/module/state/chassis_command.c">chassis_command.c</a></div>
     <div><a href="../src/chassis/module/state/chassis_command.h">chassis_command.h</a></div>
+    <div><a href="../src/chassis/module/state/chassis_io.h">chassis_io.h</a></div>
+    <div><a href="../src/chassis/module/state/chassis_reference.c">chassis_reference.c</a></div>
+    <div><a href="../src/chassis/module/state/chassis_reference.h">chassis_reference.h</a></div>
   </div>
 </details>
 <details id="module-estimation">
@@ -201,10 +210,8 @@ summary b{margin-left:auto}
   </div>
 </details>
 <details id="module-control">
-  <summary><code>module/control/</code><span>目标提交、反馈与输出映射</span><b>5</b></summary>
+  <summary><code>module/control/</code><span>反馈与输出映射</span><b>3</b></summary>
   <div class="files">
-    <div><a href="../src/chassis/module/control/chassis_reference.c">chassis_reference.c</a></div>
-    <div><a href="../src/chassis/module/control/chassis_reference.h">chassis_reference.h</a></div>
     <div><a href="../src/chassis/module/control/chassis_control.c">chassis_control.c</a></div>
     <div><a href="../src/chassis/module/control/chassis_control.h">chassis_control.h</a></div>
     <div><a href="../src/chassis/module/control/chassis_control_config.h">chassis_control_config.h</a></div>

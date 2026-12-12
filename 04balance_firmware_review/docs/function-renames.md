@@ -87,8 +87,8 @@
 | `OLED_show_graphic` | `oled_show_graphic` | [chassis/oled.c](../src/chassis/components/devices/oled.c) |
 | `OLED_show_string` | `oled_show_string` | [chassis/oled.c](../src/chassis/components/devices/oled.c) |
 | `quatToFullPitch` | `quaternion_to_full_pitch` | [chassis/ins_task.c](../src/chassis/application/sensors/ins_task.c) |
-| `chassis_set_mode` | `select_operating_mode` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
-| `chassis_mode_change_control_transit` | `update_balance_transition` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
+| `chassis_set_mode` | 合入 `chassis_mode_update` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
+| `chassis_mode_change_control_transit` | 合入 `chassis_mode_update` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
 | `Supportive_Force_Calculate` | `update_support_forces` | [chassis/chassis_contact.c](../src/chassis/module/estimation/chassis_contact.c) |
 
 ## 底盘字段迁移
@@ -111,4 +111,21 @@
 | `returnStartLengthL` / `returnStartLengthR` | `return_left_m` / `return_right_m` |
 | `lengthTargetValid` / `riserDetected` / `lastCommand` | `target_valid` / `riser_detected` / `last_command` |
 
-`chassis_control_calculate` 在底盘指针后增加只读里程参数，调用示例见 [chassis_step.c](../src/chassis/application/runtime/chassis_step.c)。`motor_cmd_task` 的定义与声明移至 [set_power_task.c](../src/chassis/application/power/set_power_task.c) 与同名头文件。删除未注册且函数体为空的 `send_setpower_task`。原电机分组发送入口保留在 [motor_cmd.c](../src/chassis/service/motor_cmd.c)。
+`motor_cmd_task` 的定义与声明移至 [set_power_task.c](../src/chassis/application/power/set_power_task.c) 与同名头文件。删除未注册且函数体为空的 `send_setpower_task`。原电机分组发送入口保留在 [motor_cmd.c](../src/chassis/service/motor_cmd.c)。
+
+## 本轮接口与调试字段
+
+`c40eb75` 到 `b8ab371` 新增 10 个目标来源枚举。底盘 ELF 中 `chassis_move` 从 1,944 字节增至 1,952 字节。比对 ARMClang 的 DWARF，`chassis_move`、`chassis_posture_info_t`、`torque_info_t` 与 `chassis_reference_t` 合计 149 个旧成员偏移未变。若外部工具按固定字节数读取整个对象，应更新长度，并重新加载本次生成的 ELF。
+
+| 历史名 | 推荐写法 |
+| --- | --- |
+| `leg_L_length_pid`、`leg_R_length_pid`、`chassis_roll_pid` | `controllers.left_length`、`controllers.right_length`、`controllers.roll` |
+| `swing_velocity_active`、`swing_rate_L`、`swing_rate_R` | `swing.active`、`swing.left_rad_s`、`swing.right_rad_s` |
+| `foot_speed_KF`、`foot_distance_K` | 姿态结构的 `speed_m_s`、`distance_m` |
+| `CONSTACTING_LEGS`、`CONSTACTING_LEGS_2` | `RETRACTING_LEGS`、`RETRACTING_AFTER_EXTENSION`，保留旧宏与编号 |
+| `CHASSIS_TASK_INIT_TIME`、`WHEEL_RADIUS` | `CHASSIS_TASK_INIT_MS`、`CHASSIS_WHEEL_RADIUS_M` |
+| `JOINT_TORQUE_LIMIT`、`MAX_FOOT_OUTPUT` | `CHASSIS_JOINT_LIMIT_NM`、`WHEEL_OUTPUT_LIMIT_NM` |
+| `FEED_f`、`FORWARD_TORQUE` | `LEG_SUPPORT_FEEDFORWARD_N`、`LEG_FORWARD_TORQUE_NM` |
+| `MAX_ACCL`、`MAX_ACCL_JOINT` | `WHEEL_MOTION_LIMIT_NM`、`JOINT_MOTION_LIMIT_NM` |
+
+旧结构字段与新名称共用存储。编译期配置宏按表中名称迁移。`chassis_reference.c/.h` 从 `module/control/` 移到 `module/state/`。模式、恢复与控制的调用示例见 [chassis_step.c](../src/chassis/application/runtime/chassis_step.c)，启动及离线回放使用 `chassis_step_init`。

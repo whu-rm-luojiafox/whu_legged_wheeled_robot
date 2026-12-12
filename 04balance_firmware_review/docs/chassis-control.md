@@ -22,7 +22,7 @@
 | `application/runtime/chassis_task.c` | 初始化装配、实测周期、调度 | 传感器解算、目标和力矩公式 |
 | `module/state/chassis_command.c` | 本拍运动指令、数据有效性、过期处理 | 操作硬件、修改原始串口帧 |
 | `application/runtime/chassis_step.c` | 行为执行顺序、调用控制器和映射 | 等待中断、直接发送 |
-| `module/control/chassis_reference.c` | 统一发布最终速度、航向、腿长、腿角和停车目标 | 读取外设 |
+| `module/state/chassis_reference.c` | 统一发布最终速度、航向、腿长、腿角和停车目标 | 读取外设 |
 | `application/runtime/chassis_diagnostics.c` | 周期统计与起立环形记录 | 干预控制器输出 |
 | `module/state/chassis_types.h` | 组合 chassis_state.h 中的状态与 chassis_actuators.h 中的电机数据 | RTOS 任务入口 |
 | `config/chassis_config.h` | 硬件换算与控制默认值，在线调参声明见同目录的 `chassis_tuning.h` | 周期状态 |
@@ -44,8 +44,21 @@
 
 ## 参数与数据流
 
-[行为输入](../src/chassis/module/state/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 在链路失效时修正目标并更新旧姿态镜像。控制与恢复直接读取 `reference`，LQR 的距离、速度观测取自单周期入口传入的 `chassis_odometry_t`。模式、观测、恢复、控制和单周期调度仍持有完整底盘结构。
+[行为输入](../src/chassis/module/state/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 在链路失效时修正目标并更新旧姿态镜像。控制与恢复直接读取 `reference`，LQR 的距离、速度观测取自单周期入口传入的 `chassis_odometry_t`。模式、恢复与控制接口已改用明确的输入和状态指针。`module/` 中仅观测实现仍持有完整底盘结构。
 
+[目标类型与写入函数](../src/chassis/module/state/chassis_reference.h) 记录即使数值相同也可能不同的最终写入来源。调试时查看 `chassis_move.reference`。
+
+| 目标字段 | 来源字段 |
+| --- | --- |
+| `speed_m_s`、`left_m/right_m` | `speed_owner`、`length_owner` |
+| `yaw_rad`、`yaw_rate_rad_s`、`yaw_lock` | `yaw_owner`、`yaw_rate_owner`、`yaw_lock_owner` |
+| `left_rad/right_rad`、`roll_rad`、`height_m` | `angle_owner`、`roll_owner`、`height_owner` |
+| `distance_m`、`hold_m` | `position_owner`、`hold_owner` |
+| `lock`、`lock_state` | `lock_owner`、`lock_state_owner` |
+
+例如链路过期会覆盖速度和航向角速度，原航向角来源仍然保留。普通锁位逻辑在退离估计之后执行，可能再次写入距离目标。查看最终写入者时要区分行为阶段与具体字段。
+
+- **选择车型**　[现车配置](../src/chassis/config/profiles/balance_04.h) 集中维护物理参数和标定零位。构建命令与边界见[开发规范](development.md)。
 - **改默认值**　从 [chassis_config.h](../src/chassis/config/chassis_config.h) 查找，跟随与停车在 [motion](../src/chassis/module/motion/)，跳跃、退离、攀爬与恢复在 [behavior](../src/chassis/module/behavior/)，腿长 PID、横滚 PID 和控制限幅在 [chassis_control_config.h](../src/chassis/module/control/chassis_control_config.h)。
 - **查在线输入**　[调参声明](../src/chassis/config/chassis_tuning.h) 保留 `tune_*`、`normal_move_scale`、`Plimit`、`Wlimit` 和跳跃参数。普通平移和偏航缩放在 `chassis_motion.c` 各执行一次。
 - **看实际采样值**　`chassis_tuning_sample` 每周期读取一次，结果分为 `chassis_parameters.motion`、`.balance` 和 `.jump`。调试器分次写入多个字段时，写入可能跨周期，整组更新没有原子性保证。控制器仍会按当前状态执行限幅和渐变。

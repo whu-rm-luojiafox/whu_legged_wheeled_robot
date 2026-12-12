@@ -4,13 +4,13 @@
 
 ## 工程一览
 
-[打开可展开的源码索引](docs/architecture.html) · [查看模块职责与迁移结果](docs/architecture.md)
+[打开可展开的源码索引](docs/architecture.html) · [开发规范与车型配置](docs/development.md) · [查看模块职责与迁移结果](docs/architecture.md)
 
 ![双板目录分布、公共层与底盘主流程](docs/architecture.png)
 
 ## 本轮底盘版本
 
-[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/application/runtime/chassis_step.c)。本轮从 `522dbc5` 迁移目录，拆分状态机并调整目标读取，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
+[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/application/runtime/chassis_step.c)。本轮从 `c40eb75` 继续拆分控制状态，统一复位与目标来源记录，默认车型为 `balance_04`，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
 
 在本目录执行 `python tests/run.py` 跑主机回归，追加 `--firmware` 可在测试通过后全量重建两板。编译器选择、当前限制和验证结果见[验证说明](docs/chassis-startup.md#验证)。
 

@@ -4,7 +4,7 @@
 
 1. [底盘任务](../src/chassis/application/runtime/chassis_task.c) 记录相邻循环起点的 RTOS tick 差。构建检查要求 1 kHz tick。模式、攀爬与接地计时共用本拍的 `cycle_ms`，速度积分使用实际 `dt_s`。
 2. 串口中断发布整帧与序号。底盘任务在短临界区取一份完整快照，供 [chassis_command_update](../src/chassis/module/state/chassis_command.c) 检查模式、运动浮点数及动作位。旧接口继续返回原始数据给历史调用方。四关节的反馈、时间戳和序号也在一个临界区内取出。各电机仍异步上报，快照不能消除采样时间差。
-3. [chassis_step](../src/chassis/application/runtime/chassis_step.c) 串行处理普通运动、跳跃、攀爬和恢复。调试器中的 `chassis_move.command` 是当拍输入，`chassis_move.reference` 是行为模块共同构造的目标。`speed_owner` 和 `length_owner` 分别记录最后一次设定速度和腿长的来源。[chassis_reference_commit](../src/chassis/module/control/chassis_reference.c) 在控制器运行前一次性写入旧姿态结构中的目标字段。
+3. [chassis_step](../src/chassis/application/runtime/chassis_step.c) 串行处理普通运动、跳跃、攀爬和恢复。调试器中的 `chassis_move.command` 是当拍输入，`chassis_move.reference` 是行为模块共同构造的目标。`speed_owner` 和 `length_owner` 分别记录最后一次设定速度和腿长的来源。[chassis_reference_commit](../src/chassis/module/state/chassis_reference.c) 在控制器运行前一次性写入旧姿态结构中的目标字段。
 4. 普通平移和偏航目标分别使用 `Plimit` 和 `Wlimit`，初始值均为 1。已移除映射之后的重复缩放。旧调试脚本若写入非 1 的系数，需留意偏航缩放现在发生在计算之前。这里没有新增功率闭环。
 
 ## 两处实车现象
@@ -49,17 +49,19 @@ python tests/run.py --firmware
 
 主机回放实际编译控制模块和发送函数，模拟 CAN、时间及观测反馈。覆盖 2 号关节延迟应答、使能与停止帧首次入队失败、反馈过期、同步超时、异步回切、缩腿参考单调性、交接、时钟回绕和串口定长收帧。回放中的实测腿长来自合成输入，未模拟机械动力学。
 
-`python tests/run.py` 检查底盘模块是否直接引用应用头文件，并检查八个模块在移除应用层、板级和 CAN 头文件路径后能否编译，并测试参数快照、八组异常输入、前馈清零、接地计时和跳跃阶段边界。
+`python tests/run.py` 检查底盘模块是否直接引用应用头文件，并检查11 个模块在移除应用层、板级和 CAN 头文件路径后能否编译，并测试参数快照、八组异常输入、前馈清零、接地计时和跳跃阶段边界。
 
 [行为回放](../tests/host/behavior.c) 覆盖完整攀爬、按键取消、异常保持与松杆复位，以及冲击退离和持续顶推制动。[控制回放](../tests/host/control.c) 还会将旧目标镜像置为无效值，检查控制器使用已提交的目标。
 
-本轮另以 `522dbc5` 为对照，在相同的合成输入下比较了 6,000 个周期的 19 个目标、状态和输出字段，以及起立记录缓冲区。两组数据分别逐字节一致。该对照是一次性本地检查，常规回归不依赖旧版文件。
+行为与控制器还分别独立链接，检查复位、实例隔离和输出清空。车型选择使用只对主机可见的测试配置。
+
+本轮另以 `c40eb75` 为对照，在相同的合成输入下比较了 6,000 个周期的 19 个目标、状态和输出字段，以及起立记录缓冲区。两组数据分别逐字节一致。该对照是一次性本地检查，常规回归不依赖旧版文件。
 
 ### 本轮构建结果
 
 | 固件 | BIN 字节数 | SHA-256 前 16 位 |
 | --- | ---: | --- |
-| 底盘 | 123408 | `bece0e150439b652` |
+| 底盘 | 123888 | `9857e0b1e53f9df0` |
 | 云台 | 74640 | `c018b330849dde9e` |
 
 链接器报告底盘 RW + ZI 为 95,664 字节，可用连续 SRAM 为 131,072 字节。该数字不代表实测的任务栈余量。尚未烧录、测量实际 CAN 间隔或验证起立动作。
