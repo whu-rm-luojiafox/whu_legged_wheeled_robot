@@ -6,30 +6,32 @@
 #include "ins_task.h"
 #include "FreeRTOS.h"
 #include "task.h"
+#include "main.h"
 #include <math.h>
 
 chassis_odometry_t chassis_odometry;
 
+chassis_joint_status_t chassis_joint_status;
 static void read_motor_feedback(chassis_move_t *chassis)
 {
-    /* 1~4 号髋关节电机统一约定：从各自电机轴侧观察，逆时针位置、
-     * 速度和输出力矩为正。下式保留驱动反馈的原始正方向。
-     */
-    chassis->joint_motor_1.position = chassis->joint_motor_1.motor_measure->pos;
-    chassis->joint_motor_2.position = chassis->joint_motor_2.motor_measure->pos;
-    chassis->joint_motor_3.position = chassis->joint_motor_3.motor_measure->pos;
-    chassis->joint_motor_4.position = chassis->joint_motor_4.motor_measure->pos;
-
-    chassis->joint_motor_1.velocity = chassis->joint_motor_1.motor_measure->vel;
-    chassis->joint_motor_2.velocity = chassis->joint_motor_2.motor_measure->vel;
-    chassis->joint_motor_3.velocity = chassis->joint_motor_3.motor_measure->vel;
-    chassis->joint_motor_4.velocity = chassis->joint_motor_4.motor_measure->vel;
-
-    //更新力矩反馈
-    chassis->joint_motor_1.torque_get = chassis->joint_motor_1.motor_measure->torque;
-    chassis->joint_motor_2.torque_get = chassis->joint_motor_2.motor_measure->torque;
-    chassis->joint_motor_3.torque_get = chassis->joint_motor_3.motor_measure->torque;
-    chassis->joint_motor_4.torque_get = chassis->joint_motor_4.motor_measure->torque;
+    dm_motor_measure_t sample[4];
+    uint32_t received_ms[4];
+    joint_motor_t *joints[4] = {&chassis->joint_motor_1, &chassis->joint_motor_2, &chassis->joint_motor_3,
+                                &chassis->joint_motor_4};
+    CAN_joint_snapshot(sample, chassis_joint_status.sequence, received_ms);
+    const uint32_t now = HAL_GetTick();
+    chassis_joint_status.fresh_mask = 0u;
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        chassis_joint_status.state[i] = sample[i].state;
+        joints[i]->position = sample[i].pos;
+        joints[i]->velocity = sample[i].vel;
+        joints[i]->torque_get = sample[i].torque;
+        chassis_joint_status.age_ms[i] = now - received_ms[i];
+        if (chassis_joint_status.sequence[i] && chassis_joint_status.age_ms[i] <= CHASSIS_JOINT_FRESH_MS &&
+            isfinite(sample[i].pos) && isfinite(sample[i].vel) && isfinite(sample[i].torque))
+            chassis_joint_status.fresh_mask |= 1u << i;
+    }
     chassis->foot_motor_L.speed = -chassis->foot_motor_L.motor_measure->speed_rpm * 2 * PI / 60 /
                                   (268.0f / 17.0f) * WHEEL_RADIUS; // rpm -> m/s
     chassis->foot_motor_R.speed =
@@ -140,7 +142,7 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
     const chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     const float acceleration = forward_acceleration(posture->x_accel, posture->y_accel, posture->z_accel,
                                                     posture->pitch_angle, posture->roll_angle);
-    const chassis_data_t *cmd = chassis->chassis_data_;
+    const chassis_command_t *cmd = &chassis->command;
     chassis_odometry.forward_accel_m_s2 = acceleration;
     const uint8_t quiet = wheel_valid && chassis_is_balancing_on_ground(chassis) && isfinite(dt_s) &&
                           dt_s > 0.0f && dt_s <= 0.05f && fabsf(cmd->vx_set) < 0.02f &&
@@ -195,6 +197,6 @@ void chassis_observer_init(chassis_move_t *c)
 void chassis_observer_update(chassis_move_t *c, float dt_s)
 {
     read_feedback(c, dt_s);
-    chassis_contact_update(c);
+    chassis_contact_update(c, c->cycle_ms);
     update_velocity(c, dt_s);
 }

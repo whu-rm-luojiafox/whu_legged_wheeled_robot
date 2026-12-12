@@ -14,6 +14,12 @@ typedef struct
     float distance_m;
 } chassis_odometry_t;
 extern chassis_odometry_t chassis_odometry;
+typedef struct
+{
+    uint32_t sequence[4], age_ms[4];
+    uint8_t fresh_mask, state[4];
+} chassis_joint_status_t;
+extern chassis_joint_status_t chassis_joint_status;
 
 /* 绑定反馈指针并清零里程积分。 */
 void chassis_observer_init(chassis_move_t *chassis);

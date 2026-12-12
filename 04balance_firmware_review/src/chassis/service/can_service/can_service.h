@@ -29,17 +29,25 @@ extern void CAN_LK_POSITION_Control(int32_t angleControl);
 extern void CAN_LK_SPEED_Control(int16_t iqControl,int32_t speedControl);
 extern void CAN_LK_Torque_Control(uint16_t id,int16_t iqControl);
 void CAN_LK_Boradcast_Control(int16_t iqControl_1,int16_t iqControl_2,int16_t iqControl_3,int16_t iqControl_4);
-/* -----------------------DM_func------------------------ */
-extern void CAN_clear_dm_error(void);
-extern void CAN_dm_enable(uint16_t motor_ID);
+/* 计数仅表示 HAL 接收入队请求的结果，不代表驱动器已执行。 */
+typedef struct
+{
+    uint32_t tx_rejected[2], last_rejected_id[2], malformed_joint_frames;
+    uint32_t joint_sequence[4], joint_rx_ms[4], joint_rejected[4];
+} chassis_can_stats_t;
+extern volatile chassis_can_stats_t chassis_can_stats;
+void CAN_joint_snapshot(dm_motor_measure_t out[4], uint32_t sequence[4], uint32_t received_ms[4]);
+/* 返回 1 表示进入 CAN 发送邮箱；失败时由调用者决定下一拍动作。 */
+uint8_t CAN_clear_dm_error(void);
+uint8_t CAN_dm_enable(uint16_t motor_ID);
 extern void CAN_dm_disable(uint16_t motor_ID);
-extern void speed_ctrl(float vel,uint16_t motor_ID);
+uint8_t speed_ctrl(float vel,uint16_t motor_ID);
 enum { DM_CONTROL_MIT = 1, DM_CONTROL_SPEED = 3 };
 uint8_t CAN_dm_control_mode(uint16_t motor_ID);
 uint8_t CAN_dm_control_mode_pending(uint16_t motor_ID);
 void CAN_dm_request_control_mode(uint16_t motor_ID, uint8_t mode);
 extern void pos_sped_ctrl(float p_des,float v_limit,uint16_t motor_ID);
-extern void MIT_CtrlMotor(float _pos, float _vel,float _KP, float _KD, float _torq,uint16_t motor_ID);
+uint8_t MIT_CtrlMotor(float _pos, float _vel,float _KP, float _KD, float _torq,uint16_t motor_ID);
 extern void CAN_dm_save_0_point(uint16_t motor_ID);
 /* -----------------------Setpower------------------------ */
 extern void CAN_SuperPower_Control(super_power_t super_power_data);

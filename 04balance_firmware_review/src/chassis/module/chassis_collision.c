@@ -37,13 +37,13 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
     chassis_posture_info_t *p = &c->chassis_posture_info;
     /* Special manoeuvres own their commands. Do not reinterpret a stair/jump
      * or recovery as a collision, and never automatically retry a retreat. */
-    if (!chassis_is_balancing_on_ground(c) || fabsf(c->chassis_data_->wz_set) >= 0.1f)
+    if (!chassis_is_balancing_on_ground(c) || fabsf(c->command.wz_set) >= 0.1f)
     {
         const uint32_t events = s->events;
         *s = (chassis_collision_t){.events = events};
         return;
     }
-    const float requested = p->foot_speed_set;
+    const float requested = c->reference.speed_m_s;
     const float speed = chassis_odometry.speed_m_s;
     const float accel = chassis_odometry.forward_accel_m_s2 - chassis_velocity_kf_get()->accel_bias_m_s2;
     s->observer_valid =
@@ -149,8 +149,8 @@ void chassis_collision_update(chassis_move_t *c, float dt_s)
             }
         }
     }
-    p->foot_speed_set = s->speed_ref_m_s;
+    chassis_set_speed(&c->reference, s->speed_ref_m_s, REF_COLLISION);
     /* Release the old parking target immediately, including the detection cycle. */
-    p->foot_distance_set = p->target_distance_set = chassis_odometry.distance_m;
-    p->position_lock_flag = p->position_lock_state = 0u;
+    c->reference.distance_m = c->reference.hold_m = chassis_odometry.distance_m;
+    c->reference.lock = c->reference.lock_state = 0u;
 }

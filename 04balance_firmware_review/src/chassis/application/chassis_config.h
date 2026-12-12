@@ -41,6 +41,11 @@
 /* 启动等待和循环尾延时均传给 vTaskDelay，单位为 tick。 */
 #define CHASSIS_TASK_INIT_TIME 357
 #define CHASSIS_CONTROL_TIME_MS 2
+#define CHASSIS_COMMAND_TIMEOUT_MS 100u
+#define CHASSIS_JOINT_FRESH_MS 20u
+#define CHASSIS_PERIOD_BUDGET_US 5000u /* 统计阈值，不控制调度。 */
+#define CHASSIS_MIN_HEIGHT_M 0.17f
+#define CHASSIS_MAX_HEIGHT_M 0.34f
 
 /* 跟随模式的旋转输入死区。 */
 #define CHASSIS_RC_WZ_DEADLINE 0.5f

@@ -367,7 +367,9 @@ void chassis_control_map(chassis_move_t *chassis, float dt_s)
     chassis->joint_motor_1.velocity_native = chassis->joint_motor_2.velocity_native =
         chassis->joint_motor_3.velocity_native = chassis->joint_motor_4.velocity_native = speed_control;
     /* 失能时清零实际命令，避免再次使能时从未下发的力矩开始限斜率。 */
-    if (speed_control || chassis->mode.chassis_mode == DISABLE_CHASSIS)
+    /* 同步时旧反馈可能来自速度环，不能用它作收腿力矩斜坡起点。 */
+    if (speed_control || chassis->mode.chassis_mode == DISABLE_CHASSIS ||
+        chassis_recovery_stage() == REC_SYNC || chassis_recovery_stage() == REC_WAIT)
     {
         chassis->joint_motor_1.torque_out = chassis->joint_motor_2.torque_out =
             chassis->joint_motor_3.torque_out = chassis->joint_motor_4.torque_out = 0.0f;

@@ -4,11 +4,11 @@
 
 ## 一个周期
 
-[任务入口](../src/chassis/application/chassis_task.c) 在 `chassis_task` 中测量相邻循环的时间间隔，交给 `chassis_run_cycle` 执行一轮控制。
+[任务入口](../src/chassis/application/chassis_task.c) 在 `chassis_task` 中测量相邻循环的时间间隔，由 `chassis_run_cycle` 采集反馈、调用 [chassis_step](../src/chassis/module/chassis_step.c) 并分组发送。当前起立流程和调试记录见[起立同步说明](chassis-startup.md)。
 
 ```text
 采集与估计 → 模式迁移 → 普通目标 → 起立/跳跃覆盖 → 攀爬覆盖
-          → 起立/自救目标 → PID/LQR + 前馈 → 起立覆盖/混合 → VMC 映射 → 功率限制 → 电机发送
+          → 起立/自救目标 → 提交目标 → PID/LQR + 前馈 → 起立覆盖/混合 → VMC 映射 → 分组发送
 ```
 
 周期使用实际 RTOS tick 间隔。电机发送中原有的等待和末尾任务延时保留，不能把末尾的 2 ms 延时当作实际控制周期。
@@ -18,6 +18,10 @@
 | 文件 | 负责 | 不负责 |
 | --- | --- | --- |
 | `application/chassis_task.c` | 初始化装配、实测周期、调度 | 传感器解算、目标和力矩公式 |
+| `module/chassis_command.c` | 本拍运动指令、数据有效性、过期处理 | 操作硬件、修改原始串口帧 |
+| `module/chassis_step.c` | 行为执行顺序、调用控制器和映射 | 等待中断、直接发送 |
+| `module/chassis_reference.c` | 统一发布最终速度、航向、腿长、腿角和停车目标 | 读取外设 |
+| `application/chassis_diagnostics.c` | 周期统计与起立环形记录 | 干预控制器输出 |
 | `module/chassis_types.h` | 模式、姿态、力矩和电机共享数据类型 | RTOS 任务入口 |
 | `application/chassis_config.h` | 硬件换算与控制默认值，在线调参声明见同目录的 `chassis_tuning.h` | 周期状态 |
 | `module/chassis_observer.c` | 电机/IMU读取、腿部运动学、重力投影、KF接入、速度回退、相对里程 | 操作手指令和目标生成 |
@@ -34,7 +38,7 @@
 | `components/controller/chassis_balance.c` | 姿态参考、LQR分量和质心前馈的数值算法 | 硬件和动作状态机 |
 | `components/algorithm/chassis_leg_math.c` | 五连杆FK、雅可比、虚拟力到关节力矩的数学映射 | 状态机和控制周期 |
 | `application/motor_cmd.c` | 按使能状态打包并发送电机指令、超电任务 | 求控制目标和控制力矩 |
-| `module/chassis_power.c` | 沿用当前速度/yaw参考缩放 | 尚未启用裁判功率闭环或最终电机功率限制 |
+| `module/chassis_power.c` | 普通平移与偏航目标各缩放一次 | 尚未启用裁判功率闭环或最终电机功率限制 |
 
 在线调参的默认值集中在 `application/chassis_tuning.c`，声明见同目录的 `chassis_tuning.h`。控制模块每轮读取对应值。
 
@@ -73,7 +77,7 @@
 - 接地和攀爬模块只报告状态。离地控制与收腿输出屏蔽统一在控制模块执行，防止后续前馈重新叠加。
 - 跳跃准备原本恒为真的占位函数已移除，保留原本直接进入伸腿的行为。
 - 攀爬中未使用的电流、速度差和腿角基准计算已移除。
-- 起立/自救先按目标腿长分支：两腿都短则直接 LQR；任意一条长则角向后摆（径向零指令力）、快速收腿、渐进接 LQR。不要求摆腿先抬起机身，目标腿长采用当前操作高度。
+- 起立进入同步等待。四路 MIT 就绪且反馈有效后，双腿角度均到位则进入缩腿，否则两腿都短时直接平衡，其余情况先摆腿。退出摆腿后再次同步，再根据当拍反馈决定缩腿或直接平衡。
 - 攀爬撞阶确认后，同周期停止前进并进入平滑收腿，不再经过越阶等待和顶面姿态确认。`CLIMB_PULL_UP` 及后续状态编号保留，便于对照历史波形；撞阶参数、收腿时长和异常中止仍采用当前配置。
 - 收腿的双腿到位确认（`10 ms`）与 `300 ms` 收腿轨迹并行，二者完成后直接进入 `CLIMB_STAND_UP`，恢复平衡控制；取消收腿和旧轮子确认阶段串行等待俯仰角速度稳定的流程。旧 `CLIMB_WHEEL_CONFIRM` 编号保留，正常流程不再进入。起立从最后的收腿目标开始，保持腿长目标连续，且必须完成 `500 ms` 起立轨迹后才开始站稳确认，避免 `6 cm` 高度容差使其提前结束。姿态异常中止、收腿未到位超时和再次按 F 平滑退出仍保留；该衔接条件不等于直接测到了轮子接触台阶顶面。
 
@@ -84,7 +88,7 @@ cmake --build --preset chassis
 cmake --build --preset gimbal
 ```
 
-独立主机回归、仿真和探针文件已按要求移除。目前保留两板固件构建与编译期协议 ABI 断言；蜂鸣器故障报警是运行功能，云台原 `test_task` 已改名为 `buzzer_alarm_task`。
+主机回归入口为 `python tests/run.py`，覆盖发送顺序、异步应答、重试、同步超时和起立交接等。下方按日期归档的旧参数与测试范围仅对应各次变更，当前行为以源码和[本轮记录](chassis-startup.md)为准。
 
 当前轮速量测仍是左右轮速均值，未增加摆腿/伸缩补偿、IMU杆臂补偿或自动打滑识别；KF噪声参数仍需实车日志标定。
 

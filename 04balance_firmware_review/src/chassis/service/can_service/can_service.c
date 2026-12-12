@@ -4,6 +4,27 @@
 #include "main.h"
 #include "chassis_task.h"
 
+volatile chassis_can_stats_t chassis_can_stats;
+
+static HAL_StatusTypeDef can_submit(CAN_HandleTypeDef *bus, CAN_TxHeaderTypeDef *header, uint8_t *data,
+                                     uint32_t *mailbox)
+{
+    const HAL_StatusTypeDef result = HAL_CAN_AddTxMessage(bus, header, data, mailbox);
+    if (result != HAL_OK)
+    {
+        const unsigned index = bus == &hcan1 ? 0u : 1u;
+        ++chassis_can_stats.tx_rejected[index];
+        chassis_can_stats.last_rejected_id[index] = header->StdId;
+        if (bus == &DM_CAN)
+        {
+            const uint32_t id = header->StdId == 0x7FFu ? data[0] : (header->StdId & 0x1ffu);
+            if (id >= 1u && id <= 4u)
+                ++chassis_can_stats.joint_rejected[id - 1u];
+        }
+    }
+    return result;
+}
+
 static CAN_TxHeaderTypeDef gimbal_tx_message;
 static uint8_t gimbal_can_send_data[8];
 static CAN_TxHeaderTypeDef chassis_tx_message;
@@ -24,6 +45,19 @@ lkmotor_measure_t lkmotor_data[2];
 HTmotor_measure_t htmotor_data[4];
 dm_motor_measure_t dm_motor[4];
 super_power_receive_t super_power_data;
+
+/* CAN1 RX0 中断优先级 6。一次取走四个关节的数据和对应序号，计算放在临界区外。 */
+void CAN_joint_snapshot(dm_motor_measure_t out[4], uint32_t sequence[4], uint32_t received_ms[4])
+{
+    taskENTER_CRITICAL();
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        out[i] = dm_motor[i];
+        sequence[i] = chassis_can_stats.joint_sequence[i];
+        received_ms[i] = chassis_can_stats.joint_rx_ms[i];
+    }
+    taskEXIT_CRITICAL();
+}
 
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -73,7 +107,14 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         case CAN_DM_MOTOR_ID4:
         {
             uint8_t i = rx_header.StdId - CAN_DM_MOTOR_ID1;
+            if (rx_header.DLC != 8u)
+            {
+                ++chassis_can_stats.malformed_joint_frames;
+                break;
+            }
             get_dm_measure(&dm_motor[i], rx_data);
+            chassis_can_stats.joint_rx_ms[i] = HAL_GetTick();
+            ++chassis_can_stats.joint_sequence[i];
             break;
         }
         default:
@@ -151,7 +192,7 @@ void CAN_cmd_chassis_reset_ID(void)
     chassis_can_send_data[6] = 0;
     chassis_can_send_data[7] = 0;
 
-    HAL_CAN_AddTxMessage(&REFEREE_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&REFEREE_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_cmd_chassis(int16_t motor1, int16_t motor2, int16_t motor3, int16_t motor4)
 {
@@ -169,7 +210,7 @@ void CAN_cmd_chassis(int16_t motor1, int16_t motor2, int16_t motor3, int16_t mot
     chassis_can_send_data[6] = motor4 >> 8;
     chassis_can_send_data[7] = motor4;
 
-    HAL_CAN_AddTxMessage(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_cmd_referee_data(uint8_t color)
 {
@@ -179,7 +220,7 @@ void CAN_cmd_referee_data(uint8_t color)
     referee_tx_message.RTR = CAN_RTR_DATA;
     referee_tx_message.DLC = 0x01;
     referee_can_send_data[0] = color;
-    HAL_CAN_AddTxMessage(&REFEREE_CAN, &referee_tx_message, referee_can_send_data, &send_mail_box);
+    can_submit(&REFEREE_CAN, &referee_tx_message, referee_can_send_data, &send_mail_box);
 }
 void CAN_INIT_STATUS(uint8_t status)
 {
@@ -189,7 +230,7 @@ void CAN_INIT_STATUS(uint8_t status)
     referee_tx_message.RTR = CAN_RTR_DATA;
     referee_tx_message.DLC = 0x01;
     referee_can_send_data[0] = status;
-    HAL_CAN_AddTxMessage(&REFEREE_CAN, &referee_tx_message, referee_can_send_data, &send_mail_box);
+    can_submit(&REFEREE_CAN, &referee_tx_message, referee_can_send_data, &send_mail_box);
 }
 /*------------------------6020电机---------------------*/
 void CAN_cmd_gimbal(int16_t motor1, int16_t motor2, int16_t motor3, int16_t motor4)
@@ -208,7 +249,7 @@ void CAN_cmd_gimbal(int16_t motor1, int16_t motor2, int16_t motor3, int16_t moto
     gimbal_can_send_data[6] = motor4 >> 8;
     gimbal_can_send_data[7] = motor4;
 
-    HAL_CAN_AddTxMessage(&hcan2, &gimbal_tx_message, gimbal_can_send_data, &send_mail_box);
+    can_submit(&hcan2, &gimbal_tx_message, gimbal_can_send_data, &send_mail_box);
 }
 /* ------------------------海泰电机------------------------- */
 void CAN_HT_CMD(uint8_t id, fp32 f_t)
@@ -268,7 +309,7 @@ void CAN_HT_CMD(uint8_t id, fp32 f_t)
     chassis_tx_message.RTR = CAN_RTR_DATA;
     chassis_tx_message.DLC = 0x08;
 
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, buf, &can_tx_mailbox);
+    can_submit(&hcan1, &chassis_tx_message, buf, &can_tx_mailbox);
 }
 void CAN_CMD_HT_Enable(uint8_t id, uint8_t unterleib_motor_send_data[8])
 {
@@ -279,7 +320,7 @@ void CAN_CMD_HT_Enable(uint8_t id, uint8_t unterleib_motor_send_data[8])
     chassis_tx_message.RTR = CAN_RTR_DATA;
     chassis_tx_message.DLC = 0x08;
 
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, unterleib_motor_send_data, &can_tx_mailbox);
+    can_submit(&hcan1, &chassis_tx_message, unterleib_motor_send_data, &can_tx_mailbox);
 }
 void Joint_Motor_to_Init_Pos(void)
 {
@@ -355,7 +396,7 @@ void CAN_LK_START_control(uint16_t id)
     chassis_can_send_data[5] = 0x00;
     chassis_can_send_data[6] = 0x00;
     chassis_can_send_data[7] = 0x00;
-    HAL_CAN_AddTxMessage(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_LK_CLOSE_control(uint16_t id)
 {
@@ -372,7 +413,7 @@ void CAN_LK_CLOSE_control(uint16_t id)
     chassis_can_send_data[5] = 0x00;
     chassis_can_send_data[6] = 0x00;
     chassis_can_send_data[7] = 0x00;
-    HAL_CAN_AddTxMessage(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_read_lkmotor_state(void)
 {
@@ -389,7 +430,7 @@ void CAN_read_lkmotor_state(void)
     chassis_can_send_data[5] = 0x00;
     chassis_can_send_data[6] = 0x00;
     chassis_can_send_data[7] = 0x00;
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_LK_POSITION_Control(int32_t angleControl)
 {
@@ -406,7 +447,7 @@ void CAN_LK_POSITION_Control(int32_t angleControl)
     chassis_can_send_data[5] = *((uint8_t *)(&angleControl) + 1);
     chassis_can_send_data[6] = *((uint8_t *)(&angleControl) + 2);
     chassis_can_send_data[7] = *((uint8_t *)(&angleControl) + 3);
-    HAL_CAN_AddTxMessage(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_LK_SPEED_Control(int16_t iqControl, int32_t speedControl)
 {
@@ -423,7 +464,7 @@ void CAN_LK_SPEED_Control(int16_t iqControl, int32_t speedControl)
     chassis_can_send_data[5] = *((uint8_t *)(&speedControl) + 1);
     chassis_can_send_data[6] = *((uint8_t *)(&speedControl) + 2);
     chassis_can_send_data[7] = *((uint8_t *)(&speedControl) + 3);
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_LK_Torque_Control(uint16_t id, int16_t iqControl)
 {
@@ -440,7 +481,7 @@ void CAN_LK_Torque_Control(uint16_t id, int16_t iqControl)
     chassis_can_send_data[5] = *((uint8_t *)(&iqControl) + 1);
     chassis_can_send_data[6] = 0x00;
     chassis_can_send_data[7] = 0x00;
-    HAL_CAN_AddTxMessage(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&hcan1, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 void CAN_LK_Boradcast_Control(int16_t iqControl_1, int16_t iqControl_2, int16_t iqControl_3,
                               int16_t iqControl_4)
@@ -458,10 +499,10 @@ void CAN_LK_Boradcast_Control(int16_t iqControl_1, int16_t iqControl_2, int16_t 
     chassis_can_send_data[5] = *((uint8_t *)(&iqControl_3) + 1);
     chassis_can_send_data[6] = *(uint8_t *)(&iqControl_4);
     chassis_can_send_data[7] = *((uint8_t *)(&iqControl_4) + 1);
-    HAL_CAN_AddTxMessage(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 /* -----------------以下为 DM 电机控制函数----------------- */
-void CAN_clear_dm_error(void)
+uint8_t CAN_clear_dm_error(void)
 {
     uint32_t send_mail_box;
     dm_tx_message.StdId = CAN_DM_CLEAR_ERROR_ID;
@@ -476,9 +517,9 @@ void CAN_clear_dm_error(void)
     dm_can_send_data[5] = 0;
     dm_can_send_data[6] = 0;
     dm_can_send_data[7] = 0;
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    return can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box) == HAL_OK;
 }
-void CAN_dm_enable(uint16_t motor_ID)
+uint8_t CAN_dm_enable(uint16_t motor_ID)
 {
     uint32_t send_mail_box;
     dm_tx_message.StdId = motor_ID;
@@ -493,7 +534,7 @@ void CAN_dm_enable(uint16_t motor_ID)
     dm_can_send_data[5] = 0xFF;
     dm_can_send_data[6] = 0xFF;
     dm_can_send_data[7] = 0xFC;
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    return can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box) == HAL_OK;
 }
 void CAN_dm_disable(uint16_t motor_ID)
 {
@@ -510,7 +551,7 @@ void CAN_dm_disable(uint16_t motor_ID)
     dm_can_send_data[5] = 0xFF;
     dm_can_send_data[6] = 0xFF;
     dm_can_send_data[7] = 0xFD;
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
 }
 void CAN_dm_save_0_point(uint16_t motor_ID)
 {
@@ -527,7 +568,7 @@ void CAN_dm_save_0_point(uint16_t motor_ID)
     dm_can_send_data[5] = 0xFF;
     dm_can_send_data[6] = 0xFF;
     dm_can_send_data[7] = 0xFE;
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
 }
 
 /**
@@ -559,7 +600,7 @@ void pos_sped_ctrl(float p_des, float v_limit, uint16_t motor_ID)
     dm_can_send_data[5] = *(v_limit_temp + 1);
     dm_can_send_data[6] = *(v_limit_temp + 2);
     dm_can_send_data[7] = *(v_limit_temp + 3);
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
 }
 
 uint8_t CAN_dm_control_mode(uint16_t motor_ID)
@@ -591,13 +632,13 @@ void CAN_dm_request_control_mode(uint16_t motor_ID, uint8_t mode)
     uint8_t data[8] = {(uint8_t)motor_ID, 0u, 0x55u, 0x0Au, mode, 0u, 0u, 0u};
     uint32_t mailbox;
     dm_requested_modes[index] = mode;
-    if (HAL_CAN_AddTxMessage(&DM_CAN, &header, data, &mailbox) == HAL_OK)
+    if (can_submit(&DM_CAN, &header, data, &mailbox) == HAL_OK)
         dm_mode_request_ticks[index] = now;
     else
         dm_requested_modes[index] = 0u;
 }
 
-void speed_ctrl(float vel, uint16_t motor_ID)
+uint8_t speed_ctrl(float vel, uint16_t motor_ID)
 {
     uint32_t send_mail_box;
     dm_tx_message.StdId = motor_ID + 0x200;
@@ -613,7 +654,7 @@ void speed_ctrl(float vel, uint16_t motor_ID)
     dm_speed_ctrl_data[2] = *(vbuf + 2);
     dm_speed_ctrl_data[3] = *(vbuf + 3);
 
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_speed_ctrl_data, &send_mail_box);
+    return can_submit(&DM_CAN, &dm_tx_message, dm_speed_ctrl_data, &send_mail_box) == HAL_OK;
 }
 
 /**
@@ -625,7 +666,7 @@ void speed_ctrl(float vel, uint16_t motor_ID)
   * @param[in]      _torq: 前馈力矩
   * @retval         none
   */
-void MIT_CtrlMotor(float _pos, float _vel, float _KP, float _KD, float _torq, uint16_t motor_ID)
+uint8_t MIT_CtrlMotor(float _pos, float _vel, float _KP, float _KD, float _torq, uint16_t motor_ID)
 {
     uint32_t send_mail_box;
     uint16_t pos_tmp, vel_tmp, kp_tmp, kd_tmp, tor_tmp;
@@ -651,7 +692,7 @@ void MIT_CtrlMotor(float _pos, float _vel, float _KP, float _KD, float _torq, ui
     dm_can_send_data[6] = ((kd_tmp & 0xF) << 4) | (tor_tmp >> 8);
     dm_can_send_data[7] = tor_tmp;
 
-    HAL_CAN_AddTxMessage(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box);
+    return can_submit(&DM_CAN, &dm_tx_message, dm_can_send_data, &send_mail_box) == HAL_OK;
 }
 /* -----------------超级电容控制数据发送----------------- */
 void CAN_SuperPower_Control(super_power_t super_power_data)
@@ -669,7 +710,7 @@ void CAN_SuperPower_Control(super_power_t super_power_data)
     {
         chassis_can_send_data[i] = p_data[i];
     }
-    HAL_CAN_AddTxMessage(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
+    can_submit(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
 
 //==============以下函数返回电机反馈数据指针或速度数据=================

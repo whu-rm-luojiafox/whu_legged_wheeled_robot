@@ -1,0 +1,322 @@
+#include "main.h"
+#include "chassis_task.h"
+#include "chassis_mode.h"
+#include "chassis_recovery.h"
+#include "chassis_control.h"
+#include "chassis_climb.h"
+#include "chassis_observer.h"
+#include "chassis_position.h"
+#include "chassis_diagnostics.h"
+#include "motor_cmd.h"
+#include "chassis_step.h"
+#include "chassis_power.h"
+#include "kalman_service.h"
+#include "referee.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+chassis_move_t chassis_move;
+chassis_joint_status_t chassis_joint_status;
+chassis_odometry_t chassis_odometry;
+volatile chassis_can_stats_t chassis_can_stats;
+test_clock_t test_clock;
+robot_status_t robot_state;
+power_heat_data_t power_heat_data;
+const chassis_velocity_kf_result_t *chassis_velocity_kf_get(void)
+{
+    static const chassis_velocity_kf_result_t invalid = {0};
+    return &invalid;
+}
+void osDelay(unsigned ticks)
+{
+    assert(0);
+}
+
+static unsigned events[16], used;
+static uint8_t modes[5] = {0, 1, 1, 1, 1}, pending[5], fail_enable, fail_stop;
+static float drive[5];
+
+static void record(unsigned event)
+{
+    assert(used < 16);
+    events[used++] = event;
+}
+
+void vTaskDelay(unsigned ticks)
+{
+    assert(ticks == 1);
+    record(9);
+}
+uint8_t CAN_dm_control_mode(uint16_t id)
+{
+    return modes[id];
+}
+uint8_t CAN_dm_control_mode_pending(uint16_t id)
+{
+    return pending[id];
+}
+void CAN_dm_request_control_mode(uint16_t id, uint8_t mode)
+{
+    record(id);
+    pending[id] = mode;
+}
+uint8_t CAN_clear_dm_error(void)
+{
+    record(8);
+    return 1;
+}
+uint8_t CAN_dm_enable(uint16_t id)
+{
+    id &= 0xff;
+    record(id);
+    return id != fail_enable;
+}
+uint8_t speed_ctrl(float v, uint16_t id)
+{
+    record(id);
+    drive[id] = v;
+    return id != fail_stop;
+}
+uint8_t MIT_CtrlMotor(float p, float v, float kp, float kd, float t, uint16_t id)
+{
+    record(id);
+    drive[id] = t;
+    return 1;
+}
+void CAN_cmd_chassis(int16_t a, int16_t b, int16_t c, int16_t d)
+{
+    record(7);
+}
+
+static void test_link(void)
+{
+    chassis_link_status_t status = {0};
+    chassis_command_t command = {0};
+    chassis_data_t frame = {.vx_set = 1, .high_set = .27f, .chassis_mode = CHASSIS_MOVE_ON, .jump_flag = 1};
+    chassis_command_update(&command, &status, &frame, 0, 0, 50);
+    assert(!status.fresh && !command.vx_set && command.chassis_mode == CHASSIS_MODE_OFF);
+    chassis_command_update(&command, &status, &frame, 1, UINT32_MAX - 5, 2);
+    assert(status.fresh && status.age_ms == 8 && command.vx_set == 1);
+    frame.vx_set = NAN;
+    chassis_command_update(&command, &status, &frame, 2, 3, 3);
+    assert(status.invalid_frames == 1 && command.vx_set == 1 && status.age_ms == 9);
+    chassis_command_update(&command, &status, &frame, 2, 3, 95);
+    assert(!status.fresh && !command.vx_set && !command.jump_flag && command.high_set == .27f);
+    assert(command.chassis_mode == CHASSIS_MOVE_ON && command.auto_flag);
+    chassis_command_update(&command, &status, &frame, 2, 3, 96);
+    assert(status.timeout_events == 1);
+    chassis_command_update(&command, &status, &frame, 2, 3, 1);
+    assert(!status.fresh); /* A wrapped clock cannot revive the last packet. */
+    frame.chassis_mode = CHASSIS_MODE_OFF;
+    chassis_command_update(&command, &status, &frame, 3, 99, 100);
+    assert(command.chassis_mode == CHASSIS_MODE_OFF);
+    frame.vx_set = 0;
+    chassis_command_update(&command, &status, &frame, 4, 101, 101);
+    assert(status.fresh && status.age_ms == 0);
+}
+
+static void test_timing(void)
+{
+    chassis_timing_init();
+    test_clock.CYCCNT = UINT32_MAX - 100;
+    chassis_timing_begin();
+    test_clock.CYCCNT += 168 * 300;
+    chassis_timing_before_send();
+    test_clock.CYCCNT += 168 * 1000;
+    chassis_timing_end();
+    test_clock.CYCCNT += 168 * 2700;
+    chassis_timing_begin();
+    test_clock.CYCCNT += 168 * 6000;
+    chassis_timing_begin();
+    assert(chassis_timing.samples == 2 && chassis_timing.min_us == 4000 && chassis_timing.max_us == 6000);
+    assert(chassis_timing.compute_us == 300 && chassis_timing.send_us == 1000);
+    assert(chassis_timing.over_budget == 1 && chassis_timing.histogram[1] == 1 &&
+           chassis_timing.histogram[3] == 1);
+}
+
+static void test_position(void)
+{
+    chassis_position_t state = {0};
+    chassis_position_input_t input = {1, .004f, 0, .2f, .5f};
+    for (unsigned i = 0; i < 100; ++i)
+    {
+        input.distance_m += .001f;
+        chassis_position_step(&state, &input);
+        assert(!state.locked && fabsf(state.reference_m - input.distance_m) < .06001f);
+    }
+    input.measured_speed_m_s = 0;
+    for (unsigned i = 0; i < 40; ++i)
+        chassis_position_step(&state, &input);
+    assert(state.locked && state.reference_m == input.distance_m);
+    input.dt_s = NAN;
+    chassis_position_step(&state, &input);
+    assert(!state.locked && !state.braking);
+}
+
+static void transmit(chassis_move_t *c)
+{
+    used = 0;
+    memset(drive, 0, sizeof drive);
+    chassis_motor_send(c);
+    const unsigned order[] = {1, 3, 9, 2, 4, 7};
+    unsigned first = events[0] == 8;
+    assert(used == 6 + first && !memcmp(events + first, order, sizeof order));
+}
+
+static void new_samples(void)
+{
+    for (unsigned i = 0; i < 4; ++i)
+        chassis_joint_status.sequence[i] = ++chassis_can_stats.joint_sequence[i];
+}
+
+static void ack(unsigned id)
+{
+    assert(pending[id]);
+    modes[id] = pending[id];
+    pending[id] = 0;
+}
+
+static void assert_zero(void)
+{
+    for (unsigned id = 1; id <= 4; ++id)
+        assert(drive[id] == 0.0f);
+}
+
+static void step(chassis_move_t *c, uint8_t fresh)
+{
+    c->cycle_ms += 4;
+    uint8_t ready = chassis_motor_ready_mask(DM_CONTROL_MIT) & fresh;
+    chassis_step(c, .004f, ready, 1u);
+    transmit(c);
+    chassis_trace_recovery(c, ready);
+}
+
+/* Real recovery, PID, LQR, mapping and grouped send. Only the hardware and observations are simulated. */
+static void test_startup(const char *dump)
+{
+    chassis_move_t *c = &chassis_move;
+    chassis_mode_init(c);
+    chassis_control_init(c);
+    chassis_leg_posture_t *l = &c->chassis_posture_info.chassis_posture_L;
+    chassis_leg_posture_t *r = &c->chassis_posture_info.chassis_posture_R;
+    chassis_leg_forward_kinematics(l, -.5f, 0, .5f, 0);
+    *r = *l;
+    l->leg_length = r->leg_length = .32f;
+    l->leg_angle = r->leg_angle = 0;
+    c->command.chassis_mode = CHASSIS_MOVE_ON;
+    c->command.high_set = .2f;
+
+    fail_enable = 2;
+    step(c, 15);
+    assert(events[0] == 8 && chassis_recovery_stage() == REC_SYNC);
+    assert_zero();
+    new_samples();
+    fail_enable = 0;
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SYNC && events[0] == 1);
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    new_samples();
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SWING);
+    step(c, 15);
+    ack(1);
+    ack(3);
+    ack(4);
+    step(c, 15);
+    assert_zero();
+    ack(2);
+    new_samples();
+    step(c, 15);
+    assert_zero();
+    new_samples();
+    step(c, 15);
+    assert(drive[1] != 0 && drive[1] == drive[2] && drive[1] == -drive[3] && drive[3] == drive[4]);
+    l->leg_angle = 1.3f;
+    step(c, 15);
+    assert(!drive[1] && !drive[2] && drive[3] != 0);
+    r->leg_angle = 1.3f;
+    fail_stop = 2;
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    assert_zero();
+    fail_stop = 0;
+    step(c, 15);
+    assert(!pending[2] && pending[1]);
+    ack(1);
+    ack(3);
+    ack(4);
+    step(c, 15);
+    new_samples();
+    for (int i = 0; i < 20; ++i)
+    {
+        step(c, 15);
+        assert(chassis_recovery_stage() == REC_SYNC);
+        assert_zero();
+    }
+    ack(2);
+    fail_enable = 2;
+    step(c, 15);
+    assert_zero();
+    fail_enable = 0;
+    step(c, 15);
+    assert_zero();
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    new_samples();
+    step(c, 13);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    l->leg_length = .26f;
+    r->leg_length = .31f;
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_RETRACT);
+    assert(c->reference.left_m == .26f && c->reference.right_m == .31f);
+    assert(c->reference.length_owner == REF_RECOVERY);
+    for (int i = 0; i < 300; ++i)
+    {
+        float prev_l = c->reference.left_m, prev_r = c->reference.right_m;
+        l->leg_length = prev_l;
+        r->leg_length = prev_r;
+        step(c, 15);
+        if (chassis_recovery_stage() == REC_BLEND)
+            break;
+        assert(c->reference.left_m <= prev_l && c->reference.right_m <= prev_r);
+        assert(c->torque_info.joint_stand_torque_L <= 0 && c->torque_info.joint_stand_torque_R <= 0);
+    }
+    assert(chassis_recovery_stage() == REC_BLEND);
+    for (int i = 0; i < 510; ++i)
+        step(c, 15);
+    assert(chassis_recovery_stage() == REC_IDLE);
+    FILE *file = fopen(dump, "wb");
+    assert(file);
+    assert(fwrite((const void *)&chassis_startup_trace, sizeof chassis_startup_trace, 1, file) == 1);
+    assert(fclose(file) == 0);
+    Plimit = .5f;
+    c->command.vx_set = 1.0f;
+    step(c, 15);
+    assert(c->reference.speed_owner == REF_MOTION && c->chassis_posture_info.foot_speed_set == .5f);
+    chassis_step(c, .004f, 15, 0u);
+    assert(c->reference.speed_owner == REF_LINK_HOLD && !c->chassis_posture_info.foot_speed_set);
+    c->command.chassis_mode = CHASSIS_MODE_OFF;
+    step(c, 15);
+    assert_zero();
+    c->command.chassis_mode = CHASSIS_MOVE_ON;
+    for (unsigned i = 0; i < 260; ++i)
+    {
+        step(c, 13);
+        new_samples();
+        assert_zero();
+    }
+    assert(chassis_recovery_stage() == REC_WAIT);
+}
+
+int main(int argc, char **argv)
+{
+    test_link();
+    test_timing();
+    test_position();
+    assert(argc == 2);
+    test_startup(argv[1]);
+    puts("PASS link, period, position, grouped TX, staggered ACK, retry, sync, retract, blend, timeout");
+}

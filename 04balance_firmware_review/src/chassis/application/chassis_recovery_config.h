@@ -10,6 +10,7 @@
 #define STARTUP_SWING_STALL_PROGRESS_RAD 0.015f /* 检查局部腿角，排除机身 pitch 的假进展。 */
 #define STARTUP_SWING_STALL_TIME_S 1.5f
 #define STARTUP_SWING_TIMEOUT_S 17.0f   /* 0.40 rad/s 下最长摆动约 14.1 s，另留跟踪余量。 */
+#define STARTUP_SYNC_TIMEOUT_S 1.0f     /* 模式切换与四路新反馈的最长等待时间。 */
 #define STARTUP_RETRACT_SPEED_M_S 0.40f /* 三次曲线峰值速度：缩短 20 cm 约需 1.0 s。 */
 #define STARTUP_RETRACT_MIN_TIME_S 0.3f
 #define STARTUP_LENGTH_TOLERANCE_M 0.03f /* 轨迹结束且腿长到位后交接，不再要求腿角到位。 */

@@ -6,6 +6,8 @@
 #include "chassis_fwd.h"
 #include "can_service.h"
 #include "robot_link_types.h"
+#include "chassis_command.h"
+#include "chassis_reference.h"
 #include "super_power_protocol.h"
 #include "pid.h"
 #include "chassis_config.h"
@@ -280,6 +282,10 @@ struct chassis_move
     foot_motor_t foot_motor_L, foot_motor_R;
     fp32 distance;
     super_power_t super_power;
+    /* 控制任务独占。chassis_data_ 仅供旧 UI 读取。 */
+    uint32_t cycle_ms;
+    chassis_command_t command;
+    chassis_reference_t reference;
 };
 
 #endif

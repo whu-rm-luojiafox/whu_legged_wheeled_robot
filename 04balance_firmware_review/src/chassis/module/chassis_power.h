@@ -1,9 +1,7 @@
-#ifndef _CHASSIS_POWER_H
-#define _CHASSIS_POWER_H
-#include "firmware_types.h"
-#include "chassis_fwd.h"
-extern float Plimit;
-/* Legacy reference scaling, not an output-power limiter. Preserve call timing
- * until a separate power-control change has been validated on hardware. */
-void chassis_power_limit(chassis_move_t *chassis_move_control);
+#ifndef CHASSIS_POWER_H
+#define CHASSIS_POWER_H
+/* 历史目标缩放系数，仅在生成普通目标时使用一次。 */
+extern float Plimit, Wlimit;
+float chassis_scale_translation(float speed_m_s);
+float chassis_scale_yaw(float rate_rad_s);
 #endif

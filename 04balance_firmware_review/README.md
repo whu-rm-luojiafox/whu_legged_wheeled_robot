@@ -2,6 +2,12 @@
 
 基准是 12 月 7 日桌面工程中的 `balance_infantry` 双板源码，包含当时尚未提交的底盘调参改动。底盘与云台分别编译，各自有独立的 CubeMX 项目。
 
+## 本轮底盘版本
+
+[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/module/chassis_step.c)。本次改造前的本地 Git 基线为 `2b5d291`。
+
+在本目录执行 `python tests/run.py` 跑主机回归，追加 `--firmware` 可在测试通过后全量重建两板。编译器选择、当前限制和验证结果见[验证说明](docs/chassis-startup.md#验证)。
+
 ## 从外设配置到固件
 
 | 板 | 用 STM32CubeMX 6.15.0 打开的文件 | CMake preset |
@@ -51,7 +57,7 @@ cmake --build --preset gimbal
 - [板间收帧器](src/common/protocols/robot_link_rx.h) 管理帧头匹配和定长缓存。两个串口回调各自持有接收状态，负责重新挂接中断接收。保留原有帧长、对齐和失配丢弃规则。收齐一帧仅表示长度满足要求。
 - 新增手写接口采用 `模块_动作` 的小写下划线形式。仅本文件使用的函数和状态声明为 `static`。优先在变量名中标出单位，例如 `dt_s`、`distance_m`、`speed_m_s`。HAL 回调、FreeRTOS 注册入口、外部库接口和已有调试符号沿用原约定。旧断点与外部脚本可查阅[函数改名对照](docs/function-renames.md)。
 
-## 2026-12-12 结构重构验证
+## 2026-12-12 第一轮结构重构验证（本轮基线）
 
 以当前目录重构前的源码重新编译作为基线。此次调整包含可执行逻辑变化，两板 BIN 均有变化。
 

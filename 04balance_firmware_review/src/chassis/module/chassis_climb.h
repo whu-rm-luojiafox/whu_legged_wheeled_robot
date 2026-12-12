@@ -19,9 +19,9 @@ typedef enum
 
 /*
  * 必须放在 chassis_motion_update() 之后、
- * chassis_power_limit() 之前调用。
+ * chassis_reference_commit() 之前调用。
  */
-void chassis_climb_update(chassis_move_t *chassis);
+void chassis_climb_update(chassis_move_t *chassis, uint32_t now);
 
 /* 方便调试器或者上位机查看当前状态。 */
 climb_state_e chassis_climb_get_state(void);

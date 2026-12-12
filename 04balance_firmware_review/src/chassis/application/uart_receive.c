@@ -9,7 +9,37 @@ static robot_link_rx_t link_rx;
 static uint8_t rx_byte;
 uart_data_t uart_data;
 static volatile uint32_t chassisPacketTickMs = 0u;
-static volatile uint8_t chassisPacketSeen = 0u;
+static volatile uint32_t packet_sequence;
+chassis_link_status_t chassis_link_status;
+volatile uint32_t chassis_uart_arm_errors, chassis_uart_rx_errors;
+
+static void arm_receiver(void)
+{
+    if (HAL_UART_Receive_IT(&huart1, &rx_byte, 1) != HAL_OK)
+        ++chassis_uart_arm_errors;
+}
+
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance != USART1)
+        return;
+    ++chassis_uart_rx_errors;
+    link_rx.used = 0u;
+    if (huart->RxState == HAL_UART_STATE_READY)
+        arm_receiver();
+}
+
+/* USART1 的抢占优先级为 5，受 FreeRTOS 临界区屏蔽。只在复制时屏蔽中断。 */
+void uart_sample_motion(chassis_command_t *command)
+{
+    chassis_data_t frame;
+    taskENTER_CRITICAL();
+    frame = uart_data.receive_chassis_data;
+    const uint32_t sequence = packet_sequence;
+    const uint32_t received_ms = chassisPacketTickMs;
+    taskEXIT_CRITICAL();
+    chassis_command_update(command, &chassis_link_status, &frame, sequence, received_ms, HAL_GetTick());
+}
 
 shoot_data_t *shoot_data_get;
 /*发送数据结构体*/
@@ -23,16 +53,16 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     if (robot_link_rx_push(&link_rx, rx_byte, &uart_data))
     {
         chassisPacketTickMs = HAL_GetTick();
-        chassisPacketSeen = 1u;
+        ++packet_sequence;
     }
-    HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
+    arm_receiver();
 }
 
 void uart_start_task(void const *pvParameters)
 {
     referee_data.header.sof1 = ROBOT_LINK_SOF1;
     referee_data.header.sof2 = ROBOT_LINK_SOF2;
-    HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
+    arm_receiver();
     while (1)
     {
         get_shoot_speed(&referee_data.shoot_speed);

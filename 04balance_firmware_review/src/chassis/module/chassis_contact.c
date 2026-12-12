@@ -1,7 +1,5 @@
 #include "chassis_types.h"
 #include "chassis_contact.h"
-#include "FreeRTOS.h"
-#include "task.h"
 
 #define LOWER_SUPPORT_FORCE 0.0f
 
@@ -56,18 +54,18 @@ static void update_support_forces(chassis_move_t *chassis)
     chassis->torque_info.last_supportive_force_R = chassis->torque_info.supportive_force_R;
 }
 
-TickType_t offTickL = 0, onTickL = 0;
-TickType_t offTickR = 0, onTickR = 0;
+uint32_t offTickL = 0, onTickL = 0;
+uint32_t offTickR = 0, onTickR = 0;
 
 /* 两侧共用相同的迟滞区间，计时器独立。阈值之间保持上一次接地状态。 */
-static void update_contact_state(float force, TickType_t now, TickType_t *off_tick, TickType_t *on_tick,
+static void update_contact_state(float force, uint32_t now, uint32_t *off_tick, uint32_t *on_tick,
                                  suspend_flag_e *state)
 {
     if (force <= LOWER_SUPPORT_FORCE)
     {
         if (*off_tick == 0)
             *off_tick = now;
-        if (now - *off_tick >= pdMS_TO_TICKS(20))
+        if (now - *off_tick >= 20u)
             *state = OFF_GROUND;
     }
     else
@@ -77,20 +75,19 @@ static void update_contact_state(float force, TickType_t now, TickType_t *off_ti
     {
         if (*on_tick == 0)
             *on_tick = now;
-        if (now - *on_tick >= pdMS_TO_TICKS(30))
+        if (now - *on_tick >= 30u)
             *state = ON_GROUND;
     }
     else
         *on_tick = 0;
 }
 
-void chassis_contact_update(chassis_move_t *chassis)
+void chassis_contact_update(chassis_move_t *chassis, uint32_t now)
 {
     chassis->flag_info.last_suspend_flag_L = chassis->flag_info.suspend_flag_L;
     chassis->flag_info.last_suspend_flag_R = chassis->flag_info.suspend_flag_R;
     update_support_forces(chassis);
 
-    TickType_t now = xTaskGetTickCount();
     if (chassis->mode.jumping_stage == EXTENDING_LEGS)
     {
         chassis->flag_info.suspend_flag_L = chassis->flag_info.suspend_flag_R = ON_GROUND;

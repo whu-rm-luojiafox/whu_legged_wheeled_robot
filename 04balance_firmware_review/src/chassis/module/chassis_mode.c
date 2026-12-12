@@ -2,24 +2,14 @@
 #include "chassis_mode.h"
 #include "chassis_climb.h"
 #include "chassis_recovery.h"
-#include "FreeRTOS.h"
-#include "task.h"
 #include <math.h>
 
-static uint8_t motors_enabled;
-fp32 IDEAL_PREPARING_STAND_JUMPING_ANGLE = 0.174532f; //0.0872f;
+fp32 IDEAL_PREPARING_STAND_JUMPING_ANGLE = 0.174532f;
 
 static void select_operating_mode(chassis_move_t *c)
 {
-    uint8_t enabled = c->chassis_data_->chassis_mode != CHASSIS_MODE_OFF &&
-                      c->chassis_data_->chassis_mode != CHASSIS_MODE_DEBUG;
-    if (enabled && !motors_enabled)
-    {
-        CAN_clear_dm_error();
-        for (uint8_t id = 1; id <= 4; ++id)
-            CAN_dm_enable(id);
-    }
-    motors_enabled = enabled;
+    uint8_t enabled =
+        c->command.chassis_mode != CHASSIS_MODE_OFF && c->command.chassis_mode != CHASSIS_MODE_DEBUG;
     c->mode.chassis_mode = enabled ? ENABLE_CHASSIS : DISABLE_CHASSIS;
     chassis_motor_mode_e motor_mode = enabled ? MOTOR_FORCE : MOTOR_NO_FORCE;
     c->joint_motor_1.motor_mode = c->joint_motor_2.motor_mode = motor_mode;
@@ -29,7 +19,7 @@ static void select_operating_mode(chassis_move_t *c)
     if (c->mode.chassis_balancing_mode != BALANCING_READY)
         c->mode.sport_mode = NONE;
     else if ((c->mode.sport_mode == JUMPING_MODE && c->mode.jumping_stage != FINISHED) ||
-             c->chassis_data_->jump_flag)
+             c->command.jump_flag)
         c->mode.sport_mode = JUMPING_MODE;
     else
         c->mode.sport_mode = NORMAL_MOVING_MODE;
@@ -43,12 +33,12 @@ static void update_balance_transition(chassis_move_t *chassis)
     else if (chassis->mode.last_chassis_mode == DISABLE_CHASSIS)
     {
         chassis->mode.chassis_balancing_mode = FOOT_LAUNCHING;
-        chassis->chassis_posture_info.yaw_angle_sett = chassis->chassis_posture_info.yaw_angle_total;
+        chassis->reference.yaw_rad = chassis->chassis_posture_info.yaw_angle_total;
     }
 }
 
 /* 跳跃进入、退出和阶段推进互斥，每个周期最多推进一次。 */
-static void update_jump_stage(chassis_move_t *chassis)
+static void update_jump_stage(chassis_move_t *chassis, uint32_t now)
 {
     if (chassis->mode.sport_mode == JUMPING_MODE && chassis->mode.last_sport_mode != JUMPING_MODE)
     {
@@ -69,25 +59,25 @@ static void update_jump_stage(chassis_move_t *chassis)
         case READY_TO_JUMP:
             // 进入准备阶段
             chassis->mode.jumping_stage = PREPARING_STAND_JUMPING;
-            chassis->flag_info.jump_prepare_timer = xTaskGetTickCount();
+            chassis->flag_info.jump_prepare_timer = now;
             break;
 
         case PREPARING_STAND_JUMPING:
             chassis->flag_info.jump_prepare_complete = 1;
             chassis->mode.jumping_stage = EXTENDING_LEGS;
-            chassis->flag_info.jump_extend_timer = xTaskGetTickCount();
+            chassis->flag_info.jump_extend_timer = now;
             break;
 
         case EXTENDING_LEGS:
             // 腿伸长阶段
             if (chassis->chassis_posture_info.chassis_posture_L.leg_length >= 0.34f &&
                 chassis->chassis_posture_info.chassis_posture_R.leg_length >= 0.34f &&
-                (xTaskGetTickCount() - chassis->flag_info.jump_extend_timer) > pdMS_TO_TICKS(50))
+                (now - chassis->flag_info.jump_extend_timer) > 50u)
             {
                 chassis->mode.jumping_stage = CONSTACTING_LEGS_2;
-                chassis->flag_info.jump_contact_timer = xTaskGetTickCount();
+                chassis->flag_info.jump_contact_timer = now;
             }
-            else if ((xTaskGetTickCount() - chassis->flag_info.jump_extend_timer) > pdMS_TO_TICKS(500))
+            else if ((now - chassis->flag_info.jump_extend_timer) > 500u)
             {
                 // 伸腿超时，认为失败
                 chassis->mode.jumping_stage = FINISHED;
@@ -102,7 +92,7 @@ static void update_jump_stage(chassis_move_t *chassis)
             {
                 chassis->mode.jumping_stage = PREPARING_LANDING;
             }
-            else if ((xTaskGetTickCount() - chassis->flag_info.jump_contact_timer) > pdMS_TO_TICKS(300))
+            else if ((now - chassis->flag_info.jump_contact_timer) > 300u)
             {
                 // 收缩超时，强制进入落地准备
                 chassis->mode.jumping_stage = PREPARING_LANDING;
@@ -113,12 +103,12 @@ static void update_jump_stage(chassis_move_t *chassis)
             // 等待落地检测
             if (chassis->flag_info.suspend_flag_R == ON_GROUND &&
                 chassis->flag_info.suspend_flag_L == ON_GROUND &&
-                (xTaskGetTickCount() - chassis->flag_info.jump_contact_timer) > pdMS_TO_TICKS(500))
+                (now - chassis->flag_info.jump_contact_timer) > 500u)
             {
                 chassis->mode.jumping_stage = FINISHED;
             }
             // 落地超时保护
-            else if ((xTaskGetTickCount() - chassis->flag_info.jump_contact_timer) > pdMS_TO_TICKS(2000))
+            else if ((now - chassis->flag_info.jump_contact_timer) > 2000u)
             {
                 chassis->mode.jumping_stage = FINISHED;
             }
@@ -173,26 +163,24 @@ static void save_previous_mode(chassis_move_t *c)
     c->foot_motor_R.last_motor_mode = c->foot_motor_R.motor_mode;
 }
 
-void chassis_mode_update(chassis_move_t *c)
+void chassis_mode_update(chassis_move_t *c, uint32_t now)
 {
     save_previous_mode(c);
     select_operating_mode(c);
     update_balance_transition(c);
-    update_jump_stage(c);
+    update_jump_stage(c, now);
     c->mode.chassis_high_mode = NORMAL_MODE;
 }
 
 void chassis_mode_set_targets(chassis_move_t *c)
 {
-    chassis_leg_posture_t *left = &c->chassis_posture_info.chassis_posture_L;
-    chassis_leg_posture_t *right = &c->chassis_posture_info.chassis_posture_R;
     float angle =
         c->mode.jumping_stage == PREPARING_STAND_JUMPING ? IDEAL_PREPARING_STAND_JUMPING_ANGLE : 0.0f;
-    left->leg_angle_set = right->leg_angle_set = angle;
+    c->reference.left_rad = c->reference.right_rad = angle;
 
     if (c->mode.sport_mode == JUMPING_MODE)
     {
-        float length = c->chassis_posture_info.ideal_high;
+        float length = c->reference.height_m;
         switch (c->mode.jumping_stage)
         {
         case PREPARING_STAND_JUMPING:
@@ -210,7 +198,7 @@ void chassis_mode_set_targets(chassis_move_t *c)
         default:
             break;
         }
-        left->leg_length_set = right->leg_length_set = length;
+        chassis_set_lengths(&c->reference, length, length, REF_JUMP);
     }
 }
 
@@ -224,6 +212,5 @@ uint8_t chassis_is_balancing_on_ground(const chassis_move_t *chassis)
 {
     return chassis_is_enabled_on_ground(chassis) && chassis->mode.chassis_balancing_mode == BALANCING_READY &&
            chassis->mode.sport_mode == NORMAL_MOVING_MODE && chassis_climb_get_state() == CLIMB_IDLE &&
-           !chassis_recovery_is_active() && !chassis->chassis_data_->climb_flag &&
-           !chassis->chassis_data_->recovery_flag;
+           !chassis_recovery_is_active() && !chassis->command.climb_flag && !chassis->command.recovery_flag;
 }
