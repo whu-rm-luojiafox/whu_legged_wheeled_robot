@@ -1,0 +1,8 @@
+#ifndef MOTOR_CMD_H
+#define MOTOR_CMD_H
+
+#include "chassis_fwd.h"
+
+void motor_cmd_task(void const *pvParameters);
+void chassis_motor_send(chassis_move_t *chassis);
+#endif

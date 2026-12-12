@@ -1,0 +1,34 @@
+#ifndef CHASSIS_TUNING_H
+#define CHASSIS_TUNING_H
+
+#include <stdint.h>
+
+/* 在线调参接口。调试器按符号名访问这些 RAM 变量，复位时恢复编译默认值。 */
+/* roll：每个控制周期同步到 PID，并将已有积分输出收回新限幅内。 */
+extern volatile float tune_roll_ki;
+extern volatile float tune_roll_i_limit;
+/* 跟随：角差单位 deg，输出角速度 rad/s，加速度 rad/s²。 */
+extern volatile float tune_follow_kp;
+extern volatile float tune_follow_rate_limit;
+extern volatile float tune_follow_accel;
+extern volatile float tune_follow_filter_s;
+/* 实验前馈：开关必须为 1 才生效；moment 单位 kg·m，默认关闭。 */
+extern volatile uint8_t tune_com_ff_enable;
+extern volatile float tune_com_ff_moment;
+/* 标定：云台正前方编码器角度，以及独立的机身/对地腿角参考。 */
+extern volatile float tune_gimbal_forward_deg;
+extern volatile float tune_balance_pitch_rad;
+/* NaN 选择腿长插值，有限值按 rad 手动覆盖。 */
+extern volatile float tune_balance_leg_ground_rad;
+/* 对侧腿反馈：默认 1 使用完整矩阵，0 可对比之前删减的反馈。 */
+extern volatile float tune_lqr_cross_leg_scale;
+
+extern float normal_move_scale;
+
+/* 跳跃阶段的腿长 PD，每组按 P、D 排列。 */
+extern float jump_stand_PD_L[2];
+extern float jump_stand_PD_R[2];
+extern float jump_canstacting_PD_L[2];
+extern float jump_canstacting_PD_R[2];
+
+#endif
