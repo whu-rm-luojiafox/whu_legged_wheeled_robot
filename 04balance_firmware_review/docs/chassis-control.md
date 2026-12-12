@@ -39,14 +39,14 @@
 | `module/control/chassis_control.c` | PID/LQR接入、离地控制、前馈、收腿输出策略、VMC及限幅 | 传感器采集、CAN打包 |
 | `components/controller/chassis_balance.c` | 姿态参考、LQR分量和质心前馈的数值算法 | 硬件和动作状态机 |
 | `components/algorithm/chassis_leg_math.c` | 五连杆FK、雅可比、虚拟力到关节力矩的数学映射 | 状态机和控制周期 |
-| `service/motor_cmd.c` | 按使能状态打包并发送电机指令、超电任务 | 求控制目标和控制力矩 |
+| `service/motor_cmd.c` | 按使能状态打包并发送电机指令 | 求控制目标和控制力矩 |
 | `config/chassis_tuning.c` | 每周期采样、分组校验与异常统计 | 改写调试器输入、执行控制算法 |
 
 ## 参数与数据流
 
-[行为输入](../src/chassis/module/state/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 把最终目标发布到姿态结构。模式、观测、恢复、控制和单周期调度仍持有完整底盘结构。
+[行为输入](../src/chassis/module/state/chassis_behavior.h) 只在本轮规划时有效。普通运动、退离和攀爬按需读取指令、姿态、模式和里程，向 `chassis_reference_t` 写目标。接地判断由观测模块传入左右腿独立的计时状态。`chassis_reference_commit` 在链路失效时修正目标并更新旧姿态镜像。控制与恢复直接读取 `reference`，LQR 的距离、速度观测取自单周期入口传入的 `chassis_odometry_t`。模式、观测、恢复、控制和单周期调度仍持有完整底盘结构。
 
-- **改默认值**　从 [chassis_config.h](../src/chassis/config/chassis_config.h) 查找，跟随、停车、退离、攀爬和起立的专用常量分别在同目录的 `chassis_follow_config.h`、`chassis_position_config.h`、`chassis_collision_config.h`、`chassis_climb_config.h` 和 `chassis_recovery_config.h`。
+- **改默认值**　从 [chassis_config.h](../src/chassis/config/chassis_config.h) 查找，跟随与停车在 [motion](../src/chassis/module/motion/)，跳跃、退离、攀爬与恢复在 [behavior](../src/chassis/module/behavior/)，腿长 PID、横滚 PID 和控制限幅在 [chassis_control_config.h](../src/chassis/module/control/chassis_control_config.h)。
 - **查在线输入**　[调参声明](../src/chassis/config/chassis_tuning.h) 保留 `tune_*`、`normal_move_scale`、`Plimit`、`Wlimit` 和跳跃参数。普通平移和偏航缩放在 `chassis_motion.c` 各执行一次。
 - **看实际采样值**　`chassis_tuning_sample` 每周期读取一次，结果分为 `chassis_parameters.motion`、`.balance` 和 `.jump`。调试器分次写入多个字段时，写入可能跨周期，整组更新没有原子性保证。控制器仍会按当前状态执行限幅和渐变。
 - **查异常**　`chassis_tuning_status.rejected_mask` 表示本周期拒绝的参数组。`rejected_cycles` 按周期累计，同一周期多组异常只计一次。除表中单列的处理外，异常组沿用上次通过校验的值，各组互不阻塞。

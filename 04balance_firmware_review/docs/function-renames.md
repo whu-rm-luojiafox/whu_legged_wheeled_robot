@@ -37,17 +37,17 @@
 | `ChassisVelocityKF_Init` | `chassis_velocity_kf_init` | [chassis/kalman_service.c](../src/chassis/service/kalman_service.c) |
 | `ChassisVelocityKF_SetStationary` | `chassis_velocity_kf_set_stationary` | [chassis/kalman_service.c](../src/chassis/service/kalman_service.c) |
 | `ChassisVelocityKF_Update` | `chassis_velocity_kf_update` | [chassis/kalman_service.c](../src/chassis/service/kalman_service.c) |
-| `climbClamp` | `climb_clamp` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
+| `climbClamp` | `fp32_constrain`（公共限幅） | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbConditionHold` | `climb_condition_hold` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbEnterAbort` | `climb_enter_abort` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbEnterReturn` | `climb_enter_return` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbEnterState` | `climb_enter_state` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
-| `climbReleasePositionLock` | `climb_release_position_lock` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
+| `climbReleasePositionLock` | 并入 `chassis_climb_update` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbReset` | `climb_reset` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbSetLegLength` | `climb_set_leg_length` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbSetLegTargets` | `climb_set_leg_targets` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `climbSmoothLength` | `climb_smooth_length` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
-| `climbTimePassed` | `climb_time_passed` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
+| `climbTimePassed` | 并入 `climb_condition_hold` | [chassis/chassis_climb.c](../src/chassis/module/behavior/chassis_climb.c) |
 | `get_next_flash_address` | `flash_next_sector_address` | [common/bsp_flash.c](../src/common/bsp/boards/bsp_flash.c) |
 | `ger_sector` | `flash_sector_for_address` | [common/bsp_flash.c](../src/common/bsp/boards/bsp_flash.c) |
 | `flash_write_muli_address` | `flash_write_range` | [common/bsp_flash.c](../src/common/bsp/boards/bsp_flash.c) |
@@ -90,3 +90,25 @@
 | `chassis_set_mode` | `select_operating_mode` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
 | `chassis_mode_change_control_transit` | `update_balance_transition` | [chassis/chassis_mode.c](../src/chassis/module/behavior/chassis_mode.c) |
 | `Supportive_Force_Calculate` | `update_support_forces` | [chassis/chassis_contact.c](../src/chassis/module/estimation/chassis_contact.c) |
+
+## 底盘字段迁移
+
+`522dbc5` 到 `ffa7e2e` 保留了 `chassis_move` 的 1,944 字节布局。对照 ELF 调试信息，`chassis_move`、`chassis_posture_info_t`、`torque_info_t`、`chassis_reference_t` 共 146 个原有成员的偏移一致。新版 ELF 的绝对地址仍可能变化。
+
+| 原字段 | 当前推荐字段 | 兼容性 |
+| --- | --- | --- |
+| `yaw_angle_sett` | `yaw_ref_rad` | 同一存储的别名，航向目标镜像，rad |
+| `forque_L` / `forque_R` | `projected_force_left_n` / `projected_force_right_n` | 同一存储的别名，投影力，N |
+
+保留全局变量 `climbContext`。若监视窗口使用以下内部成员，需要更新字段路径。`climbContext.state` 和阶段编号保持不变。
+
+| 旧成员 | 新成员 |
+| --- | --- |
+| `stateTick` / `conditionTick` | `state_start_ms` / `condition_start_ms` |
+| `normalLegLength` / `motionStartLength` | `normal_length_m` / `motion_start_m` |
+| `abortHoldLength` | `abort_hold_m` |
+| `lastLengthSetL` / `lastLengthSetR` | `last_left_m` / `last_right_m` |
+| `returnStartLengthL` / `returnStartLengthR` | `return_left_m` / `return_right_m` |
+| `lengthTargetValid` / `riserDetected` / `lastCommand` | `target_valid` / `riser_detected` / `last_command` |
+
+`chassis_control_calculate` 在底盘指针后增加只读里程参数，调用示例见 [chassis_step.c](../src/chassis/application/runtime/chassis_step.c)。`motor_cmd_task` 的定义与声明移至 [set_power_task.c](../src/chassis/application/power/set_power_task.c) 与同名头文件。删除未注册且函数体为空的 `send_setpower_task`。原电机分组发送入口保留在 [motor_cmd.c](../src/chassis/service/motor_cmd.c)。

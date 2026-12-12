@@ -4,13 +4,13 @@
 
 ## 工程一览
 
-[打开可展开的源码索引](docs/architecture.html) · [查看结构评分、目录建议与统计口径](docs/architecture.md)
+[打开可展开的源码索引](docs/architecture.html) · [查看模块职责与迁移结果](docs/architecture.md)
 
 ![双板目录分布、公共层与底盘主流程](docs/architecture.png)
 
 ## 本轮底盘版本
 
-[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/application/runtime/chassis_step.c)。本轮从 `15e2d76` 继续整理任务入口、行为输入和在线参数，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
+[周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/application/runtime/chassis_step.c)。本轮从 `522dbc5` 迁移目录，拆分状态机并调整目标读取，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
 
 在本目录执行 `python tests/run.py` 跑主机回归，追加 `--firmware` 可在测试通过后全量重建两板。编译器选择、当前限制和验证结果见[验证说明](docs/chassis-startup.md#验证)。
 
@@ -43,7 +43,7 @@ cmake --build --preset gimbal
 
 | 要找的内容 | 从这里开始 |
 | --- | --- |
-| 底盘一个周期怎样执行 | [chassis_task.c](src/chassis/application/runtime/chassis_task.c)，再顺着调用进入 [module](src/chassis/module/) |
+| 底盘一个周期怎样执行 | [chassis_task.c](src/chassis/application/runtime/chassis_task.c)，再看 [chassis_step.c](src/chassis/application/runtime/chassis_step.c) 和 [功能模块](src/chassis/module/) |
 | 上电默认值、起立参数、调试器在线可写量 | [底盘默认配置](src/chassis/config/chassis_config.h)、[起立与恢复参数](src/chassis/module/behavior/chassis_recovery_config.h)、[在线参数及初值](src/chassis/config/chassis_tuning.c) |
 | 云台 IMU 安装校准、姿态估计与温控 | [ins_task.c](src/gimbal/application/ins_task.c) |
 | 电池电压、电量与告警 | [底盘电池采样](src/chassis/application/power/battery_voltage_task.c)、[云台蜂鸣器告警](src/gimbal/application/buzzer_alarm_task.c) |
@@ -52,7 +52,7 @@ cmake --build --preset gimbal
 
 两板共同使用的校准、故障检测和遥控器接口在 [common/include](src/common/include/)。校准和检测任务由 [common/application](src/common/application/) 实现，遥控器解码由各板实现。修改云台编译参数从 [gimbal_config.h](src/gimbal/application/gimbal_config.h) 开始，修改云台 IMU 的分车标定值从 [bmi088_calibration.h](src/gimbal/components/devices/bmi088_calibration.h) 开始。
 
-任务头文件声明调用方所需的入口、数据类型和共享变量。模块独用的时序常量、缓存和状态随实现放在 `.c`；两板共同使用的内部定义跟随组件，例如 [校准存储布局](src/common/application/calibration_internal.h)。可在线写入的底盘参数在 [chassis_tuning.h](src/chassis/config/chassis_tuning.h) 声明，在同名 `.c` 中各定义一次。
+任务头文件声明调用方所需的入口、数据类型和共享变量。模块独用的常量放在同目录的 `*_config.h`，内部状态与缓存留在 `.c`。两板共同使用的内部定义跟随组件，例如 [校准存储布局](src/common/application/calibration_internal.h)。可在线写入的底盘参数在 [chassis_tuning.h](src/chassis/config/chassis_tuning.h) 声明，在同名 `.c` 中各定义一次。
 
 手写 C 代码的缩进、花括号和换行规则见 [.clang-format](.clang-format)。启动阶段的故障记录、用于采样的 `chassis_control_dt_s` 和在线调参的 `tune_*` 符号继续保留，方便按原来的名字观察。
 
