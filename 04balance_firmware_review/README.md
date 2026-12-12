@@ -2,6 +2,12 @@
 
 基准是 12 月 7 日桌面工程中的 `balance_infantry` 双板源码，包含当时尚未提交的底盘调参改动。底盘与云台分别编译，各自有独立的 CubeMX 项目。
 
+## 工程一览
+
+[打开可展开的源码索引](docs/architecture.html) · [查看结构评分、目录建议与统计口径](docs/architecture.md)
+
+![双板目录分布、公共层与底盘主流程](docs/architecture.png)
+
 ## 本轮底盘版本
 
 [周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/module/chassis_step.c)。本轮从 `15e2d76` 继续整理任务入口、行为输入和在线参数，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
