@@ -21,7 +21,8 @@ extern void AHRS_init(fp32 quat[4], const fp32 accel[3], const fp32 mag[3]);
   * @param[in]      用于初始化的磁力计数据,数组顺序(x,y,z) 单位 uT
   * @retval         1:更新成功, 0:更新失败
   */
-extern bool_t AHRS_update(fp32 quat[4], const fp32 timing_time, const fp32 gyro[3], const fp32 accel[3], const fp32 mag[3]);
+extern bool_t AHRS_update(fp32 quat[4], const fp32 timing_time, const fp32 gyro[3], const fp32 accel[3],
+                          const fp32 mag[3]);
 
 /**
   * @brief          根据四元数大小计算对应的欧拉角偏航yaw

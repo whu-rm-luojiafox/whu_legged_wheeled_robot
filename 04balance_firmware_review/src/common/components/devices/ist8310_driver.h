@@ -31,8 +31,8 @@
 
 typedef struct ist8310_real_data_t
 {
-  uint8_t status;
-  fp32 mag[3];
+    uint8_t status;
+    fp32 mag[3];
 } ist8310_real_data_t;
 
 extern uint8_t ist8310_init(void);

@@ -17,7 +17,6 @@
 #ifndef LED_FLOW_TASK_H
 #define LED_FLOW_TASK_H
 
-
 #include "firmware_types.h"
 
 /**
@@ -30,9 +29,6 @@
   * @param[in]      pvParameters: NULL
   * @retval         none
   */
-extern void led_RGB_flow_task(void const * argument);
+extern void led_RGB_flow_task(void const *argument);
 
 #endif
-
-
-
