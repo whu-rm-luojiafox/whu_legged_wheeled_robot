@@ -35,9 +35,9 @@ static void read_motor_feedback(chassis_move_t *chassis)
             chassis_joint_status.fresh_mask |= 1u << i;
     }
     chassis->foot_motor_L.speed = -chassis->foot_motor_L.motor_measure->speed_rpm * 2 * PI / 60 /
-                                  (268.0f / 17.0f) * WHEEL_RADIUS; // rpm -> m/s
-    chassis->foot_motor_R.speed =
-        chassis->foot_motor_R.motor_measure->speed_rpm * 2 * PI / 60 / (268.0f / 17.0f) * WHEEL_RADIUS;
+                                  CHASSIS_WHEEL_REDUCTION * CHASSIS_WHEEL_RADIUS_M; // rpm -> m/s
+    chassis->foot_motor_R.speed = chassis->foot_motor_R.motor_measure->speed_rpm * 2 * PI / 60 /
+                                  CHASSIS_WHEEL_REDUCTION * CHASSIS_WHEEL_RADIUS_M;
     chassis->chassis_posture_info.foot_speed =
         (chassis->foot_motor_L.speed + chassis->foot_motor_R.speed) / 2.0f;
 
@@ -146,16 +146,17 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
                                                     posture->pitch_angle, posture->roll_angle);
     const chassis_command_t *cmd = &chassis->command;
     chassis_odometry.forward_accel_m_s2 = acceleration;
-    const uint8_t quiet = wheel_valid && chassis_is_balancing_on_ground(chassis) && isfinite(dt_s) &&
-                          dt_s > 0.0f && dt_s <= 0.05f && fabsf(cmd->vx_set) < 0.02f &&
-                          fabsf(cmd->vy_set) < 0.02f && fabsf(cmd->wz_set) < 0.02f &&
-                          fabsf(posture->yaw_gyro_set) < 0.02f && fabsf(posture->yaw_gyro) < 0.08f &&
-                          fabsf(wheel_velocity) < 0.04f && fabsf(chassis->foot_motor_L.speed) < 0.05f &&
-                          fabsf(chassis->foot_motor_R.speed) < 0.05f && fabsf(posture->pitch_gyro) < 0.08f &&
-                          fabsf(posture->roll_gyro) < 0.08f &&
-                          fabsf(posture->chassis_posture_L.leg_gyro) < 0.08f &&
-                          fabsf(posture->chassis_posture_R.leg_gyro) < 0.08f &&
-                          fabsf(acceleration - chassis_velocity_kf_get()->accel_bias_m_s2) < 0.15f;
+    const uint8_t quiet =
+        wheel_valid &&
+        chassis_is_balancing_on_ground(&chassis->mode, &chassis->flag_info, &chassis->command) &&
+        isfinite(dt_s) && dt_s > 0.0f && dt_s <= 0.05f && fabsf(cmd->vx_set) < 0.02f &&
+        fabsf(cmd->vy_set) < 0.02f && fabsf(cmd->wz_set) < 0.02f && fabsf(posture->yaw_gyro_set) < 0.02f &&
+        fabsf(posture->yaw_gyro) < 0.08f && fabsf(wheel_velocity) < 0.04f &&
+        fabsf(chassis->foot_motor_L.speed) < 0.05f && fabsf(chassis->foot_motor_R.speed) < 0.05f &&
+        fabsf(posture->pitch_gyro) < 0.08f && fabsf(posture->roll_gyro) < 0.08f &&
+        fabsf(posture->chassis_posture_L.leg_gyro) < 0.08f &&
+        fabsf(posture->chassis_posture_R.leg_gyro) < 0.08f &&
+        fabsf(acceleration - chassis_velocity_kf_get()->accel_bias_m_s2) < 0.15f;
     chassis_odometry.stationary_time_s =
         quiet ? fminf(chassis_odometry.stationary_time_s + dt_s, 0.2f) : 0.0f;
     chassis_odometry.stationary_filter = chassis_odometry.stationary_time_s >= 0.2f;
@@ -174,8 +175,8 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
     chassis_odometry.speed_m_s = chassis_odometry.sample_valid ? speed : 0.0f;
     if (chassis_odometry.sample_valid)
         chassis_odometry.distance_m += speed * dt_s;
-    chassis->chassis_posture_info.foot_speed_KF = chassis_odometry.speed_m_s;
-    chassis->chassis_posture_info.foot_distance_K = chassis_odometry.distance_m;
+    chassis->chassis_posture_info.speed_m_s = chassis_odometry.speed_m_s;
+    chassis->chassis_posture_info.distance_m = chassis_odometry.distance_m;
 }
 
 void chassis_observer_init(chassis_move_t *c)
@@ -190,6 +191,7 @@ void chassis_observer_init(chassis_move_t *c)
 
     chassis_velocity_kf_init(0.0f);
     chassis_odometry = (chassis_odometry_t){0};
+    chassis_joint_status = (chassis_joint_status_t){0};
     contact_timers = (chassis_contact_t){0};
     c->flag_info.init_flag = 1;
     read_feedback(c, 0.0f);

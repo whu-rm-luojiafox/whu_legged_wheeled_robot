@@ -8,9 +8,16 @@
 volatile chassis_timing_t chassis_timing;
 static uint32_t start_cycles, send_cycles, cycles_per_us;
 static uint8_t have_period;
+static chassis_recovery_stage_e previous_stage;
+static uint32_t last_ms, entry_ms;
 
 void chassis_timing_init(void)
 {
+    chassis_timing = (chassis_timing_t){0};
+    start_cycles = send_cycles = have_period = 0u;
+    previous_stage = REC_IDLE;
+    last_ms = entry_ms = 0u;
+    chassis_startup_trace.count = chassis_startup_trace.next = 0u;
     /* 不清零 CYCCNT，调试器及其他任务可能也在读。控制 dt 仍来自 RTOS。 */
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -62,17 +69,14 @@ volatile chassis_startup_trace_t chassis_startup_trace;
 
 static void record_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
 {
-    static chassis_recovery_stage_e previous;
-    static uint32_t last_ms;
-    static uint32_t entry_ms;
     const chassis_recovery_stage_e stage = chassis_recovery_stage();
-    if (stage != previous)
+    if (stage != previous_stage)
         entry_ms = chassis->cycle_ms;
     const uint8_t dense = stage == REC_SYNC || (stage == REC_RETRACT && chassis->cycle_ms - entry_ms < 150u);
-    if (stage == previous &&
+    if (stage == previous_stage &&
         (stage == REC_IDLE || stage == REC_WAIT || (!dense && chassis->cycle_ms - last_ms < 10u)))
         return;
-    if (stage == REC_SYNC && (previous == REC_IDLE || previous == REC_WAIT))
+    if (stage == REC_SYNC && (previous_stage == REC_IDLE || previous_stage == REC_WAIT))
         chassis_startup_trace.count = chassis_startup_trace.next = 0u;
     const chassis_posture_info_t *p = &chassis->chassis_posture_info;
     uint8_t pending = 0u, speed = 0u;
@@ -104,7 +108,7 @@ static void record_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
     chassis_startup_trace.next = (chassis_startup_trace.next + 1u) % CHASSIS_TRACE_CAPACITY;
     if (chassis_startup_trace.count < CHASSIS_TRACE_CAPACITY)
         ++chassis_startup_trace.count;
-    previous = stage;
+    previous_stage = stage;
     last_ms = chassis->cycle_ms;
 }
 

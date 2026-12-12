@@ -32,6 +32,17 @@ add_executable(chassis_firmware
   ${board_checks}
   "${CHASSIS_ROOT}/platform/stm32f407/robot_link_layout_checks.c")
 
+if(ROBOT_BOARD STREQUAL "chassis")
+  set(CHASSIS_PROFILE "balance_04" CACHE STRING "Vehicle calibration under src/chassis/config/profiles")
+  if(NOT CHASSIS_PROFILE MATCHES "^[A-Za-z0-9_]+$" OR
+     NOT EXISTS "${board_dir}/config/profiles/${CHASSIS_PROFILE}.h")
+    message(FATAL_ERROR "Unknown chassis profile: ${CHASSIS_PROFILE}")
+  endif()
+  message(STATUS "Chassis profile: ${CHASSIS_PROFILE}")
+  target_compile_definitions(chassis_firmware PRIVATE
+    CHASSIS_PROFILE_HEADER="profiles/${CHASSIS_PROFILE}.h")
+endif()
+
 target_include_directories(chassis_firmware PRIVATE
   ${board_includes}
   "${board_include}" "${hal_root}/Inc" "${hal_root}/Inc/Legacy"

@@ -22,6 +22,7 @@ typedef enum
  * 必须放在 chassis_motion_update() 之后、
  * chassis_reference_commit() 之前调用。
  */
+void chassis_climb_reset(void);
 void chassis_climb_update(const chassis_behavior_input_t *input, chassis_reference_t *ref);
 
 /* 方便调试器或者上位机查看当前状态。 */

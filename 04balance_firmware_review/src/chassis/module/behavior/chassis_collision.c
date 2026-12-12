@@ -4,8 +4,6 @@
 #include "user_lib.h"
 #include <math.h>
 
-chassis_collision_t chassis_collision;
-
 static void hold(chassis_collision_t *s)
 {
     s->state = COLLISION_HOLD;
@@ -42,8 +40,8 @@ static void observe_disturbance(chassis_collision_t *s, const chassis_behavior_i
     {
         /* 按前进方向统一左右轮反馈电流的符号。 */
         const float drive_force = ((float)odom->right_current - (float)odom->left_current) /
-                                  (COLLISION_WHEEL_CURRENT_PER_NM * WHEEL_RADIUS);
-        s->external_force_n = COLLISION_MASS_KG * accel - drive_force;
+                                  (CHASSIS_WHEEL_CURRENT_PER_NM * CHASSIS_WHEEL_RADIUS_M);
+        s->external_force_n = CHASSIS_TOTAL_MASS_KG * accel - drive_force;
         s->force_filtered_n +=
             dt_s / (COLLISION_FORCE_FILTER_S + dt_s) * (s->external_force_n - s->force_filtered_n);
         s->ready_time_s = fminf(s->ready_time_s + dt_s, COLLISION_READY_S);
@@ -59,7 +57,7 @@ static void observe_disturbance(chassis_collision_t *s, const chassis_behavior_i
         if (hit)
         {
             s->hit_time_s += dt_s;
-            s->impact_delta_v_m_s += s->external_force_n / COLLISION_MASS_KG * dt_s;
+            s->impact_delta_v_m_s += s->external_force_n / CHASSIS_TOTAL_MASS_KG * dt_s;
         }
         const uint8_t impact_confirmed = s->hit_time_s >= COLLISION_HIT_MIN_TIME_S &&
                                          fabsf(s->impact_delta_v_m_s) >= COLLISION_HIT_DELTA_V_M_S;
@@ -144,6 +142,5 @@ void chassis_collision_update(chassis_collision_t *s, const chassis_behavior_inp
 
     chassis_set_speed(ref, s->speed_ref_m_s, REF_COLLISION);
     /* 检测当拍即释放旧的停车点。 */
-    ref->distance_m = ref->hold_m = input->odometry->distance_m;
-    ref->lock = ref->lock_state = 0u;
+    chassis_set_position(ref, input->odometry->distance_m, 0u, REF_COLLISION);
 }

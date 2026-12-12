@@ -20,7 +20,7 @@ set(board_sources
   "${board_dir}/service/motor_cmd.c"
   "${board_dir}/application/runtime/chassis_step.c"
   "${board_dir}/module/state/chassis_command.c"
-  "${board_dir}/module/control/chassis_reference.c"
+  "${board_dir}/module/state/chassis_reference.c"
   "${board_dir}/application/runtime/chassis_diagnostics.c"
   "${board_dir}/module/estimation/chassis_contact.c"
   "${board_dir}/module/behavior/chassis_collision.c"
@@ -95,6 +95,7 @@ set_property(SOURCE "${board_dir}/module/behavior/chassis_climb.c"
   APPEND PROPERTY COMPILE_OPTIONS -mno-global-merge)
 # Give sampled variables their own ELF sections and direct DWARF addresses.
 set_property(SOURCE
+  "${board_dir}/application/runtime/chassis_step.c"
   "${board_dir}/module/control/chassis_control.c"
   "${board_dir}/module/motion/chassis_motion.c"
   "${board_dir}/module/estimation/chassis_observer.c"

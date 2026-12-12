@@ -28,15 +28,17 @@ typedef struct
     bool last_command;
 } climb_context_t;
 
-/*
- * 模块内部保存状态，因此 chassis_task 不需要调用初始化函数。
- * 初次必须先看到 climb_flag 释放，才接受下一次上升沿。
- */
-climb_context_t climbContext = {.state = CLIMB_IDLE,
-                                .normal_length_m = CLIMB_DEFAULT_LENGTH_M,
-                                .motion_start_m = CLIMB_DEFAULT_LENGTH_M,
-                                .abort_hold_m = CLIMB_DEFAULT_LENGTH_M,
-                                .last_command = true};
+/* 上电和独立回放均先等按键释放，再接受新的上升沿。 */
+climb_context_t climbContext;
+
+void chassis_climb_reset(void)
+{
+    climbContext = (climb_context_t){.state = CLIMB_IDLE,
+                                     .normal_length_m = CLIMB_DEFAULT_LENGTH_M,
+                                     .motion_start_m = CLIMB_DEFAULT_LENGTH_M,
+                                     .abort_hold_m = CLIMB_DEFAULT_LENGTH_M,
+                                     .last_command = true};
+}
 
 static bool climb_condition_hold(climb_context_t *ctx, bool condition, uint32_t now, uint32_t duration_ms)
 {
@@ -249,6 +251,7 @@ static void update_exit(climb_context_t *ctx, const climb_frame_t *frame,
                                  aborting ? CLIMB_ABORT_RESET_MS : CLIMB_FINISHED_STABLE_MS))
         {
             ref->lock_state = 0u;
+            ref->lock_state_owner = REF_CLIMB;
             climb_enter_return(ctx, input->posture, ref, now);
         }
         return;
@@ -353,6 +356,7 @@ void chassis_climb_update(const chassis_behavior_input_t *input, chassis_referen
     if (!chassis_climb_allows_position_hold())
     {
         ref->lock = ref->lock_state = 0u;
-        ref->distance_m = p->foot_distance_K;
+        ref->distance_m = p->distance_m;
+        ref->position_owner = ref->lock_owner = ref->lock_state_owner = REF_CLIMB;
     }
 }

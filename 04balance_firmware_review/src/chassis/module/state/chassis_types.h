@@ -8,7 +8,7 @@
 #include "chassis_command.h"
 #include "chassis_reference.h"
 #include "super_power_protocol.h"
-#include "pid.h"
+#include "chassis_io.h"
 #include "chassis_config.h"
 #include "chassis_leg_math.h"
 #include "remote_control.h"
@@ -25,8 +25,16 @@ struct chassis_move
     chassis_posture_info_t chassis_posture_info;
     torque_info_t torque_info;
     mapping_info_t mapping_info;
-    uint8_t swing_velocity_active;
-    fp32 swing_rate_L, swing_rate_R; /* 成对摆腿速度，发送时镜像右侧。 */
+    /* 结构化视图与已有调试字段共用存储。 */
+    union
+    {
+        chassis_swing_t swing;
+        struct
+        {
+            uint8_t swing_velocity_active;
+            fp32 swing_rate_L, swing_rate_R;
+        };
+    };
 
     /* 外部数据绑定 */
     const RC_ctrl_t *chassis_RC;
@@ -38,8 +46,14 @@ struct chassis_move
     /* 电机状态与 PID 实例 */
     chassis_motor_t motor_chassis[4];
     pid_type_def motor_speed_pid[4];
-    pid_type_def leg_L_length_pid, leg_R_length_pid;
-    pid_type_def chassis_roll_pid;
+    union
+    {
+        chassis_pid_bank_t controllers;
+        struct
+        {
+            pid_type_def leg_L_length_pid, leg_R_length_pid, chassis_roll_pid;
+        };
+    };
 
     /* 车体坐标系，前、左、逆时针为正。线速度 m/s，角速度 rad/s。 */
     fp32 vx, vy, wz;

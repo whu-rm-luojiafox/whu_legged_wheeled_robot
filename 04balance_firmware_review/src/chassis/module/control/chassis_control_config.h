@@ -25,10 +25,10 @@
 #define ROLL_PID_NOMINAL_DT_S 0.004f
 
 /* 轮腿控制限幅与支撑前馈。 */
-#define MAX_ACCL 13000.0f
-#define MAX_ACCL_JOINT 18.0f
-#define MAX_FOOT_OUTPUT 6.3
-#define FEED_f 0.0f
-#define FORWARD_TORQUE (-2.5f)
+#define WHEEL_MOTION_LIMIT_NM 13000.0f
+#define JOINT_MOTION_LIMIT_NM 18.0f
+#define WHEEL_OUTPUT_LIMIT_NM 6.3
+#define LEG_SUPPORT_FEEDFORWARD_N 0.0f
+#define LEG_FORWARD_TORQUE_NM (-2.5f)
 
 #endif

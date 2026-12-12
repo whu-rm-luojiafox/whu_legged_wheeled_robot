@@ -9,7 +9,7 @@
 
 /* 状态跨调用保留，首次使用前清零。
  * 自动跟随退出后还可能正在减速，是否已锁定航向看 heading_locked。
- * 状态字段的新旧名称对应见 log/005-control-simplification.md。 */
+ * 跟随角差用 deg，目标航向用 rad。 */
 typedef struct
 {
     uint8_t initialized;       /* 已建立初始航向基准 */

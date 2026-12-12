@@ -6,6 +6,7 @@ void chassis_reference_commit(chassis_reference_t *ref, chassis_posture_info_t *
     {
         chassis_set_speed(ref, 0.0f, REF_LINK_HOLD);
         ref->yaw_rate_rad_s = 0.0f;
+        ref->yaw_rate_owner = REF_LINK_HOLD;
     }
     /* 旧界面与波形仍读取这些镜像。闭环计算直接读取 ref。 */
     posture->foot_speed_set = ref->speed_m_s;

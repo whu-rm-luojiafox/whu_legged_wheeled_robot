@@ -53,5 +53,6 @@ typedef struct
 
 extern chassis_tuning_status_t chassis_tuning_status;
 extern chassis_parameters_t chassis_parameters;
+void chassis_tuning_reset(void);
 const chassis_parameters_t *chassis_tuning_sample(void);
 #endif

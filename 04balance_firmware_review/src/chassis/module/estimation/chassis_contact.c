@@ -1,4 +1,5 @@
 #include "chassis_contact.h"
+#include "chassis_config.h"
 
 #include "user_lib.h"
 #include <math.h>
@@ -7,7 +8,7 @@
 
 /* 轮端质量以 kg 计，重力加速度以 m/s² 计。 */
 static const fp32 gravity_m_s2 = 9.81f;
-static const fp32 wheel_mass_kg = 0.51f;
+static const fp32 wheel_mass_kg = CHASSIS_WHEEL_MASS_KG;
 
 static void calculate_wheel_vertical_acceleration(chassis_posture_info_t *posture)
 {

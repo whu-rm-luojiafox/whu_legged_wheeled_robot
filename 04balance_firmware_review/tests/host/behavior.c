@@ -1,6 +1,8 @@
 /* 独立行为回放。每拍重新填入普通目标，检查覆盖时机和返回交接。 */
 #include "chassis_climb.h"
 #include "chassis_collision.h"
+#include "chassis_motion.h"
+#include "chassis_recovery.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -45,6 +47,7 @@ static void test_climb(void)
     climb_sample(1031, .40f, 0, 0, CLIMB_APPROACH);
     climb_sample(1032, .39f, .24f, 0, CLIMB_APPROACH);
     chassis_reference_t ref = climb_sample(1132, .39f, .24f, 0, CLIMB_PULL_UP);
+    assert(ref.position_owner == REF_CLIMB && ref.lock_owner == REF_CLIMB && ref.hold_owner == REF_MOTION);
     assert(ref.speed_m_s == 0 && ref.left_m == .39f && !ref.lock && chassis_climb_is_length_only());
     climb_sample(1422, .14f, 0, 0, CLIMB_PULL_UP);
     climb_sample(1432, .14f, 0, 0, CLIMB_STAND_UP);
@@ -85,6 +88,7 @@ static void test_collision(void)
     chassis_collision_update(&state, &input, &ref);
     assert(state.state == COLLISION_RETREAT && state.events == 1 && ref.speed_m_s < 0);
     assert(ref.speed_owner == REF_COLLISION && !ref.lock);
+    assert(ref.position_owner == REF_COLLISION && ref.lock_owner == REF_COLLISION);
     odom.fusion_valid = 0;
     chassis_collision_update(&state, &input, &ref);
     assert(state.state == COLLISION_HOLD && ref.speed_m_s == 0);
@@ -111,9 +115,67 @@ static void test_collision(void)
     assert(state.state == COLLISION_HOLD && ref.speed_m_s == 0);
 }
 
+static void test_motion_instances(void)
+{
+    chassis_follow_t follow[2] = {0};
+    chassis_position_t position[2] = {0};
+    chassis_collision_t collision[2] = {0};
+    const chassis_motion_state_t a = {follow, position, collision};
+    const chassis_motion_state_t b = {follow + 1, position + 1, collision + 1};
+    chassis_reference_t ref = {0};
+    const chassis_motion_params_t params = {
+        .move_scale = 1, .translation_scale = 1, .yaw_scale = 1, .accel_rad_s2 = 1, .rate_limit_rad_s = 1};
+    command = (chassis_command_t){.vx_set = .4f, .high_set = .25f};
+    input.any_ground = input.both_ground = 1;
+    posture = (chassis_posture_info_t){0};
+    odom = (chassis_odometry_t){0};
+    chassis_motion_update(&a, &input, &params, &ref);
+    assert(follow[0].initialized && !follow[1].initialized);
+    assert(ref.speed_owner == REF_MOTION && ref.length_owner == REF_MOTION);
+    assert(ref.yaw_owner == REF_MOTION && ref.speed_m_s > 0);
+    odom.sample_valid = odom.fusion_valid = 1;
+    collision[0].state = COLLISION_HOLD;
+    collision[0].heading_rad = .7f;
+    chassis_motion_update(&a, &input, &params, &ref);
+    assert(ref.yaw_owner == REF_COLLISION && ref.yaw_rad == .7f && ref.yaw_rate_owner == REF_MOTION);
+    assert(ref.position_owner == REF_MOTION && ref.speed_owner == REF_COLLISION);
+    collision[1].events = 2;
+    chassis_motion_reset(&a);
+    assert(!follow[0].initialized && collision[1].events == 2);
+    chassis_motion_reset(&b);
+    assert(!collision[1].events);
+}
+
+static void test_recovery_reset(void)
+{
+    chassis_mode_state_t local_mode = {.chassis_mode = ENABLE_CHASSIS,
+                                       .chassis_balancing_mode = FOOT_LAUNCHING};
+    chassis_reference_t ref = {0};
+    chassis_pid_bank_t pid = {0};
+    torque_info_t torque = {0};
+    chassis_swing_t swing = {0};
+    const chassis_recovery_frame_t frame = {.mode = &local_mode,
+                                            .posture = &posture,
+                                            .command = &command,
+                                            .reference = &ref,
+                                            .pid = &pid,
+                                            .torque = &torque,
+                                            .swing = &swing};
+    chassis_recovery_reset();
+    chassis_recovery_update(&frame, .004f, 0u);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    assert(ref.position_owner == REF_RECOVERY && ref.speed_owner == REF_RECOVERY);
+    chassis_recovery_reset();
+    assert(chassis_recovery_stage() == REC_IDLE && !chassis_recovery_is_active());
+}
+
 int main(void)
 {
+    chassis_climb_reset();
     test_climb();
     test_collision();
+    test_motion_instances();
+    test_recovery_reset();
+    puts("PASS independent motion instances");
     puts("PASS climb, abort, cancel, impact, brake, retreat and release");
 }

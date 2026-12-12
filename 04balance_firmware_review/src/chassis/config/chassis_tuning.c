@@ -36,7 +36,8 @@ volatile float jump_canstacting_PD_R[2] = CHASSIS_JUMP_RETRACT_PD;
 
 /* 原始调试变量只在这里读取。不同组独立验收，不能用一个无效调参值污染整拍。 */
 chassis_tuning_status_t chassis_tuning_status;
-chassis_parameters_t chassis_parameters = {
+chassis_parameters_t chassis_parameters;
+static const chassis_parameters_t defaults = {
     .motion =
         {
             .move_scale = CHASSIS_DEFAULT_MOVE_SCALE,
@@ -58,6 +59,12 @@ chassis_parameters_t chassis_parameters = {
              .retract_left = CHASSIS_JUMP_RETRACT_PD,
              .retract_right = CHASSIS_JUMP_RETRACT_PD},
 };
+
+void chassis_tuning_reset(void)
+{
+    chassis_parameters = defaults;
+    chassis_tuning_status = (chassis_tuning_status_t){0};
+}
 
 static uint32_t sample_motion(chassis_motion_params_t *motion)
 {

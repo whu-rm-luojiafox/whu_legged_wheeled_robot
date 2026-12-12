@@ -1,7 +1,7 @@
 #ifndef CHASSIS_RECOVERY_H
 #define CHASSIS_RECOVERY_H
 
-#include "chassis_fwd.h"
+#include "chassis_io.h"
 
 typedef enum
 {
@@ -14,9 +14,24 @@ typedef enum
 } chassis_recovery_stage_e;
 chassis_recovery_stage_e chassis_recovery_stage(void);
 
+/* 借用本拍数据。平衡参考取自上一拍，不向控制器回查。 */
+typedef struct
+{
+    const chassis_posture_info_t *posture;
+    const chassis_command_t *command;
+    float previous_balance_rad;
+    chassis_mode_state_t *mode;
+    chassis_reference_t *reference;
+    chassis_pid_bank_t *pid;
+    torque_info_t *torque;
+    chassis_swing_t *swing;
+} chassis_recovery_frame_t;
+
+void chassis_recovery_reset(void);
+
 /* 先规划恢复目标，常规控制计算后再混合输出，最后统一执行一次映射。 */
-void chassis_recovery_update(chassis_move_t *chassis, float dt_s, uint8_t mit_ready_mask);
-void chassis_recovery_apply(chassis_move_t *chassis);
+void chassis_recovery_update(const chassis_recovery_frame_t *frame, float dt_s, uint8_t mit_ready_mask);
+void chassis_recovery_apply(const chassis_recovery_frame_t *frame);
 uint8_t chassis_recovery_is_active(void);
 float chassis_recovery_balance_scale(void);
 float chassis_recovery_joint_torque_limit(void);

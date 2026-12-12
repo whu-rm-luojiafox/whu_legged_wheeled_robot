@@ -16,6 +16,7 @@ static joint_switch_t drive;
 /* 上电依次选定关节模式并使能，沿用原来的等待时序。 */
 void chassis_motor_init(void)
 {
+    drive = (joint_switch_t){0};
     vTaskDelay(CHASSIS_DRIVE_STARTUP_MS);
     for (uint8_t id = 1; id <= 4; ++id)
     {
@@ -120,14 +121,14 @@ void chassis_motor_send(chassis_move_t *chassis)
     send_joint(&chassis->joint_motor_2, 0x02, all_ready);
     send_joint(&chassis->joint_motor_4, 0x04, all_ready);
 
-    const int16_t cmd_L =
-        !all_ready ? 0
-                   : (int16_t)fp32_constrain(((-1.0f) * chassis->foot_motor_L.torque_out * 2598.20f),
-                                             -16384.0f, 16384.0f);
+    const int16_t cmd_L = !all_ready ? 0
+                                     : (int16_t)fp32_constrain(((-1.0f) * chassis->foot_motor_L.torque_out *
+                                                                CHASSIS_WHEEL_CURRENT_PER_NM),
+                                                               -16384.0f, 16384.0f);
 
-    const int16_t cmd_R =
-        !all_ready ? 0
-                   : (int16_t)fp32_constrain(((-1.0f) * chassis->foot_motor_R.torque_out * 2598.20f),
-                                             -16384.0f, 16384.0f);
+    const int16_t cmd_R = !all_ready ? 0
+                                     : (int16_t)fp32_constrain(((-1.0f) * chassis->foot_motor_R.torque_out *
+                                                                CHASSIS_WHEEL_CURRENT_PER_NM),
+                                                               -16384.0f, 16384.0f);
     CAN_cmd_chassis(cmd_L, cmd_R, 0, 0);
 }

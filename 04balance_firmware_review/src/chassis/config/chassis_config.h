@@ -1,8 +1,14 @@
 #ifndef CHASSIS_CONFIG_H
 #define CHASSIS_CONFIG_H
 
-/* 云台朝向车头时的编码器角度，单位 °。 */
-#define CHASSIS_GIMBAL_FORWARD_DEG -81.51f
+/* 板上由 CMake 选择车型。普通主机编译默认使用现车配置。 */
+#ifndef CHASSIS_PROFILE_HEADER
+#define CHASSIS_PROFILE_HEADER "profiles/balance_04.h"
+#endif
+#include CHASSIS_PROFILE_HEADER
+#ifndef CHASSIS_PROFILE_NAME
+#error "A chassis profile must define CHASSIS_PROFILE_NAME"
+#endif
 
 /* 公共默认参数。复位会恢复默认，在线 RAM 写入不会修改源码。
  * tune_* 保持为独立标量，便于调试器按 ELF/DWARF 名称安全读写。 */
@@ -27,23 +33,16 @@
 #define COM_FF_SLEW_NM_S 0.50f
 
 /* 启动等待和循环尾延时均传给 vTaskDelay，单位为 tick。 */
-#define CHASSIS_TASK_INIT_TIME 357
+#define CHASSIS_TASK_INIT_MS 357
 #define CHASSIS_DRIVE_STARTUP_MS 3000u
 #define CHASSIS_DRIVE_INIT_GAP_MS 2u
 #define CHASSIS_CONTROL_TIME_MS 2
 #define CHASSIS_COMMAND_TIMEOUT_MS 100u
 #define CHASSIS_JOINT_FRESH_MS 20u
 #define CHASSIS_PERIOD_BUDGET_US 5000u /* 统计阈值，不控制调度。 */
-#define CHASSIS_MIN_HEIGHT_M 0.17f
-#define CHASSIS_MAX_HEIGHT_M 0.34f
 
 /* 跟随模式的旋转输入死区。 */
 #define CHASSIS_RC_WZ_DEADLINE 0.5f
-#define CHASSIS_VECTOR_LIMIT_M_S 2.8f
-#define CHASSIS_SPEED_LIMIT_M_S 2.2f
-#define CHASSIS_ROLL_LEVER_M 0.24f
-
-#define WHEEL_RADIUS 0.068f /* 轮半径，m */
 
 /* 角度换算，单位 rad。 */
 #define PI2 6.28318530717959f

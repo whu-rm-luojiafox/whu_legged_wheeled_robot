@@ -2,8 +2,6 @@
 #include "chassis_types.h"
 #include "ins_task.h"
 #include "chassis_step.h"
-#include "chassis_mode.h"
-#include "chassis_control.h"
 #include "chassis_observer.h"
 #include "chassis_diagnostics.h"
 #include "motor_cmd.h"
@@ -22,11 +20,10 @@ uint32_t chassis_high_water;
 /* 上电只执行一次，先准备驱动，再建立状态和反馈。 */
 static void chassis_init(chassis_move_t *chassis)
 {
-    vTaskDelay(CHASSIS_TASK_INIT_TIME);
+    vTaskDelay(CHASSIS_TASK_INIT_MS);
     chassis_motor_init();
     chassis->chassis_data_ = get_Uart_Chassisdata_point();
-    chassis_mode_init(chassis);
-    chassis_control_init(chassis);
+    chassis_step_init(chassis);
     chassis->chassis_INS_angle = ins_get_angles();
     chassis->chassis_INS_gyro = get_gyro_data_point();
     chassis->chassis_INS_accel = get_accel_data_point();

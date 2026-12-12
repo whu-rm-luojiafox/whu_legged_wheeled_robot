@@ -34,11 +34,15 @@ typedef enum
     READY_TO_JUMP,
     PREPARING_LANDING,
     PREPARING_STAND_JUMPING,
-    CONSTACTING_LEGS,
+    RETRACTING_LEGS,
     EXTENDING_LEGS,
-    CONSTACTING_LEGS_2,
+    RETRACTING_AFTER_EXTENSION,
     FINISHED,
 } jumping_stage_e;
+
+/* 历史源码兼容。保留旧阶段编号和调试枚举值。 */
+#define CONSTACTING_LEGS RETRACTING_LEGS
+#define CONSTACTING_LEGS_2 RETRACTING_AFTER_EXTENSION
 
 typedef enum
 {
@@ -106,8 +110,20 @@ typedef struct
 
     uint16_t position_lock_flag, position_lock_state;
     uint16_t yaw_lock_flag;
-    fp32 foot_distance, foot_distance_K, foot_distance_set, target_distance_set;
-    fp32 foot_speed, foot_speed_KF, foot_speed_set;
+    fp32 foot_distance;
+    union
+    {
+        fp32 distance_m;
+        fp32 foot_distance_K;
+    };
+    fp32 foot_distance_set, target_distance_set;
+    fp32 foot_speed;
+    union
+    {
+        fp32 speed_m_s;
+        fp32 foot_speed_KF;
+    };
+    fp32 foot_speed_set;
 
     /* 车体与左右轮加速度 */
     fp32 chassis_accel;

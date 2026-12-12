@@ -1,11 +1,14 @@
 #include "chassis_motion.h"
-#include "chassis_collision.h"
 #include "chassis_config.h"
 #include "user_lib.h"
 #include <math.h>
 
-chassis_follow_t chassis_follow;
-chassis_position_t chassis_position;
+void chassis_motion_reset(const chassis_motion_state_t *state)
+{
+    *state->follow = (chassis_follow_t){0};
+    *state->position = (chassis_position_t){0};
+    *state->collision = (chassis_collision_t){0};
+}
 
 static float translation_speed(const chassis_behavior_input_t *in, const chassis_motion_params_t *params)
 {
@@ -21,26 +24,26 @@ static float translation_speed(const chassis_behavior_input_t *in, const chassis
     return chassis_position_speed_request(speed) * params->translation_scale;
 }
 
-static void update_position(const chassis_behavior_input_t *in, chassis_reference_t *ref)
+static void update_position(const chassis_motion_state_t *state, const chassis_behavior_input_t *in,
+                            chassis_reference_t *ref)
 {
     const chassis_position_input_t input = {
-        .allowed = in->allow_hold && chassis_collision.state == COLLISION_IDLE &&
+        .allowed = in->allow_hold && state->collision->state == COLLISION_IDLE &&
                    in->odometry->sample_valid && fabsf(in->command->wz_set) < CHASSIS_RC_WZ_DEADLINE,
         .dt_s = in->dt_s,
         .command_speed_m_s = ref->speed_m_s,
         .measured_speed_m_s = in->odometry->speed_m_s,
         .distance_m = in->odometry->distance_m,
     };
-    chassis_position_step(&chassis_position, &input);
-    ref->lock = ref->lock_state = chassis_position.locked;
-    ref->hold_m = ref->distance_m = chassis_position.reference_m;
+    chassis_position_step(state->position, &input);
+    chassis_set_position(ref, state->position->reference_m, state->position->locked, REF_MOTION);
 }
 
-static void update_heading(const chassis_behavior_input_t *in, const chassis_motion_params_t *params,
-                           chassis_reference_t *ref)
+static void update_heading(const chassis_motion_state_t *state, const chassis_behavior_input_t *in,
+                           const chassis_motion_params_t *params, chassis_reference_t *ref)
 {
     const chassis_command_t *cmd = in->command;
-    const uint8_t collision = chassis_collision.state != COLLISION_IDLE;
+    const uint8_t collision = state->collision->state != COLLISION_IDLE;
     float angle = atan2f(cmd->vy_set, cmd->vx_set) * 180.0f / PI;
     if (angle > 90.0f)
         angle -= 180.0f;
@@ -62,10 +65,12 @@ static void update_heading(const chassis_behavior_input_t *in, const chassis_mot
         .accel_rad_s2 = params->accel_rad_s2,
         .filter_s = params->filter_s,
     };
-    chassis_follow_step(&chassis_follow, &input);
-    ref->yaw_rad = collision ? chassis_collision.heading_rad : chassis_follow.angle_ref_rad;
-    ref->yaw_rate_rad_s = chassis_follow.rate_ref_rad_s * params->yaw_scale;
-    ref->yaw_lock = !chassis_follow.heading_locked;
+    chassis_follow_step(state->follow, &input);
+    ref->yaw_rad = collision ? state->collision->heading_rad : state->follow->angle_ref_rad;
+    ref->yaw_rate_rad_s = state->follow->rate_ref_rad_s * params->yaw_scale;
+    ref->yaw_owner = collision ? REF_COLLISION : REF_MOTION;
+    ref->yaw_rate_owner = ref->yaw_lock_owner = REF_MOTION;
+    ref->yaw_lock = !state->follow->heading_locked;
 }
 
 static void update_leg_targets(const chassis_behavior_input_t *in, chassis_reference_t *ref)
@@ -82,16 +87,17 @@ static void update_leg_targets(const chassis_behavior_input_t *in, chassis_refer
     offset = fp32_constrain(offset, -travel, travel);
     ref->roll_rad = 0.0f;
     ref->height_m = height;
+    ref->roll_owner = ref->height_owner = REF_MOTION;
     chassis_set_lengths(ref, height - offset, height + offset, REF_MOTION);
 }
 
-void chassis_motion_update(const chassis_behavior_input_t *in, const chassis_motion_params_t *params,
-                           chassis_reference_t *ref)
+void chassis_motion_update(const chassis_motion_state_t *state, const chassis_behavior_input_t *in,
+                           const chassis_motion_params_t *params, chassis_reference_t *ref)
 {
     chassis_set_speed(ref, translation_speed(in, params), REF_MOTION);
     /* 退离可以覆盖速度，停车和航向都需要读取覆盖后的目标。 */
-    chassis_collision_update(&chassis_collision, in, ref);
-    update_position(in, ref);
-    update_heading(in, params, ref);
+    chassis_collision_update(state->collision, in, ref);
+    update_position(state, in, ref);
+    update_heading(state, in, params, ref);
     update_leg_targets(in, ref);
 }

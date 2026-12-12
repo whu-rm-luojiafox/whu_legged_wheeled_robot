@@ -12,6 +12,7 @@
 #include "chassis_diagnostics.h"
 #include "motor_cmd.h"
 #include "chassis_step.h"
+#include "chassis_motion.h"
 #include "chassis_tuning.h"
 #include "chassis_contact.h"
 #include "kalman_service.h"
@@ -209,7 +210,16 @@ static void test_control_inputs(const chassis_move_t *source)
     p->chassis_posture_L.leg_angle_set = p->chassis_posture_R.leg_angle_set = NAN;
     p->chassis_posture_L.leg_length_set = p->chassis_posture_R.leg_length_set = NAN;
     assert(isnan(p->yaw_ref_rad));
-    chassis_control_calculate(&copy, &odom, &chassis_parameters, .004f);
+    const chassis_control_frame_t frame = {
+        .mode = &copy.mode,
+        .flags = &copy.flag_info,
+        .posture = p,
+        .reference = &copy.reference,
+        .policy = {.balance_scale = 1.0f, .balancing = 1u},
+        .pid = &copy.controllers,
+        .torque = &copy.torque_info,
+    };
+    chassis_control_calculate(&frame, &odom, &chassis_parameters, .004f);
     assert(isfinite(chassis_lqr_feedback.left_wheel.total_nm));
     assert(isfinite(chassis_lqr_feedback.right_leg.total_nm));
     assert(chassis_lqr_feedback.left_wheel.speed_nm != 0.0f);
@@ -220,8 +230,7 @@ static void test_control_inputs(const chassis_move_t *source)
 static void test_startup(const char *dump)
 {
     chassis_move_t *c = &chassis_move;
-    chassis_mode_init(c);
-    chassis_control_init(c);
+    chassis_step_init(c);
     chassis_leg_posture_t *l = &c->chassis_posture_info.chassis_posture_L;
     chassis_leg_posture_t *r = &c->chassis_posture_info.chassis_posture_R;
     chassis_leg_forward_kinematics(l, -.5f, 0, .5f, 0);
@@ -297,6 +306,8 @@ static void test_startup(const char *dump)
     assert(chassis_recovery_stage() == REC_RETRACT);
     assert(c->reference.left_m == .26f && c->reference.right_m == .31f);
     assert(c->reference.length_owner == REF_RECOVERY);
+    assert(c->reference.angle_owner == REF_RECOVERY && c->reference.position_owner == REF_RECOVERY);
+    assert(c->reference.yaw_owner == REF_RECOVERY && c->reference.yaw_rate_owner == REF_RECOVERY);
     for (int i = 0; i < 300; ++i)
     {
         float prev_l = c->reference.left_m, prev_r = c->reference.right_m;
@@ -338,6 +349,7 @@ static void test_startup(const char *dump)
     tune_com_ff_moment = saved_moment;
 
     chassis_step(c, .004f, 15, 0u);
+    assert(c->reference.yaw_owner == REF_MOTION && c->reference.yaw_rate_owner == REF_LINK_HOLD);
     assert(c->reference.speed_owner == REF_LINK_HOLD && !c->chassis_posture_info.foot_speed_set);
     c->command.chassis_mode = CHASSIS_MODE_OFF;
     step(c, 15);
@@ -403,28 +415,31 @@ static void test_jump_stages(void)
     c.mode.chassis_mode = ENABLE_CHASSIS;
     c.mode.chassis_balancing_mode = BALANCING_READY;
     c.mode.sport_mode = NORMAL_MOVING_MODE;
-    chassis_mode_update(&c, 1);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 1);
     assert(c.mode.jumping_stage == READY_TO_JUMP);
     c.command.jump_flag = 0;
-    chassis_mode_update(&c, 2);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 2);
     assert(c.mode.jumping_stage == PREPARING_STAND_JUMPING);
-    chassis_mode_update(&c, 3);
+    chassis_mode_set_targets(&c.mode, .12f, &c.reference);
+    assert(c.reference.angle_owner == REF_JUMP && c.reference.length_owner == REF_JUMP);
+    assert(c.reference.left_rad == .12f && c.reference.right_rad == .12f);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 3);
     assert(c.mode.jumping_stage == EXTENDING_LEGS);
     c.chassis_posture_info.chassis_posture_L.leg_length = .34f;
     c.chassis_posture_info.chassis_posture_R.leg_length = .34f;
-    chassis_mode_update(&c, 53);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 53);
     assert(c.mode.jumping_stage == EXTENDING_LEGS);
-    chassis_mode_update(&c, 54);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 54);
     assert(c.mode.jumping_stage == CONSTACTING_LEGS_2);
     /* 未缩到位时等待超时，落地计时仍从收腿开始算。 */
-    chassis_mode_update(&c, 354);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 354);
     assert(c.mode.jumping_stage == CONSTACTING_LEGS_2);
-    chassis_mode_update(&c, 355);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 355);
     assert(c.mode.jumping_stage == PREPARING_LANDING);
     c.flag_info.suspend_flag_L = c.flag_info.suspend_flag_R = ON_GROUND;
-    chassis_mode_update(&c, 554);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 554);
     assert(c.mode.jumping_stage == PREPARING_LANDING);
-    chassis_mode_update(&c, 555);
+    chassis_mode_update(&c.mode, &c.flag_info, &c.command, &c.chassis_posture_info, 555);
     assert(c.mode.jumping_stage == FINISHED);
 }
 
@@ -446,6 +461,38 @@ static void test_contact(void)
     assert(flags.suspend_flag_L == ON_GROUND && timers.left_off_ms == 0);
 }
 
+static void test_step_reset(void)
+{
+    /* 在已有状态上复位两次。保留采集数据及外设指针，不继承控制历史。 */
+    chassis_move_t *c = &chassis_move;
+    const float measured = c->chassis_posture_info.chassis_posture_L.leg_length;
+    const float saved_limit = Plimit;
+    const float angles[] = {0.f, 0.f, 0.f};
+    c->chassis_INS_angle = angles;
+    c->controllers.left_length.Iout = 7.f;
+    c->joint_motor_1.torque_out = 1.f;
+    c->joint_motor_2.velocity_native = 1;
+    chassis_position.locked = 1;
+    chassis_follow.initialized = 1;
+    chassis_collision.events = 9;
+    chassis_tuning_status.rejected_cycles = 1;
+    for (int i = 0; i < 2; ++i)
+    {
+        chassis_step_init(c);
+        assert(c->mode.chassis_mode == DISABLE_CHASSIS && chassis_recovery_stage() == REC_IDLE);
+        assert(chassis_climb_get_state() == CLIMB_IDLE && !chassis_collision.events);
+        assert(!chassis_follow.initialized && !chassis_position.locked);
+        assert(!c->controllers.left_length.Iout && !c->joint_motor_1.torque_out);
+        assert(!c->joint_motor_2.velocity_native && c->joint_motor_2.motor_mode == MOTOR_NO_FORCE);
+        assert(!c->reference.speed_m_s && !chassis_tuning_status.rejected_cycles);
+        assert(c->chassis_INS_angle == angles &&
+               c->chassis_posture_info.chassis_posture_L.leg_length == measured);
+        assert(Plimit == saved_limit);
+    }
+    c->chassis_INS_angle = NULL;
+    puts("PASS repeatable control reset, borrowed sensors and live tuning preserved");
+}
+
 int main(int argc, char **argv)
 {
     test_tuning();
@@ -457,5 +504,6 @@ int main(int argc, char **argv)
     test_position();
     assert(argc == 2);
     test_startup(argv[1]);
+    test_step_reset();
     puts("PASS link, period, position, grouped TX, staggered ACK, retry, sync, retract, blend, timeout");
 }
