@@ -1,17 +1,13 @@
 /**
- ******************************************************************************
- * @file	 user_lib.h
+ * @file    user_lib.h
  * @author  Wang Hongxi
  * @version V1.0.0
  * @date    2021/2/18
- * @brief
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #ifndef _USER_LIB_H
 #define _USER_LIB_H
+
 #include "stdint.h"
 #include "main.h"
 
@@ -56,43 +52,44 @@ extern uint8_t GlobalDebugMode;
 #define PI 3.14159265354f
 #endif
 
-#define VAL_LIMIT(val, min, max) \
-    do                           \
-    {                            \
-        if ((val) <= (min))      \
-        {                        \
-            (val) = (min);       \
-        }                        \
-        else if ((val) >= (max)) \
-        {                        \
-            (val) = (max);       \
-        }                        \
+#define VAL_LIMIT(val, min, max)                                                                             \
+    do                                                                                                       \
+    {                                                                                                        \
+        if ((val) <= (min))                                                                                  \
+        {                                                                                                    \
+            (val) = (min);                                                                                   \
+        }                                                                                                    \
+        else if ((val) >= (max))                                                                             \
+        {                                                                                                    \
+            (val) = (max);                                                                                   \
+        }                                                                                                    \
     } while (0)
 
-#define ANGLE_LIMIT_360(val, angle)     \
-    do                                  \
-    {                                   \
-        (val) = (angle) - (int)(angle); \
-        (val) += (int)(angle) % 360;    \
+#define ANGLE_LIMIT_360(val, angle)                                                                          \
+    do                                                                                                       \
+    {                                                                                                        \
+        (val) = (angle) - (int)(angle);                                                                      \
+        (val) += (int)(angle) % 360;                                                                         \
     } while (0)
 
-#define ANGLE_LIMIT_360_TO_180(val) \
-    do                              \
-    {                               \
-        if ((val) > 180)            \
-            (val) -= 360;           \
+#define ANGLE_LIMIT_360_TO_180(val)                                                                          \
+    do                                                                                                       \
+    {                                                                                                        \
+        if ((val) > 180)                                                                                     \
+            (val) -= 360;                                                                                    \
     } while (0)
 
 #define VAL_MIN(a, b) ((a) < (b) ? (a) : (b))
 #define VAL_MAX(a, b) ((a) > (b) ? (a) : (b))
 
+/* 类型定义 */
 typedef struct
 {
-    float input;        //输入数据
-    float out;          //输出数据
-    float min_value;    //限幅最小值
-    float max_value;    //限幅最大值
-    float frame_period; //时间间隔
+    float input;        // 输入数据
+    float out;          // 输出数据
+    float min_value;    // 限幅最小值
+    float max_value;    // 限幅最大值
+    float frame_period; // 时间间隔
 } ramp_function_source_t;
 
 typedef struct __attribute__((packed))
@@ -113,44 +110,46 @@ typedef struct __attribute__((packed))
 
 typedef struct __attribute__((packed))
 {
-    float input;        //输入数据
-    float out;          //滤波输出的数据
-    float num[1];       //滤波参数
-    float frame_period; //滤波的时间间隔 单位 s
+    float input;        // 输入数据
+    float out;          // 滤波输出的数据
+    float num[1];       // 滤波参数
+    float frame_period; // 滤波的时间间隔 单位 s
 } first_order_filter_type_t;
-//快速开方
+// 快速开方
 float Sqrt(float x);
 
-//斜波函数初始化
+/* 函数声明 */
+// 斜波函数初始化
 void ramp_init(ramp_function_source_t *ramp_source_type, float frame_period, float max, float min);
-//斜波函数计算
+// 斜波函数计算
 float ramp_calc(ramp_function_source_t *ramp_source_type, float input);
 
-//绝对限制
+// 绝对限制
 float abs_limit(float num, float Limit);
-//判断符号位
+// 判断符号位
 float sign(float value);
-//浮点死区
+// 浮点死区
 float float_deadband(float Value, float minValue, float maxValue);
 // int26死区
 int16_t int16_deadline(int16_t Value, int16_t minValue, int16_t maxValue);
-//限幅函数
+// 限幅函数
 float float_constrain(float Value, float minValue, float maxValue);
-//限幅函数
+// 限幅函数
 int16_t int16_constrain(int16_t Value, int16_t minValue, int16_t maxValue);
-//循环限幅函数
+// 循环限幅函数
 float loop_float_constrain(float Input, float minValue, float maxValue);
-//角度 °限幅 180 ~ -180
+// 角度 °限幅 180 ~ -180
 float theta_format(float Ang);
 
 int float_rounding(float raw);
 
-//弧度格式化为-PI~PI
+// 弧度格式化为-PI~PI
 #define rad_format(Ang) loop_float_constrain((Ang), -PI, PI)
 
 void OLS_Init(Ordinary_Least_Squares_t *OLS, uint16_t order);
 void OLS_Update(Ordinary_Least_Squares_t *OLS, float deltax, float y);
-extern void first_order_filter_init(first_order_filter_type_t *first_order_filter_type, float frame_period, const float num[1]);
+extern void first_order_filter_init(first_order_filter_type_t *first_order_filter_type, float frame_period,
+                                    const float num[1]);
 extern void first_order_filter_cali(first_order_filter_type_t *first_order_filter_type, float input);
 float OLS_Derivative(Ordinary_Least_Squares_t *OLS, float deltax, float y);
 float OLS_Smooth(Ordinary_Least_Squares_t *OLS, float deltax, float y);

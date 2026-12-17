@@ -1,11 +1,10 @@
 /**
- ******************************************************************************
- * @file    kalman filter.c
+ * @file    kalman_filter.c
  * @author  Wang Hongxi
  * @version V1.2.2
  * @date    2022/1/8
  * @brief   C implementation of kalman filter
- ******************************************************************************
+ *
  * @attention
  * 该卡尔曼滤波器可以在传感器采样频率不同的情况下，动态调整矩阵H R和K的维数与数值。
  * This implementation of kalman filter can dynamically adjust dimension and
@@ -83,7 +82,7 @@
  *       |0   0   1|
  *
  *     static float mat_R_diagonal_elements = {30, 25, 35}
- *     //根据mat_R_diagonal_elements生成R矩阵如下（在当前周期全部测量数据有效情况下）
+ *     // 根据mat_R_diagonal_elements生成R矩阵如下（在当前周期全部测量数据有效情况下）
  *       |30   0   0|
  *       | 0  25   0|
  *       | 0   0  35|
@@ -123,15 +122,17 @@
  *     ......
  *     INS_KF.MeasuredVector[2] = acc.z;
  * }
- ******************************************************************************
  */
 
 #include "kalman_filter.h"
 
+/* 文件级声明 */
 uint16_t sizeof_float, sizeof_double;
 
+/* 私有函数声明 */
 static void H_K_R_Adjustment(KalmanFilter_t *kf);
 
+/* 函数实现 */
 /**
  * @brief 初始化矩阵维度信息并为矩阵分配空间
  *
@@ -309,6 +310,7 @@ void Kalman_Filter_PminusUpdate(KalmanFilter_t *kf)
         kf->MatStatus = Matrix_Add(&kf->temp_matrix, &kf->Q, &kf->Pminus);
     }
 }
+
 void Kalman_Filter_SetK(KalmanFilter_t *kf)
 {
     if (!kf->SkipEq3)
@@ -319,7 +321,8 @@ void Kalman_Filter_SetK(KalmanFilter_t *kf)
         kf->MatStatus = Matrix_Multiply(&kf->H, &kf->Pminus, &kf->temp_matrix); // temp_matrix = H·P'(k)
         kf->temp_matrix1.numRows = kf->temp_matrix.numRows;
         kf->temp_matrix1.numCols = kf->HT.numCols;
-        kf->MatStatus = Matrix_Multiply(&kf->temp_matrix, &kf->HT, &kf->temp_matrix1); // temp_matrix1 = H·P'(k)·HT
+        kf->MatStatus =
+            Matrix_Multiply(&kf->temp_matrix, &kf->HT, &kf->temp_matrix1); // temp_matrix1 = H·P'(k)·HT
         kf->S.numRows = kf->R.numRows;
         kf->S.numCols = kf->R.numCols;
         kf->MatStatus = Matrix_Add(&kf->temp_matrix1, &kf->R, &kf->S); // S = H P'(k) HT + R
@@ -330,6 +333,7 @@ void Kalman_Filter_SetK(KalmanFilter_t *kf)
         kf->MatStatus = Matrix_Multiply(&kf->temp_matrix, &kf->temp_matrix1, &kf->K);
     }
 }
+
 void Kalman_Filter_xhatUpdate(KalmanFilter_t *kf)
 {
     if (!kf->SkipEq4)
@@ -339,13 +343,16 @@ void Kalman_Filter_xhatUpdate(KalmanFilter_t *kf)
         kf->MatStatus = Matrix_Multiply(&kf->H, &kf->xhatminus, &kf->temp_vector); // temp_vector = H xhat'(k)
         kf->temp_vector1.numRows = kf->z.numRows;
         kf->temp_vector1.numCols = 1;
-        kf->MatStatus = Matrix_Subtract(&kf->z, &kf->temp_vector, &kf->temp_vector1); // temp_vector1 = z(k) - H·xhat'(k)
+        kf->MatStatus =
+            Matrix_Subtract(&kf->z, &kf->temp_vector, &kf->temp_vector1); // temp_vector1 = z(k) - H·xhat'(k)
         kf->temp_vector.numRows = kf->K.numRows;
         kf->temp_vector.numCols = 1;
-        kf->MatStatus = Matrix_Multiply(&kf->K, &kf->temp_vector1, &kf->temp_vector); // temp_vector = K(k)·(z(k) - H·xhat'(k))
+        kf->MatStatus = Matrix_Multiply(&kf->K, &kf->temp_vector1,
+                                        &kf->temp_vector); // temp_vector = K(k)·(z(k) - H·xhat'(k))
         kf->MatStatus = Matrix_Add(&kf->xhatminus, &kf->temp_vector, &kf->xhat);
     }
 }
+
 void Kalman_Filter_P_Update(KalmanFilter_t *kf)
 {
     if (!kf->SkipEq5)
@@ -354,15 +361,16 @@ void Kalman_Filter_P_Update(KalmanFilter_t *kf)
         kf->temp_matrix.numCols = kf->H.numCols;
         kf->temp_matrix1.numRows = kf->temp_matrix.numRows;
         kf->temp_matrix1.numCols = kf->Pminus.numCols;
-        kf->MatStatus = Matrix_Multiply(&kf->K, &kf->H, &kf->temp_matrix);                 // temp_matrix = K(k)·H
-        kf->MatStatus = Matrix_Multiply(&kf->temp_matrix, &kf->Pminus, &kf->temp_matrix1); // temp_matrix1 = K(k)·H·P'(k)
+        kf->MatStatus = Matrix_Multiply(&kf->K, &kf->H, &kf->temp_matrix); // temp_matrix = K(k)·H
+        kf->MatStatus =
+            Matrix_Multiply(&kf->temp_matrix, &kf->Pminus, &kf->temp_matrix1); // temp_matrix1 = K(k)·H·P'(k)
         kf->MatStatus = Matrix_Subtract(&kf->Pminus, &kf->temp_matrix1, &kf->P);
     }
 }
 
 /**
  * @brief 执行卡尔曼滤波黄金五式,提供了用户定义函数,可以替代五个中的任意一个环节,方便自行扩展为EKF/UKF/ESKF/AUKF等
- * 
+ *
  * @param kf kf类型定义
  * @return float* 返回滤波值
  */
@@ -455,7 +463,8 @@ static void H_K_R_Adjustment(KalmanFilter_t *kf)
             kf->temp[kf->MeasurementValidNum] = i;
             // 重构矩阵H
             // rebuild matrix H
-            kf->H_data[kf->xhatSize * kf->MeasurementValidNum + kf->MeasurementMap[i] - 1] = kf->MeasurementDegree[i];
+            kf->H_data[kf->xhatSize * kf->MeasurementValidNum + kf->MeasurementMap[i] - 1] =
+                kf->MeasurementDegree[i];
             kf->MeasurementValidNum++;
         }
     }

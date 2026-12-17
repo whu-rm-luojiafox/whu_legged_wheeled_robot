@@ -1,15 +1,11 @@
 /**
- ******************************************************************************
  * @file    ins_task.h
  * @author  Wang Hongxi
  * @version V2.0.0
  * @date    2022/2/23
- * @brief    云台 IMU 的姿态、角速度和运动加速度接口。
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
+ * @brief   云台 IMU 的姿态、角速度和运动加速度接口。
  */
+
 #ifndef __INS_TASK_H
 #define __INS_TASK_H
 
@@ -24,6 +20,7 @@
 #define INS_PITCH_ADDRESS_OFFSET 1
 #define INS_ROLL_ADDRESS_OFFSET 2
 
+/* 类型定义 */
 typedef struct
 {
     float q[4]; // 四元数估计值
@@ -50,6 +47,7 @@ typedef struct
     float YawTotalAngle;
 } INS_t;
 
+/* 对外声明 */
 extern INS_t INS;
 
 /* 由 CubeMX 的启动代码和任务入口调用。 */
@@ -66,4 +64,5 @@ extern const float *get_gyro_data_point(void);
 /* 只读视图按 yaw、pitch、roll 排列，单位为度。 */
 const float *ins_get_angles(void);
 INS_t *ins_get_state(void);
+
 #endif

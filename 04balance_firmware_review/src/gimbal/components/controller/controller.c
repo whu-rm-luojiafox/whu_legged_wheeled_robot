@@ -1,16 +1,12 @@
 /**
- ******************************************************************************
  * @file    controller.c
  * @author  Wang Hongxi
  * @author  Zhang Hongyu (fuzzy pid)
  * @version V1.1.3
  * @date    2021/7/3
  * @brief   DWT定时器用于计算控制周期 OLS用于提取信号微分
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #include "controller.h"
 
 /******************************** FUZZY PID **********************************/
@@ -54,6 +50,7 @@ void Fuzzy_Rule_Init(FuzzyRule_t *fuzzyRule, float (*fuzzyRuleKp)[7], float (*fu
     fuzzyRule->eStep = eStep;
     fuzzyRule->ecStep = ecStep;
 }
+
 void Fuzzy_Rule_Implementation(FuzzyRule_t *fuzzyRule, float measure, float ref)
 {
     float eLeftTemp, ecLeftTemp;
@@ -67,7 +64,7 @@ void Fuzzy_Rule_Implementation(FuzzyRule_t *fuzzyRule, float measure, float ref)
     fuzzyRule->ec = (fuzzyRule->e - fuzzyRule->eLast) / fuzzyRule->dt;
     fuzzyRule->eLast = fuzzyRule->e;
 
-    //隶属区间
+    // 隶属区间
     eLeftIndex = fuzzyRule->e >= 3 * fuzzyRule->eStep
                      ? 6
                      : (fuzzyRule->e <= -3 * fuzzyRule->eStep
@@ -93,7 +90,7 @@ void Fuzzy_Rule_Implementation(FuzzyRule_t *fuzzyRule, float measure, float ref)
                               : (fuzzyRule->ec >= 0 ? ((int)(fuzzyRule->ec / fuzzyRule->ecStep) + 4)
                                                     : ((int)(fuzzyRule->ec / fuzzyRule->ecStep) + 3)));
 
-    //隶属度
+    // 隶属度
     eLeftTemp =
         fuzzyRule->e >= 3 * fuzzyRule->eStep
             ? 0
@@ -144,10 +141,10 @@ static void f_Proportion_Limit(PID_t *pid);
 static void f_PID_ErrorHandle(PID_t *pid);
 
 /**
- * @brief          PID初始化   PID initialize
- * @param[in]      PID结构体   PID structure
- * @param[in]      略
- * @retval         返回空      null
+ * @brief PID初始化   PID initialize
+ * @param[in] PID结构体   PID structure
+ * @param[in] 略
+ * @retval 返回空      null
  */
 void PID_Init(PID_t *pid, float max_out, float intergral_limit, float deadband,
 
@@ -200,11 +197,11 @@ void PID_Init(PID_t *pid, float max_out, float intergral_limit, float deadband,
 }
 
 /**
- * @brief          PID计算
- * @param[in]      PID结构体
- * @param[in]      测量值
- * @param[in]      期望值
- * @retval         返回空
+ * @brief PID计算
+ * @param[in] PID结构体
+ * @param[in] 测量值
+ * @param[in] 期望值
+ * @retval 返回空
  */
 float PID_Calculate(PID_t *pid, float measure, float ref)
 {
@@ -416,10 +413,10 @@ static void f_PID_ErrorHandle(PID_t *pid)
 
 /*************************** FEEDFORWARD CONTROL *****************************/
 /**
- * @brief          前馈控制初始化
- * @param[in]      前馈控制结构体
- * @param[in]      略
- * @retval         返回空
+ * @brief 前馈控制初始化
+ * @param[in] 前馈控制结构体
+ * @param[in] 略
+ * @retval 返回空
  */
 void Feedforward_Init(Feedforward_t *ffc, float max_out, float *c, float lpf_rc, uint16_t ref_dot_ols_order,
                       uint16_t ref_ddot_ols_order)
@@ -459,11 +456,11 @@ void Feedforward_Init(Feedforward_t *ffc, float max_out, float *c, float lpf_rc,
 }
 
 /**
- * @brief          PID计算
- * @param[in]      PID结构体
- * @param[in]      测量值
- * @param[in]      期望值
- * @retval         返回空
+ * @brief PID计算
+ * @param[in] PID结构体
+ * @param[in] 测量值
+ * @param[in] 期望值
+ * @retval 返回空
  */
 float Feedforward_Calculate(Feedforward_t *ffc, float ref)
 {
@@ -596,6 +593,7 @@ void TD_Init(TD_t *td, float r, float h0)
     td->last_dx = 0;
     td->last_ddx = 0;
 }
+
 float TD_Calculate(TD_t *td, float input)
 {
     static float d, a0, y, a1, a2, a, fhan;

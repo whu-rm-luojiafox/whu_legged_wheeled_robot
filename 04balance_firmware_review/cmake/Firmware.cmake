@@ -27,6 +27,10 @@ endif()
 add_executable(chassis_firmware
   ${cube_sources}
   ${board_sources}
+  "${common_dir}/bsp/boards/bsp_buzzer.c"
+  "${common_dir}/application/sound/buzzer_alarm_task.c"
+  "${common_dir}/application/sound/sound_player.c"
+  "${common_dir}/application/sound/sound_score.c"
   ${ROBOT_RTOS_SOURCES}
   "${startup}"
   ${board_checks}
@@ -47,6 +51,7 @@ target_include_directories(chassis_firmware PRIVATE
   ${board_includes}
   "${board_include}" "${hal_root}/Inc" "${hal_root}/Inc/Legacy"
   "${common_dir}/application"
+  "${common_dir}/application/sound"
   "${common_dir}/include"
   "${common_dir}/protocols"
   "${common_dir}/bsp/boards"

@@ -1,24 +1,23 @@
 /**
- ******************************************************************************
- * @file	bsp_dwt.c
+ * @file    bsp_dwt.c
  * @author  Wang Hongxi
  * @version V1.1.0
  * @date    2022/3/8
- * @brief
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #include "bsp_dwt.h"
 
+/* 文件级声明 */
 DWT_Time_t SysTime;
 static uint32_t CPU_FREQ_Hz, CPU_FREQ_Hz_ms, CPU_FREQ_Hz_us;
 static uint32_t CYCCNT_RountCount;
 static uint32_t CYCCNT_LAST;
 uint64_t CYCCNT64;
+
+/* 私有函数声明 */
 static void DWT_CNT_Update(void);
 
+/* 函数实现 */
 void DWT_Init(uint32_t CPU_Freq_mHz)
 {
     /* ??DWT?? */

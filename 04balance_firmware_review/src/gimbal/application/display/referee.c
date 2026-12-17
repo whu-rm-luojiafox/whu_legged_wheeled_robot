@@ -4,6 +4,7 @@
 #include "crc8_crc16.h"
 #include "protocol.h"
 
+/* 文件级声明 */
 frame_header_struct_t referee_receive_header;
 frame_header_struct_t referee_send_header;
 
@@ -26,6 +27,7 @@ ext_shoot_data_t shoot_data_t;
 ext_bullet_remaining_t bullet_remaining_t;
 ext_student_interactive_data_t student_interactive_data_t;
 
+/* 函数实现 */
 void init_referee_struct_data(void)
 {
     memset(&referee_receive_header, 0, sizeof(frame_header_struct_t));

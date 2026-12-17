@@ -1,15 +1,11 @@
 /**
- ******************************************************************************
  * @file    ins_task.c
  * @author  Wang Hongxi
  * @version V2.0.0
  * @date    2022/2/23
- * @brief    BMI088 安装校准、姿态估计与温控。
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
+ * @brief   BMI088 安装校准、姿态估计与温控。
  */
+
 #include "ins_task.h"
 #include "bmi088_driver.h"
 #include "controller.h"
@@ -18,7 +14,6 @@
 
 /**
  * @brief IMU 安装角与各轴比例校准参数
- *
  */
 typedef struct
 {
@@ -31,10 +26,12 @@ typedef struct
     float Roll;
 } IMU_Param_t;
 
+/* 宏定义 */
 #define X 0
 #define Y 1
 #define Z 2
 
+/* 文件级声明 */
 INS_t INS;
 IMU_Param_t IMU_Param;
 PID_t TempCtrl = {0};
@@ -46,10 +43,11 @@ float INS_angle[3] = {0, 0, 0}; /* Yaw、Pitch、Roll，单位 °，沿用 QEKF 
 uint32_t INS_DWT_Count = 0;
 float RefTemp = 40;
 
+/* 私有函数声明 */
 static void imu_apply_mount_calibration(IMU_Param_t *param, float gyro[3], float accel[3]);
-
 static void imu_update_temperature(void);
 
+/* 函数实现 */
 void INS_Init(void)
 {
     IMU_Param.scale[X] = 1;
@@ -142,10 +140,10 @@ void INS_Task(void)
 }
 
 /**
- * @brief          Transform 3dvector from BodyFrame to EarthFrame
- * @param[1]       vector in BodyFrame
- * @param[2]       vector in EarthFrame
- * @param[3]       quaternion
+ * @brief Transform 3dvector from BodyFrame to EarthFrame
+ * @param[1] vector in BodyFrame
+ * @param[2] vector in EarthFrame
+ * @param[3] quaternion
  */
 void ins_body_to_earth(const float *vecBF, float *vecEF, const float *q)
 {
@@ -161,10 +159,10 @@ void ins_body_to_earth(const float *vecBF, float *vecEF, const float *q)
 }
 
 /**
- * @brief          Transform 3dvector from EarthFrame to BodyFrame
- * @param[1]       vector in EarthFrame
- * @param[2]       vector in BodyFrame
- * @param[3]       quaternion
+ * @brief Transform 3dvector from EarthFrame to BodyFrame
+ * @param[1] vector in EarthFrame
+ * @param[2] vector in BodyFrame
+ * @param[3] quaternion
  */
 void ins_earth_to_body(const float *vecEF, float *vecBF, const float *q)
 {
@@ -238,7 +236,6 @@ static void imu_apply_mount_calibration(IMU_Param_t *param, float gyro[3], float
 
 /**
  * @brief 温度控制
- *
  */
 static void imu_update_temperature(void)
 {
@@ -265,7 +262,7 @@ void ins_integrate_quaternion(float *q, float gx, float gy, float gz, float dt)
 }
 
 /**
- * @brief        Convert quaternion to Euler angles
+ * @brief Convert quaternion to Euler angles
  */
 void ins_quaternion_to_euler(float *q, float *Yaw, float *Pitch, float *Roll)
 {
@@ -277,7 +274,7 @@ void ins_quaternion_to_euler(float *q, float *Yaw, float *Pitch, float *Roll)
 }
 
 /**
- * @brief        Convert Euler angles to quaternion
+ * @brief Convert Euler angles to quaternion
  */
 void ins_euler_to_quaternion(float Yaw, float Pitch, float Roll, float *q)
 {
@@ -298,10 +295,9 @@ void ins_euler_to_quaternion(float Yaw, float Pitch, float Roll, float *q)
 }
 
 /**
-  * @brief          获取欧拉角, 0:yaw, 1:pitch, 2:roll 单位 °
-  * @param[in]      none
-  * @retval         INS_angle的指针
-  */
+ * @brief 获取欧拉角, 0:yaw, 1:pitch, 2:roll 单位 °
+ * @retval INS_angle的指针
+ */
 const float *ins_get_angles(void)
 {
     return INS_angle;
@@ -311,6 +307,7 @@ INS_t *ins_get_state(void)
 {
     return &INS;
 }
+
 const float *get_gyro_data_point(void)
 {
     return INS.Gyro;

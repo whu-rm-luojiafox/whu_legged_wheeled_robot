@@ -1,8 +1,9 @@
-# Imported from 02Balance_gimbal_task/MDK-ARM/standard_robot.uvprojx.
-# Board entry points and private include paths never enter the chassis target.
+# Maintain source order for the existing link map. Paths are relative to the corresponding source root.
+# The application and components on this board have private include paths.
 set(board_sources
   "${board_dir}/module/gimbal_command.c"
-  "${board_dir}/bsp/boards/bsp_buzzer.c"
+
+  # Board support
   "${common_dir}/bsp/boards/bsp_can.c"
   "${board_dir}/bsp/boards/bsp_crc32.c"
   "${common_dir}/bsp/boards/bsp_delay.c"
@@ -19,32 +20,42 @@ set(board_sources
   "${board_dir}/bsp/boards/bsp_servo_pwm.c"
   "${board_dir}/bsp/boards/bsp_dwt.c"
   "${board_dir}/bsp/boards/bsp_pwm.c"
-  "${board_dir}/application/can_receive.c"
+
+  # Application and RTOS tasks
+  "${board_dir}/application/communication/can_receive.c"
   "${common_dir}/application/detect_task.c"
   "${board_dir}/application/gimbal_task.c"
   "${common_dir}/application/calibrate_task.c"
-  "${board_dir}/application/ins_task.c"
-  "${board_dir}/application/referee.c"
-  "${board_dir}/application/referee_usart_task.c"
-  "${board_dir}/application/remote_control.c"
+  "${board_dir}/application/sensors/ins_task.c"
+  "${board_dir}/application/display/referee.c"
+  "${board_dir}/application/display/referee_usart_task.c"
+  "${board_dir}/application/communication/remote_control.c"
   "${board_dir}/application/shoot.c"
-  "${board_dir}/application/buzzer_alarm_task.c"
   "${common_dir}/application/led_flow_task.c"
   "${board_dir}/application/servo_task.c"
   "${board_dir}/application/self_aim.c"
-  "${board_dir}/application/uart_task.c"
+  "${board_dir}/application/communication/uart_task.c"
+
+  # Sensors
   "${board_dir}/components/devices/bmi088_driver.c"
   "${board_dir}/components/devices/bmi088_port.c"
   "${common_dir}/components/devices/ist8310_driver.c"
   "${common_dir}/components/devices/ist8310_port.c"
-  "${board_dir}/components/devices/controller.c"
-  "${board_dir}/components/devices/quaternion_ekf.c"
-  "${board_dir}/components/devices/kalman_filter.c"
+
+  # Algorithms and shared utilities
+  "${board_dir}/components/controller/controller.c"
+  "${board_dir}/components/algorithm/quaternion_ekf.c"
+  "${board_dir}/components/algorithm/kalman_filter.c"
   "${common_dir}/components/algorithm/ahrs_middleware.c"
   "${board_dir}/components/algorithm/user_lib.c"
   "${common_dir}/components/algorithm/crc8_crc16.c"
   "${common_dir}/components/algorithm/fifo.c"
+
+  # Default heap adapter and portable pool
   "${board_dir}/components/support/heap_allocator.c"
+  "${board_dir}/components/support/heap_pool.c"
+
+  # Shared controller and UI
   "${common_dir}/components/controller/pid.c"
   "${board_dir}/components/ui/rm_client_ui.c"
 )
@@ -52,8 +63,15 @@ set(board_sources
 set(board_includes
   "${board_dir}/module"
   "${board_dir}/application"
-  "${board_dir}/bsp/boards" "${board_dir}/components/devices"
-  "${board_dir}/components/algorithm" "${board_dir}/components/support"
+  "${board_dir}/application/communication"
+  "${board_dir}/application/display"
+  "${board_dir}/application/sensors"
+  "${board_dir}/config"
+  "${board_dir}/components/controller"
+  "${board_dir}/bsp/boards"
+  "${board_dir}/components/devices"
+  "${board_dir}/components/algorithm"
+  "${board_dir}/components/support"
   "${board_dir}/components/ui"
   "${cube_dir}/Middlewares/ST/STM32_USB_Device_Library/Core/Inc"
   "${cube_dir}/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc"

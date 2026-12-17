@@ -81,8 +81,38 @@ def check_profile(flags, tmp):
     print("PASS: host-only calibration selection and parameter defaults", flush=True)
 
 
-def run_tests(compiler):
-    check_module_dependencies()
+def check_foundation(flags):
+    """Build the UI types, memory pool and sound logic without board include paths."""
+    paths = ROOT / "src/gimbal/components"
+    support, ui = paths / "support", paths / "ui"
+    sound = COMMON / "application/sound"
+    tests = HOST / "foundation"
+    portable = [*flags, "-Wextra", "-Werror"]
+    # Public headers must be self-contained. Avoid test stubs when checking includes.
+    for header in (support / "heap_pool.h", support / "heap_allocator.h", ui / "rm_ui_types.h",
+                   ui / "rm_ui_wire.h", ui / "rm_client_ui.h", sound / "sound_player.h",
+                   sound / "sound_score.h"):
+        subprocess.run([*portable, "-x", "c", "-fsyntax-only", "-"],
+                       input=f'#include "{header.as_posix()}"\n' * 2, text=True, check=True)
+    subprocess.run([*portable, "-fsyntax-only", support / "heap_pool.c",
+                    sound / "sound_score.c", sound / "sound_player.c"], check=True)
+    print("PASS: standalone headers and HAL-free sources", flush=True)
+    cases = (
+        ("headers", [ui], [tests / "headers.c"]),
+        ("memory", [support, tests], [tests / "memory.c", support / "heap_pool.c",
+                                     support / "heap_allocator.c"]),
+        ("sound", [sound, HOST, COMMON / "bsp/boards", COMMON / "include"],
+         [HOST / "sound.c", sound / "sound_player.c", sound / "sound_score.c",
+          COMMON / "bsp/boards/bsp_buzzer.c"]),
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, includes, files in cases:
+            exe = Path(tmp) / (name + ".exe")
+            subprocess.run([*portable, *("-I" + str(p) for p in includes), *files, "-o", exe], check=True)
+            subprocess.run([exe], check=True, timeout=15)
+
+
+def run_tests(compiler, foundation_only=False):
     local = ROOT / "build/host-cc.txt"
     if not compiler and local.is_file():
         compiler = local.read_text(encoding="utf-8-sig").strip()
@@ -90,6 +120,10 @@ def run_tests(compiler):
     if not cc:
         raise SystemExit("Host GCC or Clang required. Set CC or pass --cc <path>.")
     os.environ["PATH"] = str(Path(cc).parent) + os.pathsep + os.environ["PATH"]
+    check_foundation([cc, "-std=c11", "-O2", "-fshort-enums", "-Wall"])
+    if foundation_only:
+        return
+    check_module_dependencies()
     modules = [BOARD / "module" / name for name in ("state", "motion", "estimation", "behavior", "control")]
     # Compile portable modules with neither application nor hardware include directories.
     pure_includes = [HOST, COMMON / "include", COMMON / "protocols", BOARD / "config",
@@ -121,6 +155,7 @@ def run_tests(compiler):
         "application/runtime/chassis_step.c", "service/motor_cmd.c",
         "application/runtime/chassis_diagnostics.c", "config/chassis_tuning.c")]
     cases = (
+        ("menu", "GIMBAL", common_flags, [HOST / "menu_input.c"]),
         ("control", "CHASSIS", flags, [HOST / "control.c", *behavior, *controller, *runtime, *support]),
         ("behavior", "CHASSIS", portable, [HOST / "behavior.c", *behavior, *support]),
         ("controller", "CHASSIS", portable, [HOST / "controller.c", *controller, *support]),
@@ -151,9 +186,11 @@ def run_tests(compiler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--cc", default=os.getenv("CC"))
-    parser.add_argument("--firmware", action="store_true")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--firmware", action="store_true")
+    scope.add_argument("--foundation-only", action="store_true", help="Only test portable support and sound")
     args = parser.parse_args()
-    run_tests(args.cc)
+    run_tests(args.cc, args.foundation_only)
     if args.firmware:
         for preset in ("chassis", "gimbal"):
             subprocess.run(["cmake", "--preset", preset], cwd=ROOT, check=True)

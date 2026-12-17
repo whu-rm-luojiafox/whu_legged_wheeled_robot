@@ -1,15 +1,10 @@
 /**
- ******************************************************************************
- * @file    kalman filter.h
+ * @file    kalman_filter.h
  * @author  Wang Hongxi
  * @version V1.2.2
  * @date    2022/1/8
- * @brief
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #ifndef __KALMAN_FILTER_H
 #define __KALMAN_FILTER_H
 
@@ -24,6 +19,7 @@
 
 #include "stm32f407xx.h"
 #include "arm_math.h"
+
 //#include "dsp/matrix_functions.h"
 #include "math.h"
 #include "stdint.h"
@@ -45,6 +41,7 @@
 #define Matrix_Transpose arm_mat_trans_f32
 #define Matrix_Inverse arm_mat_inverse_f32
 
+/* 类型定义 */
 typedef struct kf_t
 {
     float *FilteredValue;
@@ -92,7 +89,7 @@ typedef struct kf_t
     void (*User_Func4_f)(struct kf_t *kf);
     void (*User_Func5_f)(struct kf_t *kf);
     void (*User_Func6_f)(struct kf_t *kf);
-    
+
     // 矩阵存储空间指针
     float *xhat_data, *xhatminus_data;
     float *u_data;
@@ -107,6 +104,7 @@ typedef struct kf_t
     float *S_data, *temp_matrix_data, *temp_matrix_data1, *temp_vector_data, *temp_vector_data1;
 } KalmanFilter_t;
 
+/* 对外声明 */
 extern uint16_t sizeof_float, sizeof_double;
 
 void Kalman_Filter_Init(KalmanFilter_t *kf, uint8_t xhatSize, uint8_t uSize, uint8_t zSize);
@@ -118,4 +116,4 @@ void Kalman_Filter_xhatUpdate(KalmanFilter_t *kf);
 void Kalman_Filter_P_Update(KalmanFilter_t *kf);
 float *Kalman_Filter_Update(KalmanFilter_t *kf);
 
-#endif //__KALMAN_FILTER_H
+#endif // __KALMAN_FILTER_H

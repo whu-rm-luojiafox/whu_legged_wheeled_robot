@@ -1,14 +1,14 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       referee_usart_task.c/h
-  * @brief      RM referee system data solve. RM?????????????
-  * @note
-  * @history
-  *  Version    Date            Author          Modification
-  *  V1.0.0     Nov-11-2019     RM              1. done
-  *
+ * @file    referee_usart_task.c
+ * @brief   RM referee system data solve. RM?????????????
+ * @history
+ *  Version    Date            Author          Modification
+ *  V1.0.0     Nov-11-2019     RM              1. done
+ *
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  */
+ */
+
 #include "referee_usart_task.h"
 #include "main.h"
 #include "cmsis_os.h"
@@ -26,10 +26,9 @@
 Graph_Data G1, G2, G3, G4, G5;
 
 /**
-  * @brief          ???????
-  * @param[in]      void
-  * @retval         none
-  */
+ * @brief ???????
+ * @param[in] void
+ */
 static void referee_unpack_fifo_data(void);
 
 uint8_t usart6_buf[2][USART_RX_BUF_LENGHT];
@@ -40,12 +39,12 @@ unpack_data_t referee_unpack_obj;
 
 char Dr_Char_1[] = {" \nyaw\npit\n"};
 char Dr_Char_2[30] = {0};
+
 /**
-  * @brief          ??????????
-  * @param[in]      pvParameters: NULL
-  * @retval         none
-  */
-//void referee_usart_task(void const * argument)
+ * @brief ??????????
+ * @param[in] pvParameters: NULL
+ */
+// void referee_usart_task(void const * argument)
 //{
 //    init_referee_struct_data();
 //    fifo_s_init(&referee_fifo, referee_fifo_buf, REFEREE_FIFO_BUF_LENGTH);
@@ -91,10 +90,9 @@ void referee_usart_task(void const *argument)
 }
 
 /**
-  * @brief          ???????
-  * @param[in]      void
-  * @retval         none
-  */
+ * @brief ???????
+ * @param[in] void
+ */
 void referee_unpack_fifo_data(void)
 {
     uint8_t byte = 0;

@@ -36,6 +36,7 @@
 #include "referee_usart_task.h"
 #include "can_task.h"
 #include "battery_voltage_task.h"
+#include "buzzer_alarm_task.h"
 #include "oled_task.h"
 #include "set_power_task.h"
 #include "uart_receive.h"
@@ -187,6 +188,9 @@ void MX_FREERTOS_Init(void) {
   osThreadDef(MOTOR_CMD, motor_cmd_task, osPriorityAboveNormal, 0, 256);
   motor_cmd_handle = osThreadCreate(osThread(MOTOR_CMD), NULL);
 
+
+  osThreadDef(BuzzerAlarm, buzzer_alarm_task, osPriorityBelowNormal, 0, 128);
+  osThreadCreate(osThread(BuzzerAlarm), NULL);
 
   /* USER CODE END RTOS_THREADS */
 

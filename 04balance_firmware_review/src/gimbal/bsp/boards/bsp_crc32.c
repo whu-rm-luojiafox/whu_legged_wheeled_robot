@@ -13,6 +13,7 @@ bool_t verify_crc32_check_sum(uint32_t *data, uint32_t len)
     crc32 = get_crc32_check_sum(data, len - 1);
     return (crc32 == data[len - 1]);
 }
+
 void append_crc32_check_sum(uint32_t *data, uint32_t len)
 {
     uint32_t crc32;

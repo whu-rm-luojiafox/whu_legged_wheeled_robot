@@ -1,17 +1,14 @@
 /**
- ******************************************************************************
  * @file    quaternion_ekf.h
  * @author  Wang Hongxi
  * @version V1.2.0
  * @date    2022/3/8
  * @brief   attitude update with gyro bias estimate and chi-square test
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #ifndef _QUAT_EKF_H
 #define _QUAT_EKF_H
+
 #include "kalman_filter.h"
 
 /* boolean type definitions */
@@ -23,6 +20,7 @@
 #define FALSE 0 /**< boolean fails */
 #endif
 
+/* 类型定义 */
 typedef struct
 {
     uint8_t Initialized;
@@ -65,10 +63,12 @@ typedef struct
     float YawAngleLast;
 } QEKF_INS_t;
 
+/* 对外声明 */
 extern QEKF_INS_t QEKF_INS;
 extern float chiSquare;
 extern float ChiSquareTestThreshold;
-void IMU_QuaternionEKF_Init(float process_noise1, float process_noise2, float measure_noise, float lambda, float lpf);
+void IMU_QuaternionEKF_Init(float process_noise1, float process_noise2, float measure_noise, float lambda,
+                            float lpf);
 void IMU_QuaternionEKF_Update(float gx, float gy, float gz, float ax, float ay, float az, float dt);
 
 #endif

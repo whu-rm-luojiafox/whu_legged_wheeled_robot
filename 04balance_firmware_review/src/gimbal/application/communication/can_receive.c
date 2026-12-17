@@ -1,17 +1,16 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       can_receive.c/h
-  * @brief      there is CAN interrupt function  to receive motor data,
-  *             and CAN send function to send motor current to control motor.
-  *             这里是CAN中断接收函数，接收电机数据,CAN发送函数发送电机电流控制电机.
-  * @note
-  * @history
-  *  Version    Date            Author          Modification
-  *  V1.0.0     Dec-26-2018     RM              1. done
-  *  V1.1.0     Nov-11-2019     RM              1. support hal lib
-  *
+ * @file    can_receive.c
+ * @brief   there is CAN interrupt function  to receive motor data,
+ *             and CAN send function to send motor current to control motor.
+ *             这里是CAN中断接收函数，接收电机数据,CAN发送函数发送电机电流控制电机.
+ * @history
+ *  Version    Date            Author          Modification
+ *  V1.0.0     Dec-26-2018     RM              1. done
+ *  V1.1.0     Nov-11-2019     RM              1. support hal lib
+ *
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  */
+ */
 
 #include "can_receive.h"
 #include "can.h"
@@ -56,10 +55,10 @@ static CAN_TxHeaderTypeDef chassis_tx_message;
 static uint8_t chassis_can_send_data[8];
 static uint8_t color;
 void CAN_receive_referee_data(uint8_t rxdata[]);
+
 /**
- * @brief          hal库CAN回调函数,接收电机数据
- * @param[in]      hcan:CAN句柄指针
- * @retval         none
+ * @brief hal库CAN回调函数,接收电机数据
+ * @param[in] hcan:CAN句柄指针
  */
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
@@ -110,12 +109,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 }
 
 /**
- * @brief          发送电机控制电流(0x205,0x206,0x207,0x208)
- * @param[in]      yaw: (0x205) 6020电机控制电流, 范围 [-30000,30000]
- * @param[in]      pitch: (0x206) 6020电机控制电流, 范围 [-30000,30000]
- * @param[in]      shootL: (0x207) 3508左摩擦轮电机控制电流, 范围 [-16384,16384]
- * @param[in]      shootR: (0x208) 3508左摩擦轮电机控制电流, 范围 [-16384,16384]
- * @retval         none
+ * @brief 发送电机控制电流(0x205,0x206,0x207,0x208)
+ * @param[in] yaw: (0x205) 6020电机控制电流, 范围 [-30000,30000]
+ * @param[in] pitch: (0x206) 6020电机控制电流, 范围 [-30000,30000]
+ * @param[in] shootL: (0x207) 3508左摩擦轮电机控制电流, 范围 [-16384,16384]
+ * @param[in] shootR: (0x208) 3508左摩擦轮电机控制电流, 范围 [-16384,16384]
  */
 void CAN_cmd_gimbal(int16_t yaw, int16_t pitch, int16_t shootL, int16_t shootR)
 {
@@ -156,12 +154,11 @@ void CAN_cmd_chassis_reset_ID(void)
 }
 
 /**
- * @brief          发送电机控制电流(0x201,0x202,0x203,0x204)
- * @param[in]      motor1: (0x201) 3508电机控制电流, 范围 [-16384,16384]
- * @param[in]      motor2: (0x202) 3508电机控制电流, 范围 [-16384,16384]
- * @param[in]      motor3: (0x203) 3508电机控制电流, 范围 [-16384,16384]
- * @param[in]      motor4: (0x204) 3508电机控制电流, 范围 [-16384,16384]
- * @retval         none
+ * @brief 发送电机控制电流(0x201,0x202,0x203,0x204)
+ * @param[in] motor1: (0x201) 3508电机控制电流, 范围 [-16384,16384]
+ * @param[in] motor2: (0x202) 3508电机控制电流, 范围 [-16384,16384]
+ * @param[in] motor3: (0x203) 3508电机控制电流, 范围 [-16384,16384]
+ * @param[in] motor4: (0x204) 3508电机控制电流, 范围 [-16384,16384]
  */
 void CAN_cmd_chassis(int16_t motor1, int16_t motor2, int16_t motor3, int16_t motor4)
 {
@@ -181,6 +178,7 @@ void CAN_cmd_chassis(int16_t motor1, int16_t motor2, int16_t motor3, int16_t mot
 
     HAL_CAN_AddTxMessage(&CHASSIS_CAN, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
+
 void can_gimbal_chassis_data1(chassis_data_t *chassis_data)
 {
     send_float_typedef temp[2];
@@ -203,6 +201,7 @@ void can_gimbal_chassis_data1(chassis_data_t *chassis_data)
         ;
     HAL_CAN_AddTxMessage(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
+
 void can_gimbal_chassis_data2(chassis_data_t *chassis_data)
 {
     send_float_typedef temp[2];
@@ -225,6 +224,7 @@ void can_gimbal_chassis_data2(chassis_data_t *chassis_data)
         ;
     HAL_CAN_AddTxMessage(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
+
 void can_gimbal_chassis_data3(chassis_data_t *chassis_data)
 {
     send_float_typedef temp[1];
@@ -246,6 +246,7 @@ void can_gimbal_chassis_data3(chassis_data_t *chassis_data)
         ;
     HAL_CAN_AddTxMessage(&hcan2, &chassis_tx_message, chassis_can_send_data, &send_mail_box);
 }
+
 void can_gimbal_chassis_data4(chassis_data_t *chassis_data)
 {
     uint32_t send_mail_box;
@@ -260,9 +261,8 @@ void can_gimbal_chassis_data4(chassis_data_t *chassis_data)
 }
 
 /**
- * @brief          返回yaw 6020电机数据指针
- * @param[in]      none
- * @retval         电机数据指针
+ * @brief 返回yaw 6020电机数据指针
+ * @retval 电机数据指针
  */
 const motor_measure_t *get_yaw_gimbal_motor_measure_point(void)
 {
@@ -270,9 +270,8 @@ const motor_measure_t *get_yaw_gimbal_motor_measure_point(void)
 }
 
 /**
- * @brief          返回pitch 6020电机数据指针
- * @param[in]      none
- * @retval         电机数据指针
+ * @brief 返回pitch 6020电机数据指针
+ * @retval 电机数据指针
  */
 const motor_measure_t *get_pitch_gimbal_motor_measure_point(void)
 {
@@ -280,9 +279,8 @@ const motor_measure_t *get_pitch_gimbal_motor_measure_point(void)
 }
 
 /**
- * @brief          返回左摩擦轮电机数据指针
- * @param[in]      none
- * @retval         电机数据指针
+ * @brief 返回左摩擦轮电机数据指针
+ * @retval 电机数据指针
  */
 const motor_measure_t *get_left_friction_motor_measure_point(void)
 {
@@ -290,9 +288,8 @@ const motor_measure_t *get_left_friction_motor_measure_point(void)
 }
 
 /**
- * @brief          返回右摩擦轮电机数据指针
- * @param[in]      none
- * @retval         电机数据指针
+ * @brief 返回右摩擦轮电机数据指针
+ * @retval 电机数据指针
  */
 const motor_measure_t *get_right_friction_motor_measure_point(void)
 {
@@ -300,18 +297,20 @@ const motor_measure_t *get_right_friction_motor_measure_point(void)
 }
 
 /**
- * @brief          返回底盘电机 3508电机数据指针
- * @param[in]      i: 电机编号,范围[0,3]
- * @retval         电机数据指针
+ * @brief 返回底盘电机 3508电机数据指针
+ * @param[in] i: 电机编号,范围[0,3]
+ * @retval 电机数据指针
  */
 const motor_measure_t *get_chassis_motor_measure_point(uint8_t i)
 {
     return &motor_chassis[(i & 0x03)];
 }
+
 void CAN_receive_referee_data(uint8_t rxdata[])
 {
     color = rxdata[0];
 }
+
 void get_enemy_color(uint8_t *enemy_color)
 {
     *enemy_color = color;

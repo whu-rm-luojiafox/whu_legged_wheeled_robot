@@ -1,15 +1,10 @@
 /**
-  ******************************************************************************
-  * @file	 user_lib.c
-  * @author  Wang Hongxi
-  * @version V1.0.0
-  * @date    2021/2/18
-  * @brief   
-  ******************************************************************************
-  * @attention
-  *
-  ******************************************************************************
-  */
+ * @file    user_lib.c
+ * @author  Wang Hongxi
+ * @version V1.0.0
+ * @date    2021/2/18
+ */
+
 #include "stdlib.h"
 #include "string.h"
 #include "user_lib.h"
@@ -24,7 +19,7 @@
 
 uint8_t GlobalDebugMode = 7;
 
-//快速开方
+// 快速开方
 float Sqrt(float x)
 {
     float y;
@@ -51,7 +46,7 @@ float Sqrt(float x)
     return y;
 }
 
-//快速求平方根倒数
+// 快速求平方根倒数
 /*
 float invSqrt(float num)
 {
@@ -65,14 +60,14 @@ float invSqrt(float num)
 }*/
 
 /**
-  * @brief          斜波函数初始化
-  * @author         RM
-  * @param[in]      斜波函数结构体
-  * @param[in]      间隔的时间，单位 s
-  * @param[in]      最大值
-  * @param[in]      最小值
-  * @retval         返回空
-  */
+ * @brief 斜波函数初始化
+ * @author RM
+ * @param[in] 斜波函数结构体
+ * @param[in] 间隔的时间，单位 s
+ * @param[in] 最大值
+ * @param[in] 最小值
+ * @retval 返回空
+ */
 void ramp_init(ramp_function_source_t *ramp_source_type, float frame_period, float max, float min)
 {
     ramp_source_type->frame_period = frame_period;
@@ -83,12 +78,12 @@ void ramp_init(ramp_function_source_t *ramp_source_type, float frame_period, flo
 }
 
 /**
-  * @brief          斜波函数计算，根据输入的值进行叠加， 输入单位为 /s 即一秒后增加输入的值
-  * @author         RM
-  * @param[in]      斜波函数结构体
-  * @param[in]      输入值
-  * @retval         返回空
-  */
+ * @brief 斜波函数计算，根据输入的值进行叠加， 输入单位为 /s 即一秒后增加输入的值
+ * @author RM
+ * @param[in] 斜波函数结构体
+ * @param[in] 输入值
+ * @retval 返回空
+ */
 float ramp_calc(ramp_function_source_t *ramp_source_type, float input)
 {
     ramp_source_type->input = input;
@@ -104,7 +99,7 @@ float ramp_calc(ramp_function_source_t *ramp_source_type, float input)
     return ramp_source_type->out;
 }
 
-//绝对值限制
+// 绝对值限制
 float abs_limit(float num, float Limit)
 {
     if (num > Limit)
@@ -118,7 +113,7 @@ float abs_limit(float num, float Limit)
     return num;
 }
 
-//判断符号位
+// 判断符号位
 float sign(float value)
 {
     if (value >= 0.0f)
@@ -131,7 +126,7 @@ float sign(float value)
     }
 }
 
-//浮点死区
+// 浮点死区
 float float_deadband(float Value, float minValue, float maxValue)
 {
     if (Value < maxValue && Value > minValue)
@@ -141,7 +136,7 @@ float float_deadband(float Value, float minValue, float maxValue)
     return Value;
 }
 
-//int26死区
+// int26死区
 int16_t int16_deadline(int16_t Value, int16_t minValue, int16_t maxValue)
 {
     if (Value < maxValue && Value > minValue)
@@ -151,7 +146,7 @@ int16_t int16_deadline(int16_t Value, int16_t minValue, int16_t maxValue)
     return Value;
 }
 
-//限幅函数
+// 限幅函数
 float float_constrain(float Value, float minValue, float maxValue)
 {
     if (Value < minValue)
@@ -162,7 +157,7 @@ float float_constrain(float Value, float minValue, float maxValue)
         return Value;
 }
 
-//限幅函数
+// 限幅函数
 int16_t int16_constrain(int16_t Value, int16_t minValue, int16_t maxValue)
 {
     if (Value < minValue)
@@ -173,7 +168,7 @@ int16_t int16_constrain(int16_t Value, int16_t minValue, int16_t maxValue)
         return Value;
 }
 
-//循环限幅函数
+// 循环限幅函数
 float loop_float_constrain(float Input, float minValue, float maxValue)
 {
     if (maxValue < minValue)
@@ -200,9 +195,9 @@ float loop_float_constrain(float Input, float minValue, float maxValue)
     return Input;
 }
 
-//弧度格式化为-PI~PI
+// 弧度格式化为-PI~PI
 
-//角度格式化为-180~180
+// 角度格式化为-180~180
 float theta_format(float Ang)
 {
     return loop_float_constrain(Ang, -180.0f, 180.0f);
@@ -220,11 +215,11 @@ int float_rounding(float raw)
 }
 
 /**
-  * @brief          最小二乘法初始化
-  * @param[in]      最小二乘法结构体
-  * @param[in]      样本数
-  * @retval         返回空
-  */
+ * @brief 最小二乘法初始化
+ * @param[in] 最小二乘法结构体
+ * @param[in] 样本数
+ * @retval 返回空
+ */
 void OLS_Init(Ordinary_Least_Squares_t *OLS, uint16_t order)
 {
     OLS->Order = order;
@@ -239,11 +234,11 @@ void OLS_Init(Ordinary_Least_Squares_t *OLS, uint16_t order)
 }
 
 /**
-  * @brief          最小二乘法拟合
-  * @param[in]      最小二乘法结构体
-  * @param[in]      信号新样本距上一个样本时间间隔
-  * @param[in]      信号值
-  */
+ * @brief 最小二乘法拟合
+ * @param[in] 最小二乘法结构体
+ * @param[in] 信号新样本距上一个样本时间间隔
+ * @param[in] 信号值
+ */
 void OLS_Update(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 {
     static float temp = 0;
@@ -269,8 +264,10 @@ void OLS_Update(Ordinary_Least_Squares_t *OLS, float deltax, float y)
         OLS->t[3] += OLS->y[i];
     }
 
-    OLS->k = (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
-    OLS->b = (OLS->t[0] * OLS->t[3] - OLS->t[1] * OLS->t[2]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
+    OLS->k =
+        (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
+    OLS->b =
+        (OLS->t[0] * OLS->t[3] - OLS->t[1] * OLS->t[2]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
 
     OLS->StandardDeviation = 0;
     for (uint16_t i = OLS->Order - OLS->Count; i < OLS->Order; ++i)
@@ -281,12 +278,12 @@ void OLS_Update(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 }
 
 /**
-  * @brief          最小二乘法提取信号微分
-  * @param[in]      最小二乘法结构体
-  * @param[in]      信号新样本距上一个样本时间间隔
-  * @param[in]      信号值
-  * @retval         返回斜率k
-  */
+ * @brief 最小二乘法提取信号微分
+ * @param[in] 最小二乘法结构体
+ * @param[in] 信号新样本距上一个样本时间间隔
+ * @param[in] 信号值
+ * @retval 返回斜率k
+ */
 float OLS_Derivative(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 {
     static float temp = 0;
@@ -313,7 +310,8 @@ float OLS_Derivative(Ordinary_Least_Squares_t *OLS, float deltax, float y)
         OLS->t[3] += OLS->y[i];
     }
 
-    OLS->k = (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
+    OLS->k =
+        (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
 
     OLS->StandardDeviation = 0;
     for (uint16_t i = OLS->Order - OLS->Count; i < OLS->Order; ++i)
@@ -326,22 +324,22 @@ float OLS_Derivative(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 }
 
 /**
-  * @brief          获取最小二乘法提取信号微分
-  * @param[in]      最小二乘法结构体
-  * @retval         返回斜率k
-  */
+ * @brief 获取最小二乘法提取信号微分
+ * @param[in] 最小二乘法结构体
+ * @retval 返回斜率k
+ */
 float Get_OLS_Derivative(Ordinary_Least_Squares_t *OLS)
 {
     return OLS->k;
 }
 
 /**
-  * @brief          最小二乘法平滑信号
-  * @param[in]      最小二乘法结构体
-  * @param[in]      信号新样本距上一个样本时间间隔
-  * @param[in]      信号值
-  * @retval         返回平滑输出
-  */
+ * @brief 最小二乘法平滑信号
+ * @param[in] 最小二乘法结构体
+ * @param[in] 信号新样本距上一个样本时间间隔
+ * @param[in] 信号值
+ * @retval 返回平滑输出
+ */
 float OLS_Smooth(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 {
     static float temp = 0;
@@ -368,8 +366,10 @@ float OLS_Smooth(Ordinary_Least_Squares_t *OLS, float deltax, float y)
         OLS->t[3] += OLS->y[i];
     }
 
-    OLS->k = (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
-    OLS->b = (OLS->t[0] * OLS->t[3] - OLS->t[1] * OLS->t[2]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
+    OLS->k =
+        (OLS->t[2] * OLS->Order - OLS->t[1] * OLS->t[3]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
+    OLS->b =
+        (OLS->t[0] * OLS->t[3] - OLS->t[1] * OLS->t[2]) / (OLS->t[0] * OLS->Order - OLS->t[1] * OLS->t[1]);
 
     OLS->StandardDeviation = 0;
     for (uint16_t i = OLS->Order - OLS->Count; i < OLS->Order; ++i)
@@ -382,24 +382,25 @@ float OLS_Smooth(Ordinary_Least_Squares_t *OLS, float deltax, float y)
 }
 
 /**
-  * @brief          获取最小二乘法平滑信号
-  * @param[in]      最小二乘法结构体
-  * @retval         返回平滑输出
-  */
+ * @brief 获取最小二乘法平滑信号
+ * @param[in] 最小二乘法结构体
+ * @retval 返回平滑输出
+ */
 float Get_OLS_Smooth(Ordinary_Least_Squares_t *OLS)
 {
     return OLS->k * OLS->x[OLS->Order - 1] + OLS->b;
 }
 
 /**
-  * @brief          一阶低通滤波初始化
-  * @author         RM
-  * @param[in]      一阶低通滤波结构体
-  * @param[in]      间隔的时间，单位 s
-  * @param[in]      滤波参数
-  * @retval         返回空
-  */
-void first_order_filter_init(first_order_filter_type_t *first_order_filter_type, float frame_period, const float num[1])
+ * @brief 一阶低通滤波初始化
+ * @author RM
+ * @param[in] 一阶低通滤波结构体
+ * @param[in] 间隔的时间，单位 s
+ * @param[in] 滤波参数
+ * @retval 返回空
+ */
+void first_order_filter_init(first_order_filter_type_t *first_order_filter_type, float frame_period,
+                             const float num[1])
 {
     first_order_filter_type->frame_period = frame_period;
     first_order_filter_type->num[0] = num[0];
@@ -408,20 +409,25 @@ void first_order_filter_init(first_order_filter_type_t *first_order_filter_type,
 }
 
 /**
-  * @brief          一阶低通滤波计算
-  * @author         RM
-  * @param[in]      一阶低通滤波结构体
-  * @param[in]      间隔的时间，单位 s
-  * @retval         返回空
-  */
+ * @brief 一阶低通滤波计算
+ * @author RM
+ * @param[in] 一阶低通滤波结构体
+ * @param[in] 间隔的时间，单位 s
+ * @retval 返回空
+ */
 void first_order_filter_cali(first_order_filter_type_t *first_order_filter_type, float input)
 {
     first_order_filter_type->input = input;
     first_order_filter_type->out =
-        first_order_filter_type->num[0] / (first_order_filter_type->num[0] + first_order_filter_type->frame_period) * first_order_filter_type->out + first_order_filter_type->frame_period / (first_order_filter_type->num[0] + first_order_filter_type->frame_period) * first_order_filter_type->input;
+        first_order_filter_type->num[0] /
+            (first_order_filter_type->num[0] + first_order_filter_type->frame_period) *
+            first_order_filter_type->out +
+        first_order_filter_type->frame_period /
+            (first_order_filter_type->num[0] + first_order_filter_type->frame_period) *
+            first_order_filter_type->input;
 }
 
-//限幅函数
+// 限幅函数
 float fp32_constrain(float Value, float minValue, float maxValue)
 {
     if (Value < minValue)

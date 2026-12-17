@@ -54,41 +54,46 @@ void gimbal_command_update(gimbal_control_t *gimbal_control_set, chassis_data_t 
   chassis_data->yaw_gyro = gimbal_control_set->gimbal_yaw_motor.motor_gyro;
   chassis_data->pitch_angle = gimbal_control_set->gimbal_pitch_motor.absolute_angle;
 }
+
 static void rc_control(gimbal_control_t *gimbal_control_set, chassis_data_t *chassis_data)
 {
-  // 模式设置
-  #if GIMBAL_RC_INPUT_ENABLED
-  if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 0)
-  {
-    chassis_data->chassis_mode = CHASSIS_MODE_OFF;
-  }
-  else if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 1)
-  {
-    if(key_mode_flag == 1)
+// 模式设置
+#if GIMBAL_RC_INPUT_ENABLED
+    if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 0)
     {
-      chassis_data->chassis_mode = CHASSIS_MODE_ON;
+        chassis_data->chassis_mode = CHASSIS_MODE_OFF;
     }
-    else
+    else if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 1)
     {
-      chassis_data->chassis_mode = CHASSIS_MODE_OFF;
+        if (key_mode_flag == 1)
+        {
+            chassis_data->chassis_mode = CHASSIS_MODE_ON;
+        }
+        else
+        {
+            chassis_data->chassis_mode = CHASSIS_MODE_OFF;
+        }
     }
-  }
-  else if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 2)
-  {
-    chassis_data->chassis_mode = CHASSIS_MODE_DEBUG;
-  }
-  int16_t vx_channel, vy_channel;
-  fp32 vx_set_channel, vy_set_channel;
-  rc_deadband_limit(gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_X_CHANNEL], vx_channel, CHASSIS_RC_DEADLINE);
-  rc_deadband_limit(gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_Y_CHANNEL], vy_channel, CHASSIS_RC_DEADLINE);
-  vx_set_channel = vx_channel * CHASSIS_VX_RC_SEN;
-  vy_set_channel = vy_channel * -CHASSIS_VY_RC_SEN;
-  
-  chassis_data->vx_set = fp32_constrain(vx_set_channel,-2.0,3.0);
-  chassis_data->vy_set = fp32_constrain(vy_set_channel,-2.0,3.0);
-  chassis_data->wz_set = -CHASSIS_WZ_RC_SEN * gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_WZ_CHANNEL];
-  #endif 
+    else if (gimbal_control_set->gimbal_rc_ctrl->rc.s[0] == 2)
+    {
+        chassis_data->chassis_mode = CHASSIS_MODE_DEBUG;
+    }
 
+    int16_t vx_channel, vy_channel;
+    fp32 vx_set_channel, vy_set_channel;
+
+    rc_deadband_limit(gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_X_CHANNEL], vx_channel,
+                      CHASSIS_RC_DEADLINE);
+    rc_deadband_limit(gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_Y_CHANNEL], vy_channel,
+                      CHASSIS_RC_DEADLINE);
+
+    vx_set_channel = vx_channel * CHASSIS_VX_RC_SEN;
+    vy_set_channel = vy_channel * -CHASSIS_VY_RC_SEN;
+
+    chassis_data->vx_set = fp32_constrain(vx_set_channel, -2.0, 3.0);
+    chassis_data->vy_set = fp32_constrain(vy_set_channel, -2.0, 3.0);
+    chassis_data->wz_set = -CHASSIS_WZ_RC_SEN * gimbal_control_set->gimbal_rc_ctrl->rc.ch[CHASSIS_WZ_CHANNEL];
+#endif
 }
 
 /**
@@ -100,88 +105,94 @@ static void rc_control(gimbal_control_t *gimbal_control_set, chassis_data_t *cha
  */
 static void key_control(gimbal_control_t *gimbal_control_set, chassis_data_t *chassis_data)
 {
-  #if GIMBAL_KEY_INPUT_ENABLED
-
-  if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_W)
-  {
-    chassis_data->vx_set = 2.2;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_S)
-  {
-    chassis_data->vx_set = -2.2;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_A)
-  {
-    chassis_data->vy_set = 2.2;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_D)
-  {
-    chassis_data->vy_set = -2.2;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_Q )
-  {
-    chassis_data->wz_set = 8;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_E )
-  {
-    chassis_data->wz_set = -8;
-  }
-  
-  if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_W && gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
-  {
-    chassis_data->vx_set = 2.6;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_S && gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
-  {
-    chassis_data->vx_set = -2.6;
-  }
-  if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_A && gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
-  {
-    chassis_data->vy_set = 2.6;
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_D && gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
-  {
-    chassis_data->vy_set = -2.6;
-  }
-    //增加键盘启停
-  if(gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_CTRL&&!(gimbal_control_set->lastkeyboard & KEY_PRESSED_OFFSET_CTRL))
-  {
-    key_mode_flag++;
-    if(key_mode_flag > 1)
+#if GIMBAL_KEY_INPUT_ENABLED
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_W)
     {
-      key_mode_flag = 0;
+        chassis_data->vx_set = 2.0;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_S)
+    {
+        chassis_data->vx_set = -2.0;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_A)
+    {
+        chassis_data->vy_set = 2.0;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_D)
+    {
+        chassis_data->vy_set = -2.0;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_Q)
+    {
+        chassis_data->wz_set = 8;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_E)
+    {
+        chassis_data->wz_set = -8;
     }
 
-  }
-  if(gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_G)
-  {
-    chassis_data->jump_flag = 1;
-  }
-  else
-  {
-    chassis_data->jump_flag = 0;
-  }
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_W &&
+        gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
+    {
+        chassis_data->vx_set = 2.2;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_S &&
+             gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
+    {
+        chassis_data->vx_set = -2.2;
+    }
 
-  /* The chassis detects the rising edge; releasing F does not abort a climb. */
-  chassis_data->climb_flag =
-      ((gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_F) != 0u &&
-       chassis_data->chassis_mode == CHASSIS_MODE_ON);
-  
-  if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_Z)
-  {
-    chassis_data->high_set = 0.15f;
-  }
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_A &&
+        gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
+    {
+        chassis_data->vy_set = 2.2;
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_D &&
+             gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_SHIFT)
+    {
+        chassis_data->vy_set = -2.2;
+    }
 
-  if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_X)
-  {
-    chassis_data->high_set += 0.00015f;
-    fp32_constrain(chassis_data->high_set, 0.13, 0.40);
-  }
-  else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_C)
-  {
-    chassis_data->high_set -= 0.00015f;
-    fp32_constrain(chassis_data->high_set, 0.13, 0.40);
-  }
+    //增加键盘启停
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_CTRL &&
+        !(gimbal_control_set->lastkeyboard & KEY_PRESSED_OFFSET_CTRL))
+    {
+        key_mode_flag++;
+        if (key_mode_flag > 1)
+        {
+            key_mode_flag = 0;
+        }
+    }
+
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_G)
+    {
+        chassis_data->jump_flag = 1;
+    }
+    else
+    {
+        chassis_data->jump_flag = 0;
+    }
+
+    /* The chassis detects the rising edge; releasing F does not abort a climb. */
+    chassis_data->climb_flag = ((gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_F) != 0u &&
+                                chassis_data->chassis_mode == CHASSIS_MODE_ON);
+
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_Z)
+    {
+        chassis_data->high_set = 0.15f;
+    }
+
+    if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_X)
+    {
+        chassis_data->high_set += 0.00015f;
+        fp32_constrain(chassis_data->high_set, 0.13, 0.40);
+    }
+    else if (gimbal_control_set->keyboard & KEY_PRESSED_OFFSET_C)
+    {
+        chassis_data->high_set -= 0.00015f;
+        fp32_constrain(chassis_data->high_set, 0.13, 0.40);
+    }
+
   if ((gimbal_control_set->aim_press==1&& gimbal_control_set->aim_last_press==0) || 
   (gimbal_control_set->press_r == 1&&gimbal_control_set->last_press_r == 0)||
   (gimbal_control_set->press_r == 0&&gimbal_control_set->last_press_r == 1))

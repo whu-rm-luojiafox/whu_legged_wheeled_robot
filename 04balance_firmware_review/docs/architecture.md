@@ -60,7 +60,7 @@ flowchart TD
 
 [状态接口](../src/chassis/module/state/chassis_io.h) 定义 PID 状态、摆腿请求和本拍输出。[恢复模块](../src/chassis/module/behavior/chassis_recovery.c#L356) 消费上一拍平衡角。[单周期入口](../src/chassis/application/runtime/chassis_step.c) 在恢复更新后构造策略，再执行控制计算、恢复交接与输出映射。控制算法通过 `chassis_output_t` 返回结果，由任务侧写回设备缓存。观测模块仍持有硬件绑定和完整的 `chassis_move_t`。
 
-本轮底盘核心样本包含 17 个 C 文件，共 132 个函数，最长 77 行。计数从定义名到闭合花括号，含空行与注释，不含头文件内联函数。图中 `src/` 的 239 个文件包含库与元数据。
+本轮底盘核心样本包含 17 个 C 文件，共 132 个函数，最长 77 行。计数从定义名到闭合花括号，含空行与注释，不含头文件内联函数。图中 `src/` 的 246 个文件包含库与元数据。
 
 - [攀爬](../src/chassis/module/behavior/chassis_climb.c#L292) 与[退离](../src/chassis/module/behavior/chassis_collision.c#L126) 的阶段逻辑保留在行为目录。跟随、锁位和退离的持久状态由 `chassis_motion_state_t` 传入。
 - [现车配置](../src/chassis/config/profiles/balance_04.h) 统一维护跨模块使用的底盘标定。其他车型需单独准备参数和验证记录。
@@ -84,3 +84,11 @@ flowchart TD
 | 函数结构 | 76 | 调度与控制入口简洁。部分状态机和输出函数职责集中，局部又有大量细小辅助函数 |
 | 书写格式 | 88 | 核心样本 46/46 符合排版配置。全工程抽查一致性较低，历史字段的拼写和单位仍需逐步统一 |
 | **等权平均** | **76** | **首要问题是同一功能的代码难以一起找到** |
+
+## 云台板与双板声音模块
+
+[云台与公共组件索引](architecture.html#board-index) 可以逐组展开。云台板的 `application/communication`、`application/display`、`application/sensors` 依次收纳通信、显示和传感器任务。板级配置位于 `config`。`components/devices` 仅保留设备驱动和标定文件，通用滤波算法进入 `components/algorithm`，控制器组件进入 `components/controller`。`IMPORT.json` 记录原始导入位置，当前构建路径以 [CMake 清单](../cmake/GimbalSources.cmake) 为准。
+
+[云台基础组件与依赖](gimbal-foundation.md) 说明界面数据、内存池、声音队列的职责及独立测试入口。
+
+公共声音任务与节拍状态位于 [common/application/sound](../src/common/application/sound/)，两板共用 [蜂鸣器驱动](../src/common/bsp/boards/bsp_buzzer.c)。[提示音对照表](sound.md) 包含试听与采样限制。

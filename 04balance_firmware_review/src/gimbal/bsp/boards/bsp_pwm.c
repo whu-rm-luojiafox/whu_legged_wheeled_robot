@@ -1,15 +1,10 @@
 /**
-  ******************************************************************************
-  * @file	 bsp_pwm.c
-  * @author  Wang Hongxi
-  * @version V1.0.0
-  * @date    2020/3/1
-  * @brief
-  ******************************************************************************
-  * @attention
-  *
-  ******************************************************************************
-  */
+ * @file    bsp_pwm.c
+ * @author  Wang Hongxi
+ * @version V1.0.0
+ * @date    2020/3/1
+ */
+
 #include "bsp_pwm.h"
 
 void TIM_Set_PWM(TIM_HandleTypeDef *tim_pwmHandle, uint8_t Channel, uint16_t value)

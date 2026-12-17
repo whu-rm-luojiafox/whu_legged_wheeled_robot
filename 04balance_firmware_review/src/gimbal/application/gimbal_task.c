@@ -1,28 +1,23 @@
 /**
   ****************************(C) WHU_BALANCE_GIMBAL****************************
-  * @file       gimbal_task.c/h
-  * @brief      gimbal control task, because use the euler angle calculated by
-  *             gyro sensor, range (-pi,pi), angle set-point must be in this
-  *             range.gimbal has two control mode, gyro mode and enconde mode
-  *             gyro mode: use euler angle to control, encond mode: use enconde
-  *             angle to control. and has some special mode:cali mode, motionless
-  *             mode.
-  *             完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
-  *             故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
-  *             状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
-  *             状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
-  * @note
+  * @file    gimbal_task.c
+  * @brief   gimbal control task, because use the euler angle calculated by
+  *          gyro sensor, range (-pi,pi), angle set-point must be in this
+  *          range.gimbal has two control mode, gyro mode and enconde mode
+  *          gyro mode: use euler angle to control, encond mode: use enconde
+  *          angle to control. and has some special mode:cali mode, motionless
+  *          mode.
+  *
+  *          完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
+  *          故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
+  *          状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
+  *          状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
+  *
   * @history
   *  Version    Date            Author          Modification
   *  V1.0.0     Dec-26-2018     RM              1. done
   *  V1.1.0     Nov-11-2019     RM              1. add some annotation
-  *
   *  V2.0.0     Nov-16-2025     xzicr           增加控制模块
-  @verbatim
-  ==============================================================================
-
-  ==============================================================================
-  @endverbatim
   ****************************(C)WHU_BALANCE_GIMBAL****************************
   */
 
@@ -43,6 +38,7 @@
 #include "uart_task.h"
 #include "gimbal_command.h"
 
+/* 宏定义 */
 #define rc_deadband_limit(input, output, dealine)                                                            \
     {                                                                                                        \
         if ((input) > (dealine) || (input) < -(dealine))                                                     \
@@ -55,28 +51,26 @@
         }                                                                                                    \
     }
 
-/*--------------云台控制所有相关数据----------------*/
+/* 文件级声明 */
 // 云台数据结构体
 gimbal_control_t gimbal_control;
-
-//标志位
 
 // PID参数
 static const fp32 Pitch_angle_pid[3] = {PITCH_ANGLE_PID_KP, PITCH_ANGLE_PID_KI, PITCH_ANGLE_PID_KD};
 static const fp32 Pitch_gyro_pid[3] = {PITCH_GYRO_PID_KP, PITCH_GYRO_PID_KI, PITCH_ANGLE_PID_KD};
 
-/*------------底盘数据------------------*/
+// 底盘数据
 chassis_data_t chassis_data;
 InputData *Self_aim_data;
 
-// func
+/* 私有函数声明 */
 static void gimbal_init(gimbal_control_t *init);
-
 static void gimbal_set_mode(gimbal_control_t *set_mode);
 static void gimbal_feedback_update(gimbal_control_t *feedback_update);
 static void gimbal_set_control(gimbal_control_t *set_control);
 static void gimbal_control_loop(gimbal_control_t *control_loop);
 
+/* 任务入口 */
 /* Execution order is intentionally preserved, including the two historical
  * shoot_control_loop calls. Changing their count requires shooting regression. */
 void gimbal_task(void const *pvParameters)
@@ -122,6 +116,7 @@ void gimbal_task(void const *pvParameters)
     }
 }
 
+/* 函数实现 */
 static void gimbal_init(gimbal_control_t *init)
 {
     // 初始化陀螺仪 遥控器  自瞄数据
@@ -186,6 +181,7 @@ static void gimbal_set_mode(gimbal_control_t *set_mode)
             init_time = 0;
         }
     }
+
     if ((set_mode->gimbal_rc_ctrl->rc.s[0] == 0 || toe_is_error(DBUS_TOE)))
     {
         set_mode->gimbal_pitch_motor.gimbal_motor_mode = GIMBAL_MOTOR_OFF;
@@ -217,9 +213,10 @@ static void gimbal_feedback_update(gimbal_control_t *feedback_update)
     {
         return;
     }
+
     // 云台数据更新
     feedback_update->gimbal_pitch_motor.relative_angle =
-        0; //feedback_update->gimbal_pitch_motor.gimbal_motor_measure->last_ecd;
+        0; // feedback_update->gimbal_pitch_motor.gimbal_motor_measure->last_ecd;
     feedback_update->gimbal_pitch_motor.absolute_angle =
         *(feedback_update->gimbal_INT_angle_point + INS_PITCH_ADDRESS_OFFSET);
     feedback_update->gimbal_pitch_motor.motor_gyro =
@@ -232,6 +229,7 @@ static void gimbal_feedback_update(gimbal_control_t *feedback_update)
             (*(feedback_update->gimbal_INT_gyro_point + INS_GYRO_Z_ADDRESS_OFFSET)) -
         arm_sin_f32(feedback_update->gimbal_pitch_motor.relative_angle) *
             (*(feedback_update->gimbal_INT_gyro_point + INS_GYRO_X_ADDRESS_OFFSET));
+
     // 键鼠数据获取
     feedback_update->last_press_l = feedback_update->press_l;
     feedback_update->press_l = feedback_update->gimbal_rc_ctrl->mouse.press_l;
@@ -241,6 +239,7 @@ static void gimbal_feedback_update(gimbal_control_t *feedback_update)
     feedback_update->keyboard = feedback_update->gimbal_rc_ctrl->key.v;
     feedback_update->aim_last_press = feedback_update->aim_press;
     feedback_update->aim_press = feedback_update->gimbal_rc_ctrl->rc.s[1];
+
     // 自瞄数据获取
     feedback_update->gimbal_pitch_motor.last_self_aim_pitch_angle =
         feedback_update->gimbal_pitch_motor.self_aim_pitch_angle;
@@ -248,14 +247,16 @@ static void gimbal_feedback_update(gimbal_control_t *feedback_update)
     feedback_update->gimbal_yaw_motor.last_self_aim_yaw_angle =
         feedback_update->gimbal_yaw_motor.self_aim_yaw_angle;
     feedback_update->gimbal_yaw_motor.self_aim_yaw_angle = Self_aim_data->yaw / PI * 180;
-    //模式更新
+    // 模式更新
 }
+
 static void gimbal_set_control(gimbal_control_t *set_control)
 {
 #if GIMBAL_RC_INPUT_ENABLED
     static int16_t pitch_channel = 0;
     rc_deadband_limit(set_control->gimbal_rc_ctrl->rc.ch[PITCH_CHANNEL], pitch_channel, RC_DEADBAND);
 #endif
+
     if (set_control->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_GYRO &&
         gimbal_command_auto_aim_enabled() == 1)
     {
@@ -308,6 +309,7 @@ static void gimbal_set_control(gimbal_control_t *set_control)
         set_control->gimbal_pitch_motor.absolute_angle_set = INIT_PITCH_SET;
     }
 }
+
 static void gimbal_control_loop(gimbal_control_t *control_loop)
 {
     if (control_loop->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_OFF)
@@ -341,6 +343,7 @@ chassis_data_t *get_chassis_data_point(void)
 {
     return &chassis_data;
 }
+
 gimbal_control_t *get_gimbal_data(void)
 {
     return &gimbal_control;

@@ -1,22 +1,17 @@
 /**
- ******************************************************************************
  * @file    bmi088_driver.h
- * @author
  * @version V1.1.2
  * @version V1.2.0
  * @date    2022/3/8
- * @brief
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #ifndef BMI088DRIVER_H
 #define BMI088DRIVER_H
 
 #include "stdint.h"
 #include "main.h"
 
+/* 类型定义 */
 typedef struct
 {
     float Accel[3];
@@ -54,6 +49,7 @@ enum
     BMI088_NO_SENSOR = 0xFF,
 };
 
+/* 对外声明 */
 void BMI088_Init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate);
 extern uint8_t BMI088_init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate);
 extern uint8_t bmi088_accel_init(void);

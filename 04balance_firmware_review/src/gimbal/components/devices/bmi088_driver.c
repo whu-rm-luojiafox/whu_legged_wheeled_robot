@@ -1,15 +1,9 @@
 /**
- ******************************************************************************
  * @file    bmi088_driver.c
- * @author
  * @version V1.2.0
  * @date    2022/3/8
- * @brief
- ******************************************************************************
- * @attention
- *
- ******************************************************************************
  */
+
 #include "bmi088_driver.h"
 #include "bmi088_registers.h"
 #include "bmi088_port.h"
@@ -18,6 +12,7 @@
 #include "bmi088_driver_internal.h"
 #include "bmi088_calibration.h"
 
+/* 文件级声明 */
 float BMI088_ACCEL_SEN = BMI088_ACCEL_6G_SEN;
 float BMI088_GYRO_SEN = BMI088_GYRO_2000_SEN;
 
@@ -31,53 +26,61 @@ int16_t caliCount = 0;
 
 IMU_Data_t BMI088;
 
+/* 宏定义与私有声明 */
 #if defined(BMI088_USE_SPI)
 
-#define BMI088_accel_write_single_reg(reg, data) \
-    {                                            \
-        BMI088_ACCEL_NS_L();                     \
-        BMI088_write_single_reg((reg), (data));  \
-        BMI088_ACCEL_NS_H();                     \
+#define BMI088_accel_write_single_reg(reg, data)                                                             \
+    {                                                                                                        \
+        BMI088_ACCEL_NS_L();                                                                                 \
+        BMI088_write_single_reg((reg), (data));                                                              \
+        BMI088_ACCEL_NS_H();                                                                                 \
     }
-#define BMI088_accel_read_single_reg(reg, data) \
-    {                                           \
-        BMI088_ACCEL_NS_L();                    \
-        BMI088_read_write_byte((reg) | 0x80);   \
-        BMI088_read_write_byte(0x55);           \
-        (data) = BMI088_read_write_byte(0x55);  \
-        BMI088_ACCEL_NS_H();                    \
+#define BMI088_accel_read_single_reg(reg, data)                                                              \
+    {                                                                                                        \
+        BMI088_ACCEL_NS_L();                                                                                 \
+        BMI088_read_write_byte((reg) | 0x80);                                                                \
+        BMI088_read_write_byte(0x55);                                                                        \
+        (data) = BMI088_read_write_byte(0x55);                                                               \
+        BMI088_ACCEL_NS_H();                                                                                 \
     }
-//#define BMI088_accel_write_muli_reg( reg,  data, len) { BMI088_ACCEL_NS_L(); BMI088_write_muli_reg(reg, data, len); BMI088_ACCEL_NS_H(); }
-#define BMI088_accel_read_muli_reg(reg, data, len) \
-    {                                              \
-        BMI088_ACCEL_NS_L();                       \
-        BMI088_read_write_byte((reg) | 0x80);      \
-        BMI088_read_muli_reg(reg, data, len);      \
-        BMI088_ACCEL_NS_H();                       \
-    }
-
-#define BMI088_gyro_write_single_reg(reg, data) \
-    {                                           \
-        BMI088_GYRO_NS_L();                     \
-        BMI088_write_single_reg((reg), (data)); \
-        BMI088_GYRO_NS_H();                     \
-    }
-#define BMI088_gyro_read_single_reg(reg, data)  \
-    {                                           \
-        BMI088_GYRO_NS_L();                     \
-        BMI088_read_single_reg((reg), &(data)); \
-        BMI088_GYRO_NS_H();                     \
-    }
-//#define BMI088_gyro_write_muli_reg( reg,  data, len) { BMI088_GYRO_NS_L(); BMI088_write_muli_reg( ( reg ), ( data ), ( len ) ); BMI088_GYRO_NS_H(); }
-#define BMI088_gyro_read_muli_reg(reg, data, len)   \
-    {                                               \
-        BMI088_GYRO_NS_L();                         \
-        BMI088_read_muli_reg((reg), (data), (len)); \
-        BMI088_GYRO_NS_H();                         \
+// #define BMI088_accel_write_muli_reg( reg,  data, len) {
+//     BMI088_ACCEL_NS_L();
+//     BMI088_write_muli_reg(reg, data, len);
+//     BMI088_ACCEL_NS_H();
+// }
+#define BMI088_accel_read_muli_reg(reg, data, len)                                                           \
+    {                                                                                                        \
+        BMI088_ACCEL_NS_L();                                                                                 \
+        BMI088_read_write_byte((reg) | 0x80);                                                                \
+        BMI088_read_muli_reg(reg, data, len);                                                                \
+        BMI088_ACCEL_NS_H();                                                                                 \
     }
 
-static void
-BMI088_write_single_reg(uint8_t reg, uint8_t data);
+#define BMI088_gyro_write_single_reg(reg, data)                                                              \
+    {                                                                                                        \
+        BMI088_GYRO_NS_L();                                                                                  \
+        BMI088_write_single_reg((reg), (data));                                                              \
+        BMI088_GYRO_NS_H();                                                                                  \
+    }
+#define BMI088_gyro_read_single_reg(reg, data)                                                               \
+    {                                                                                                        \
+        BMI088_GYRO_NS_L();                                                                                  \
+        BMI088_read_single_reg((reg), &(data));                                                              \
+        BMI088_GYRO_NS_H();                                                                                  \
+    }
+// #define BMI088_gyro_write_muli_reg( reg,  data, len) {
+//     BMI088_GYRO_NS_L();
+//     BMI088_write_muli_reg( ( reg ), ( data ), ( len ) );
+//     BMI088_GYRO_NS_H();
+// }
+#define BMI088_gyro_read_muli_reg(reg, data, len)                                                            \
+    {                                                                                                        \
+        BMI088_GYRO_NS_L();                                                                                  \
+        BMI088_read_muli_reg((reg), (data), (len));                                                          \
+        BMI088_GYRO_NS_H();                                                                                  \
+    }
+
+static void BMI088_write_single_reg(uint8_t reg, uint8_t data);
 static void BMI088_read_single_reg(uint8_t reg, uint8_t *return_data);
 // static void BMI088_write_muli_reg(uint8_t reg, uint8_t* buf, uint8_t len );
 static void BMI088_read_muli_reg(uint8_t reg, uint8_t *buf, uint8_t len);
@@ -86,30 +89,34 @@ static void BMI088_read_muli_reg(uint8_t reg, uint8_t *buf, uint8_t len);
 
 #endif
 
-static uint8_t write_BMI088_accel_reg_data_error[BMI088_WRITE_ACCEL_REG_NUM][3] =
-    {
-        {BMI088_ACC_PWR_CTRL, BMI088_ACC_ENABLE_ACC_ON, BMI088_ACC_PWR_CTRL_ERROR},
-        {BMI088_ACC_PWR_CONF, BMI088_ACC_PWR_ACTIVE_MODE, BMI088_ACC_PWR_CONF_ERROR},
-        {BMI088_ACC_CONF, BMI088_ACC_NORMAL | BMI088_ACC_800_HZ | BMI088_ACC_CONF_MUST_Set, BMI088_ACC_CONF_ERROR},
-        {BMI088_ACC_RANGE, BMI088_ACC_RANGE_6G, BMI088_ACC_RANGE_ERROR},
-        {BMI088_INT1_IO_CTRL, BMI088_ACC_INT1_IO_ENABLE | BMI088_ACC_INT1_GPIO_PP | BMI088_ACC_INT1_GPIO_LOW, BMI088_INT1_IO_CTRL_ERROR},
-        {BMI088_INT_MAP_DATA, BMI088_ACC_INT1_DRDY_INTERRUPT, BMI088_INT_MAP_DATA_ERROR}
+/* 配置表 */
+static uint8_t write_BMI088_accel_reg_data_error[BMI088_WRITE_ACCEL_REG_NUM][3] = {
+    {BMI088_ACC_PWR_CTRL, BMI088_ACC_ENABLE_ACC_ON, BMI088_ACC_PWR_CTRL_ERROR},
+    {BMI088_ACC_PWR_CONF, BMI088_ACC_PWR_ACTIVE_MODE, BMI088_ACC_PWR_CONF_ERROR},
+    {BMI088_ACC_CONF, BMI088_ACC_NORMAL | BMI088_ACC_800_HZ | BMI088_ACC_CONF_MUST_Set,
+     BMI088_ACC_CONF_ERROR},
+    {BMI088_ACC_RANGE, BMI088_ACC_RANGE_6G, BMI088_ACC_RANGE_ERROR},
+    {BMI088_INT1_IO_CTRL, BMI088_ACC_INT1_IO_ENABLE | BMI088_ACC_INT1_GPIO_PP | BMI088_ACC_INT1_GPIO_LOW,
+     BMI088_INT1_IO_CTRL_ERROR},
+    {BMI088_INT_MAP_DATA, BMI088_ACC_INT1_DRDY_INTERRUPT, BMI088_INT_MAP_DATA_ERROR}
 
 };
 
-static uint8_t write_BMI088_gyro_reg_data_error[BMI088_WRITE_GYRO_REG_NUM][3] =
-    {
-        {BMI088_GYRO_RANGE, BMI088_GYRO_2000, BMI088_GYRO_RANGE_ERROR},
-        {BMI088_GYRO_BANDWIDTH, BMI088_GYRO_2000_230_HZ | BMI088_GYRO_BANDWIDTH_MUST_Set, BMI088_GYRO_BANDWIDTH_ERROR},
-        {BMI088_GYRO_LPM1, BMI088_GYRO_NORMAL_MODE, BMI088_GYRO_LPM1_ERROR},
-        {BMI088_GYRO_CTRL, BMI088_DRDY_ON, BMI088_GYRO_CTRL_ERROR},
-        {BMI088_GYRO_INT3_INT4_IO_CONF, BMI088_GYRO_INT3_GPIO_PP | BMI088_GYRO_INT3_GPIO_LOW, BMI088_GYRO_INT3_INT4_IO_CONF_ERROR},
-        {BMI088_GYRO_INT3_INT4_IO_MAP, BMI088_GYRO_DRDY_IO_INT3, BMI088_GYRO_INT3_INT4_IO_MAP_ERROR}
+static uint8_t write_BMI088_gyro_reg_data_error[BMI088_WRITE_GYRO_REG_NUM][3] = {
+    {BMI088_GYRO_RANGE, BMI088_GYRO_2000, BMI088_GYRO_RANGE_ERROR},
+    {BMI088_GYRO_BANDWIDTH, BMI088_GYRO_2000_230_HZ | BMI088_GYRO_BANDWIDTH_MUST_Set,
+     BMI088_GYRO_BANDWIDTH_ERROR},
+    {BMI088_GYRO_LPM1, BMI088_GYRO_NORMAL_MODE, BMI088_GYRO_LPM1_ERROR},
+    {BMI088_GYRO_CTRL, BMI088_DRDY_ON, BMI088_GYRO_CTRL_ERROR},
+    {BMI088_GYRO_INT3_INT4_IO_CONF, BMI088_GYRO_INT3_GPIO_PP | BMI088_GYRO_INT3_GPIO_LOW,
+     BMI088_GYRO_INT3_INT4_IO_CONF_ERROR},
+    {BMI088_GYRO_INT3_INT4_IO_MAP, BMI088_GYRO_DRDY_IO_INT3, BMI088_GYRO_INT3_INT4_IO_MAP_ERROR}
 
 };
 
 static void Calibrate_MPU_Offset(IMU_Data_t *bmi088);
 
+/* 函数实现 */
 void BMI088_Init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate)
 {
     while (BMI088_init(bmi088_SPI, calibrate))
@@ -179,8 +186,7 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
             bmi088->Accel[1] = bmi088_raw_temp * BMI088_ACCEL_SEN;
             bmi088_raw_temp = (int16_t)((buf[5]) << 8) | buf[4];
             bmi088->Accel[2] = bmi088_raw_temp * BMI088_ACCEL_SEN;
-            gNormTemp = sqrtf(bmi088->Accel[0] * bmi088->Accel[0] +
-                              bmi088->Accel[1] * bmi088->Accel[1] +
+            gNormTemp = sqrtf(bmi088->Accel[0] * bmi088->Accel[0] + bmi088->Accel[1] * bmi088->Accel[1] +
                               bmi088->Accel[2] * bmi088->Accel[2]);
             bmi088->gNorm += gNormTemp;
 
@@ -228,10 +234,7 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
             gNormDiff = gNormMax - gNormMin;
             for (uint8_t j = 0; j < 3; j++)
                 gyroDiff[j] = gyroMax[j] - gyroMin[j];
-            if (gNormDiff > 0.5f ||
-                gyroDiff[0] > 0.15f ||
-                gyroDiff[1] > 0.15f ||
-                gyroDiff[2] > 0.15f)
+            if (gNormDiff > 0.5f || gyroDiff[0] > 0.15f || gyroDiff[1] > 0.15f || gyroDiff[2] > 0.15f)
                 break;
             DWT_Delay(0.0005);
         }
@@ -249,14 +252,9 @@ void Calibrate_MPU_Offset(IMU_Data_t *bmi088)
         bmi088->TempWhenCali = bmi088_raw_temp * BMI088_TEMP_FACTOR + BMI088_TEMP_OFFSET;
 
         caliCount++;
-    } while (gNormDiff > 0.5f ||
-             fabsf(bmi088->gNorm - 9.8f) > 0.5f ||
-             gyroDiff[0] > 0.15f ||
-             gyroDiff[1] > 0.15f ||
-             gyroDiff[2] > 0.15f ||
-             fabsf(bmi088->GyroOffset[0]) > 0.01f ||
-             fabsf(bmi088->GyroOffset[1]) > 0.01f ||
-             fabsf(bmi088->GyroOffset[2]) > 0.01f);
+    } while (gNormDiff > 0.5f || fabsf(bmi088->gNorm - 9.8f) > 0.5f || gyroDiff[0] > 0.15f ||
+             gyroDiff[1] > 0.15f || gyroDiff[2] > 0.15f || fabsf(bmi088->GyroOffset[0]) > 0.01f ||
+             fabsf(bmi088->GyroOffset[1]) > 0.01f || fabsf(bmi088->GyroOffset[2]) > 0.01f);
 
     // 根据标定结果校准加速度计标度因数
     bmi088->AccelScale = 9.81f / bmi088->gNorm;
@@ -292,7 +290,8 @@ uint8_t bmi088_accel_init(void)
     for (write_reg_num = 0; write_reg_num < BMI088_WRITE_ACCEL_REG_NUM; write_reg_num++)
     {
 
-        BMI088_accel_write_single_reg(write_BMI088_accel_reg_data_error[write_reg_num][0], write_BMI088_accel_reg_data_error[write_reg_num][1]);
+        BMI088_accel_write_single_reg(write_BMI088_accel_reg_data_error[write_reg_num][0],
+                                      write_BMI088_accel_reg_data_error[write_reg_num][1]);
         HAL_Delay(1);
 
         BMI088_accel_read_single_reg(write_BMI088_accel_reg_data_error[write_reg_num][0], res);
@@ -333,7 +332,8 @@ uint8_t bmi088_gyro_init(void)
     for (write_reg_num = 0; write_reg_num < BMI088_WRITE_GYRO_REG_NUM; write_reg_num++)
     {
 
-        BMI088_gyro_write_single_reg(write_BMI088_gyro_reg_data_error[write_reg_num][0], write_BMI088_gyro_reg_data_error[write_reg_num][1]);
+        BMI088_gyro_write_single_reg(write_BMI088_gyro_reg_data_error[write_reg_num][0],
+                                     write_BMI088_gyro_reg_data_error[write_reg_num][1]);
         HAL_Delay(1);
 
         BMI088_gyro_read_single_reg(write_BMI088_gyro_reg_data_error[write_reg_num][0], res);

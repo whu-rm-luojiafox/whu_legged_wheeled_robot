@@ -1,19 +1,12 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       servo_task.c/h
-  * @brief
-  * @note
-  * @history
-  *  Version    Date            Author          Modification
-  *  V1.0.0     Oct-21-2019     RM              1. done
-  *
-  @verbatim
-  ==============================================================================
-
-  ==============================================================================
-  @endverbatim
+ * @file    servo_task.c
+ * @history
+ *  Version    Date            Author          Modification
+ *  V1.0.0     Oct-21-2019     RM              1. done
+ *
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  */
+ */
 
 #include "servo_task.h"
 #include "main.h"
@@ -37,16 +30,15 @@ const RC_ctrl_t *servo_rc;
 const static uint16_t servo_key[4] = {SERVO1_ADD_PWM_KEY, SERVO2_ADD_PWM_KEY, SERVO3_ADD_PWM_KEY,
                                       SERVO4_ADD_PWM_KEY};
 uint16_t servo_pwm[4] = {SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_PWM};
+
 /**
-  * @brief          servo_task
-  * @param[in]      pvParameters: NULL
-  * @retval         none
-  */
+ * @brief servo_task
+ * @param[in] pvParameters: NULL
+ */
 /**
-  * @brief          舵机任务
-  * @param[in]      pvParameters: NULL
-  * @retval         none
-  */
+ * @brief 舵机任务
+ * @param[in] pvParameters: NULL
+ */
 void servo_task(void const *argument)
 {
     servo_rc = get_remote_control_point();
@@ -65,8 +57,8 @@ void servo_task(void const *argument)
                 servo_pwm[i] += PWM_DETAL_VALUE;
             }
 
-            //limit the pwm
-            //限制pwm
+            // limit the pwm
+            // 限制pwm
             if (servo_pwm[i] < SERVO_MIN_PWM)
             {
                 servo_pwm[i] = SERVO_MIN_PWM;

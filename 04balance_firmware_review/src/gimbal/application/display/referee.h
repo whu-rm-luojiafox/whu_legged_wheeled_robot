@@ -5,6 +5,7 @@
 
 #include "protocol.h"
 
+/* 类型定义 */
 typedef enum
 {
     RED_HERO = 1,
@@ -31,14 +32,14 @@ typedef enum
     PROGRESS_BATTLE = 4,
     PROGRESS_CALCULATING = 5,
 } game_progress_t;
-typedef struct __attribute__((packed)) //0001
+typedef struct __attribute__((packed)) // 0001
 {
     uint8_t game_type : 4;
     uint8_t game_progress : 4;
     uint16_t stage_remain_time;
 } ext_game_state_t;
 
-typedef struct __attribute__((packed)) //0002
+typedef struct __attribute__((packed)) // 0002
 {
     uint8_t winner;
 } ext_game_result_t;
@@ -59,12 +60,12 @@ typedef struct __attribute__((packed))
     uint16_t blue_7_robot_HP;
     uint16_t blue_base_HP;
 } ext_game_robot_HP_t;
-typedef struct __attribute__((packed)) //0101
+typedef struct __attribute__((packed)) // 0101
 {
     uint32_t event_type;
 } ext_event_data_t;
 
-typedef struct __attribute__((packed)) //0x0102
+typedef struct __attribute__((packed)) // 0x0102
 {
     uint8_t supply_projectile_id;
     uint8_t supply_robot_id;
@@ -72,7 +73,7 @@ typedef struct __attribute__((packed)) //0x0102
     uint8_t supply_projectile_num;
 } ext_supply_projectile_action_t;
 
-typedef struct __attribute__((packed)) //0x0103
+typedef struct __attribute__((packed)) // 0x0103
 {
     uint8_t supply_projectile_id;
     uint8_t supply_robot_id;
@@ -84,7 +85,7 @@ typedef struct __attribute__((packed))
     uint8_t level;
     uint8_t foul_robot_id;
 } ext_referee_warning_t;
-typedef struct __attribute__((packed)) //0x0201
+typedef struct __attribute__((packed)) // 0x0201
 {
     uint8_t robot_id;
     uint8_t robot_level;
@@ -99,7 +100,7 @@ typedef struct __attribute__((packed)) //0x0201
     uint8_t mains_power_shooter_output : 1;
 } ext_game_robot_state_t;
 
-typedef struct __attribute__((packed)) //0x0202
+typedef struct __attribute__((packed)) // 0x0202
 {
     uint16_t chassis_volt;
     uint16_t chassis_current;
@@ -109,7 +110,7 @@ typedef struct __attribute__((packed)) //0x0202
     uint16_t shooter_heat1;
 } ext_power_heat_data_t;
 
-typedef struct __attribute__((packed)) //0x0203
+typedef struct __attribute__((packed)) // 0x0203
 {
     float x;
     float y;
@@ -117,24 +118,24 @@ typedef struct __attribute__((packed)) //0x0203
     float yaw;
 } ext_game_robot_pos_t;
 
-typedef struct __attribute__((packed)) //0x0204
+typedef struct __attribute__((packed)) // 0x0204
 {
     uint8_t power_rune_buff;
 } ext_buff_musk_t;
 
-typedef struct __attribute__((packed)) //0x0205
+typedef struct __attribute__((packed)) // 0x0205
 {
     uint8_t energy_point;
     uint8_t attack_time;
 } aerial_robot_energy_t;
 
-typedef struct __attribute__((packed)) //0x0206
+typedef struct __attribute__((packed)) // 0x0206
 {
     uint8_t armor_type : 4;
     uint8_t hurt_type : 4;
 } ext_robot_hurt_t;
 
-typedef struct __attribute__((packed)) //0x0207
+typedef struct __attribute__((packed)) // 0x0207
 {
     uint8_t bullet_type;
     uint8_t bullet_freq;
@@ -144,7 +145,7 @@ typedef struct __attribute__((packed))
 {
     uint8_t bullet_remaining_num;
 } ext_bullet_remaining_t;
-typedef struct __attribute__((packed)) //0x0301
+typedef struct __attribute__((packed)) // 0x0301
 {
     uint16_t send_ID;
     uint16_t receiver_ID;
@@ -181,4 +182,5 @@ extern uint8_t get_robot_id(void);
 extern void get_shoot_heat0_limit_and_heat0(uint16_t *heat0_limit, uint16_t *heat0);
 extern void get_shoot_heat1_limit_and_heat1(uint16_t *heat1_limit, uint16_t *heat1);
 extern ext_power_heat_data_t power_heat_data_t;
+
 #endif

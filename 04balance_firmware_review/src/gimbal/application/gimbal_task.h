@@ -1,32 +1,28 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       gimbal_task.c/h
-  * @brief      gimbal control task, because use the euler angle calculated by
-  *             gyro sensor, range (-pi,pi), angle set-point must be in this
-  *             range.gimbal has two control mode, gyro mode and enconde mode
-  *             gyro mode: use euler angle to control, encond mode: use enconde
-  *             angle to control. and has some special mode:cali mode, motionless
-  *             mode.
-  *             完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
-  *             故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
-  *             状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
-  *             状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
-  * @note
+  * @file    gimbal_task.h
+  * @brief   gimbal control task, because use the euler angle calculated by
+  *          gyro sensor, range (-pi,pi), angle set-point must be in this
+  *          range.gimbal has two control mode, gyro mode and enconde mode
+  *          gyro mode: use euler angle to control, encond mode: use enconde
+  *          angle to control. and has some special mode:cali mode, motionless
+  *          mode.
+  *
+  *          完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
+  *          故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
+  *          状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
+  *          状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
+  *
   * @history
   *  Version    Date            Author          Modification
   *  V1.0.0     Dec-26-2018     RM              1. done
   *  V1.1.0     Nov-11-2019     RM              1. add some annotation
-  *
-  @verbatim
-  ==============================================================================
-
-  ==============================================================================
-  @endverbatim
   ****************************(C) COPYRIGHT 2019 DJI****************************
   */
 
 #ifndef GIMBAL_TASK_H
 #define GIMBAL_TASK_H
+
 #include "firmware_types.h"
 #include "can_receive.h"
 #include "pid.h"
@@ -35,12 +31,13 @@
 #include "ins_task.h"
 #include "gimbal_fwd.h"
 
+/* 类型定义 */
 typedef enum
 {
-    GIMBAL_MOTOR_OFF = 0, //电机原始值控制
-    GIMBAL_MOTOR_GYRO,    //电机陀螺仪角度控制
-    GIMBAL_MOTOR_DEBUG,   //专门调试云台，底盘电机失能
-    GIMBAL_INIT,          //电机初始化
+    GIMBAL_MOTOR_OFF = 0, // 电机原始值控制
+    GIMBAL_MOTOR_GYRO,    // 电机陀螺仪角度控制
+    GIMBAL_MOTOR_DEBUG,   // 专门调试云台，底盘电机失能
+    GIMBAL_INIT,          // 电机初始化
 } gimbal_motor_mode_e;
 
 typedef struct
@@ -87,7 +84,6 @@ typedef struct
     float last_self_aim_pitch_angle;
     float self_aim_yaw_angle;
     float last_self_aim_yaw_angle;
-
 } gimbal_motor_t;
 
 struct gimbal_control
@@ -110,47 +106,34 @@ struct gimbal_control
     float vx_set;
 };
 
+/* 对外声明 */
 /**
-  * @brief          return yaw motor data point
-  * @param[in]      none
-  * @retval         yaw motor data point
-  */
-/**
-  * @brief          返回yaw 电机数据指针
-  * @param[in]      none
-  * @retval         yaw电机指针
-  */
+ * @brief 返回yaw 电机数据指针
+ * return yaw motor data point
+ * @return yaw电机指针 / yaw motor data point
+ */
 extern const gimbal_motor_t *get_yaw_motor_point(void);
+
 /**
-  * @brief          return pitch motor data point
-  * @param[in]      none
-  * @retval         pitch motor data point
-  */
-/**
-  * @brief          返回pitch 电机数据指针
-  * @param[in]      none
-  * @retval         pitch
-  */
+ * @brief 返回pitch 电机数据指针
+ * return pitch motor data point
+ * @return pitch / pitch motor data point
+ */
 extern const gimbal_motor_t *get_pitch_motor_point(void);
 
 /**
-  * @brief          gimbal task, osDelay GIMBAL_CONTROL_TIME (1ms)
-  * @param[in]      pvParameters: null
-  * @retval         none
-  */
-/**
-  * @brief          云台任务，间隔 GIMBAL_CONTROL_TIME 1ms
-  * @param[in]      pvParameters: 空
-  * @retval         none
-  */
-
+ * @brief 云台任务，间隔 GIMBAL_CONTROL_TIME 1ms
+ * gimbal task, osDelay GIMBAL_CONTROL_TIME (1ms)
+ * @param[in] pvParameters: 空
+ *            null
+ */
 extern void gimbal_task(void const *pvParameters);
+
 /**
-  * @brief          返回底盘数据指针供CAN_task任务使用
-  * @param[out]     none
-  * @retval         none
-  */
+ * @brief 返回底盘数据指针供CAN_task任务使用
+ */
 extern chassis_data_t *get_chassis_data_point();
+
 extern gimbal_control_t *get_gimbal_data();
 
 #endif

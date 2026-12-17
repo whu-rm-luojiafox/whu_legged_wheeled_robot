@@ -1,17 +1,17 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  * @file       remote_control.c/h
-  * @brief      遥控器处理，遥控器是通过类似SBUS的协议传输，利用DMA传输方式节约CPU
-  *             资源，利用串口空闲中断来拉起处理函数，同时提供一些掉线重启DMA，串口
-  *             的方式保证热插拔的稳定性。
-  * @note       该任务是通过串口中断启动，不是freeRTOS任务
-  * @history
-  *  Version    Date            Author          Modification
-  *  V1.0.0     Dec-26-2018     RM              1. done
-  *  V1.0.0     Nov-11-2019     RM              1. support development board tpye c
-  *
+ * @file    remote_control.c
+ * @brief   遥控器处理，遥控器是通过类似SBUS的协议传输，利用DMA传输方式节约CPU
+ *             资源，利用串口空闲中断来拉起处理函数，同时提供一些掉线重启DMA，串口
+ *             的方式保证热插拔的稳定性。
+ * @note    该任务是通过串口中断启动，不是freeRTOS任务
+ * @history
+ *  Version    Date            Author          Modification
+ *  V1.0.0     Dec-26-2018     RM              1. done
+ *  V1.0.0     Nov-11-2019     RM              1. support development board tpye c
+ *
   ****************************(C) COPYRIGHT 2019 DJI****************************
-  */
+ */
 
 #include "remote_control.h"
 #include "usart.h"
@@ -25,48 +25,46 @@
 
 #include "detect_task.h"
 
-//遥控器出错数据上限
+// 遥控器出错数据上限
 #define RC_CHANNAL_ERROR_VALUE 700
 
-//取正函数
+// 取正函数
 static int16_t RC_abs(int16_t value);
+
 /**
-  * @brief          遥控器协议解析
-  * @param[in]      sbus_buf: 原生数据指针
-  * @param[out]     rc_ctrl: 遥控器数据指
-  * @retval         none
-  */
+ * @brief 遥控器协议解析
+ * @param[in] sbus_buf: 原生数据指针
+ * @param[out] rc_ctrl: 遥控器数据指
+ */
 static void sbus_to_rc(volatile const uint8_t *sbus_buf, RC_ctrl_t *rc_ctrl);
 
-//remote control data
-//遥控器控制变量
+// remote control data
+// 遥控器控制变量
 RC_ctrl_t rc_ctrl;
-//接收原始数据，为18个字节，给了36个字节长度，防止DMA传输越界
+// 接收原始数据，为18个字节，给了36个字节长度，防止DMA传输越界
 static uint8_t sbus_rx_buf[2][SBUS_RX_BUF_NUM];
 
 /**
-  * @brief          遥控器初始化
-  * @param[in]      none
-  * @retval         none
-  */
+ * @brief 遥控器初始化
+ */
 void remote_control_init(void)
 {
     RC_Init(sbus_rx_buf[0], sbus_rx_buf[1], SBUS_RX_BUF_NUM);
 }
+
 /**
-  * @brief          获取遥控器数据指针
-  * @param[in]      none
-  * @retval         遥控器数据指针
-  */
+ * @brief 获取遥控器数据指针
+ * @retval 遥控器数据指针
+ */
 const RC_ctrl_t *get_remote_control_point(void)
 {
     return &rc_ctrl;
 }
 
-//判断遥控器数据是否出错，
+// 判断遥控器数据是否出错，
 uint8_t RC_data_is_error(void)
 {
-    //使用了go to语句 方便出错统一处理遥控器变量数据归零
+    // 使用了go to语句 方便出错统一处理遥控器变量数据归零
     if (RC_abs(rc_ctrl.rc.ch[0]) > RC_CHANNAL_ERROR_VALUE)
     {
         goto error;
@@ -114,15 +112,16 @@ void slove_RC_lost(void)
 {
     RC_restart(SBUS_RX_BUF_NUM);
 }
+
 void slove_data_error(void)
 {
     RC_restart(SBUS_RX_BUF_NUM);
 }
 
-//串口中断
+// 串口中断
 void USART6_IRQHandler(void)
 {
-    if (huart6.Instance->SR & UART_FLAG_RXNE) //接收到数据
+    if (huart6.Instance->SR & UART_FLAG_RXNE) // 接收到数据
     {
         __HAL_UART_CLEAR_PEFLAG(&huart6);
     }
@@ -136,35 +135,35 @@ void USART6_IRQHandler(void)
         {
             /* Current memory buffer used is Memory 0 */
 
-            //disable DMA
-            //失效DMA
+            // disable DMA
+            // 失效DMA
             __HAL_DMA_DISABLE(&hdma_usart6_rx);
 
-            //get receive data length, length = set_data_length - remain_length
-            //获取接收数据长度,长度 = 设定长度 - 剩余长度
+            // get receive data length, length = set_data_length - remain_length
+            // 获取接收数据长度,长度 = 设定长度 - 剩余长度
             this_time_rx_len = SBUS_RX_BUF_NUM - hdma_usart6_rx.Instance->NDTR;
 
-            //reset set_data_lenght
-            //重新设定数据长度
+            // reset set_data_lenght
+            // 重新设定数据长度
             hdma_usart6_rx.Instance->NDTR = SBUS_RX_BUF_NUM;
 
-            //set memory buffer 1
-            //设定缓冲区1
+            // set memory buffer 1
+            // 设定缓冲区1
             hdma_usart6_rx.Instance->CR |= DMA_SxCR_CT;
 
-            //enable DMA
-            //使能DMA
+            // enable DMA
+            // 使能DMA
             __HAL_DMA_ENABLE(&hdma_usart6_rx);
 
             if (this_time_rx_len == RC_FRAME_LENGTH)
             {
-                //判断是遥控器的帧头才处理，否则直接丢弃
+                // 判断是遥控器的帧头才处理，否则直接丢弃
                 if (sbus_rx_buf[0][0] == 0xA9 && sbus_rx_buf[0][1] == 0x53)
                 {
                     if (verify_CRC16_check_sum(sbus_rx_buf[0], RC_FRAME_LENGTH))
                     {
                         sbus_to_rc(sbus_rx_buf[0], &rc_ctrl);
-                        //记录数据接收时间
+                        // 记录数据接收时间
                         detect_hook(DBUS_TOE);
                     }
                 }
@@ -173,35 +172,35 @@ void USART6_IRQHandler(void)
         else
         {
             /* Current memory buffer used is Memory 1 */
-            //disable DMA
-            //失效DMA
+            // disable DMA
+            // 失效DMA
             __HAL_DMA_DISABLE(&hdma_usart6_rx);
 
-            //get receive data length, length = set_data_length - remain_length
-            //获取接收数据长度,长度 = 设定长度 - 剩余长度
+            // get receive data length, length = set_data_length - remain_length
+            // 获取接收数据长度,长度 = 设定长度 - 剩余长度
             this_time_rx_len = SBUS_RX_BUF_NUM - hdma_usart6_rx.Instance->NDTR;
 
-            //reset set_data_lenght
-            //重新设定数据长度
+            // reset set_data_lenght
+            // 重新设定数据长度
             hdma_usart6_rx.Instance->NDTR = SBUS_RX_BUF_NUM;
 
-            //set memory buffer 0
-            //设定缓冲区0
+            // set memory buffer 0
+            // 设定缓冲区0
             DMA1_Stream1->CR &= ~(DMA_SxCR_CT);
 
-            //enable DMA
-            //使能DMA
+            // enable DMA
+            // 使能DMA
             __HAL_DMA_ENABLE(&hdma_usart6_rx);
 
             if (this_time_rx_len == RC_FRAME_LENGTH)
             {
-                //判断是遥控器的帧头才处理，否则直接丢弃
+                // 判断是遥控器的帧头才处理，否则直接丢弃
                 if (sbus_rx_buf[1][0] == 0xA9 && sbus_rx_buf[1][1] == 0x53)
                 {
                     if (verify_CRC16_check_sum(sbus_rx_buf[1], RC_FRAME_LENGTH))
                     {
                         sbus_to_rc(sbus_rx_buf[1], &rc_ctrl);
-                        //记录数据接收时间
+                        // 记录数据接收时间
                         detect_hook(DBUS_TOE);
                     }
                 }
@@ -210,7 +209,7 @@ void USART6_IRQHandler(void)
     }
 }
 
-//取正函数
+// 取正函数
 static int16_t RC_abs(int16_t value)
 {
     if (value > 0)
@@ -222,12 +221,12 @@ static int16_t RC_abs(int16_t value)
         return -value;
     }
 }
+
 /**
-  * @brief          遥控器协议解析
-  * @param[in]      sbus_buf: 原生数据指针
-  * @param[out]     rc_ctrl: 遥控器数据指
-  * @retval         none
-  */
+ * @brief 遥控器协议解析
+ * @param[in] sbus_buf: 原生数据指针
+ * @param[out] rc_ctrl: 遥控器数据指
+ */
 static void sbus_to_rc(volatile const uint8_t *sbus_buf, RC_ctrl_t *rc_ctrl)
 {
     if (sbus_buf == NULL || rc_ctrl == NULL)
@@ -263,8 +262,9 @@ static void sbus_to_rc(volatile const uint8_t *sbus_buf, RC_ctrl_t *rc_ctrl)
     rc_ctrl->rc.ch[3] -= RC_CH_VALUE_OFFSET;
     rc_ctrl->rc.ch[4] -= RC_CH_VALUE_OFFSET;
 }
+
 // 根据说明书重新编写的解析函数
-//void sbus_to_rc(uint8_t* vtm_buf, RC_ctrl_t * rc_ctrl) {
+// void sbus_to_rc(uint8_t* vtm_buf, RC_ctrl_t * rc_ctrl) {
 //    // 1. 验证帧头
 //    if (vtm_buf[0] != 0x09 || vtm_buf[1] != 0x53) {
 //        return; // 帧头错误

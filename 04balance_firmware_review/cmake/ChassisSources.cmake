@@ -42,7 +42,6 @@ set(board_sources
   "${common_dir}/components/devices/ist8310_port.c"
   "${board_dir}/components/devices/oled.c"
   "${board_dir}/components/devices/oled_assets.c"
-  "${board_dir}/bsp/boards/bsp_buzzer.c"
   "${common_dir}/bsp/boards/bsp_can.c"
   "${common_dir}/bsp/boards/bsp_delay.c"
   "${common_dir}/bsp/boards/bsp_flash.c"

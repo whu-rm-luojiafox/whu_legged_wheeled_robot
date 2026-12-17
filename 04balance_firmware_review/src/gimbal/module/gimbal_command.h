@@ -1,5 +1,6 @@
 #ifndef GIMBAL_COMMAND_H
 #define GIMBAL_COMMAND_H
+
 #include <stdint.h>
 #include "gimbal_fwd.h"
 #include "robot_link_types.h"

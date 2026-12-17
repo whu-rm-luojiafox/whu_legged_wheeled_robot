@@ -4,7 +4,7 @@
 
 ## 工程一览
 
-[打开可展开的源码索引](docs/architecture.html) · [开发规范与车型配置](docs/development.md) · [查看模块职责与迁移结果](docs/architecture.md)
+[打开可展开的源码索引](docs/architecture.html) · [云台与公共组件](docs/architecture.html#board-index) · [开发规范与车型配置](docs/development.md) · [查看模块职责与迁移结果](docs/architecture.md)
 
 ![双板目录分布、公共层与底盘主流程](docs/architecture.png)
 
@@ -45,12 +45,14 @@ cmake --build --preset gimbal
 | --- | --- |
 | 底盘一个周期怎样执行 | [chassis_task.c](src/chassis/application/runtime/chassis_task.c)，再看 [chassis_step.c](src/chassis/application/runtime/chassis_step.c) 和 [功能模块](src/chassis/module/) |
 | 上电默认值、起立参数、调试器在线可写量 | [底盘默认配置](src/chassis/config/chassis_config.h)、[起立与恢复参数](src/chassis/module/behavior/chassis_recovery_config.h)、[在线参数及初值](src/chassis/config/chassis_tuning.c) |
-| 云台 IMU 安装校准、姿态估计与温控 | [ins_task.c](src/gimbal/application/ins_task.c) |
-| 电池电压、电量与告警 | [底盘电池采样](src/chassis/application/power/battery_voltage_task.c)、[云台蜂鸣器告警](src/gimbal/application/buzzer_alarm_task.c) |
+| 云台 IMU 安装校准、姿态估计与温控 | [ins_task.c](src/gimbal/application/sensors/ins_task.c) |
+| 云台通用组件与主机测试 | [组件边界与接口说明](docs/gimbal-foundation.md) · `python tests/run.py --foundation-only` |
+| 电池电压、电量与告警 | [底盘电池采样](src/chassis/application/power/battery_voltage_task.c)、[双板声音任务](src/common/application/sound/buzzer_alarm_task.c)、[提示音对照与试听](docs/sound.md) |
+| 输入设备与界面分层 | [RM 2027 型号、接收机资料与接口设计讨论](docs/input-devices.md) |
 | FreeRTOS 任务入口、优先级与栈大小 | [底盘任务注册](platform/stm32f407/chassis/cubemx/Src/freertos.c)、[云台任务注册](platform/stm32f407/gimbal/cubemx/Src/freertos.c) |
 | 底盘控制模块之间如何传递数据 | [底盘控制说明](docs/chassis-control.md) |
 
-两板共同使用的校准、故障检测和遥控器接口在 [common/include](src/common/include/)。校准和检测任务由 [common/application](src/common/application/) 实现，遥控器解码由各板实现。修改云台编译参数从 [gimbal_config.h](src/gimbal/application/gimbal_config.h) 开始，修改云台 IMU 的分车标定值从 [bmi088_calibration.h](src/gimbal/components/devices/bmi088_calibration.h) 开始。
+两板共同使用的校准、故障检测和遥控器接口在 [common/include](src/common/include/)。校准和检测任务由 [common/application](src/common/application/) 实现，遥控器解码由各板实现。修改云台编译参数从 [gimbal_config.h](src/gimbal/config/gimbal_config.h) 开始，修改云台 IMU 的分车标定值从 [bmi088_calibration.h](src/gimbal/components/devices/bmi088_calibration.h) 开始。
 
 任务头文件声明调用方所需的入口、数据类型和共享变量。模块独用的常量放在同目录的 `*_config.h`，内部状态与缓存留在 `.c`。两板共同使用的内部定义跟随组件，例如 [校准存储布局](src/common/application/calibration_internal.h)。可在线写入的底盘参数在 [chassis_tuning.h](src/chassis/config/chassis_tuning.h) 声明，在同名 `.c` 中各定义一次。
 

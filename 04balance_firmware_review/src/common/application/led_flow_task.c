@@ -16,6 +16,7 @@
   */
 #include "led_flow_task.h"
 #include "bsp_led.h"
+#include "buzzer_alarm_task.h"
 #include "cmsis_os.h"
 #include "main.h"
 
@@ -76,6 +77,8 @@ void led_RGB_flow_task(void const *argument)
                 aRGB = ((uint32_t)(alpha)) << 24 | ((uint32_t)(red)) << 16 | ((uint32_t)(green)) << 8 |
                        ((uint32_t)(blue)) << 0;
                 aRGB_led_show(aRGB);
+                if (j % 100u == 0u)
+                    sound_led_heartbeat();
                 osDelay(1);
             }
         }
