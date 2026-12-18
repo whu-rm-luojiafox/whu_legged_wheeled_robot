@@ -28,6 +28,7 @@
   * @retval         none
   */
 extern void INS_task(void const *pvParameters);
+uint8_t ins_feedback_fresh(uint32_t max_age_ms);
 
 /**
   * @brief          校准陀螺仪

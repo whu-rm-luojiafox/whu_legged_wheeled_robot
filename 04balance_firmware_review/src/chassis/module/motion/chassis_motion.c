@@ -54,7 +54,7 @@ static void update_heading(const chassis_motion_state_t *state, const chassis_be
         .dt_s = in->dt_s,
         .allowed =
             in->both_ground && in->mode->chassis_mode == ENABLE_CHASSIS && in->mode->sport_mode != NONE,
-        .auto_inhibited = cmd->auto_flag != 0u || collision,
+        .auto_inhibited = cmd->auto_flag != 0u || collision || !in->odometry->yaw_fresh,
         .relative_deg = in->relative_deg,
         .zero_deg = params->forward_deg,
         .move_deg = ref->speed_m_s != 0.0f ? angle : 0.0f,

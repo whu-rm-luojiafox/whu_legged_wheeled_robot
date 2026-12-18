@@ -131,15 +131,19 @@ float wheel_velocity;
 static void update_velocity(chassis_move_t *chassis, float dt_s)
 {
     /* 本周期 IMU、腿部和接地检测已更新，统一在这里发布速度和里程。 */
-    const uint32_t now = (uint32_t)xTaskGetTickCount();
-    const uint32_t timeout = pdMS_TO_TICKS(20);
+    const uint32_t timeout = pdMS_TO_TICKS(CHASSIS_SENSOR_FRESH_MS);
     const uint32_t tick_l = chassis->foot_motor_L.motor_measure->last_update_time;
     const uint32_t tick_r = chassis->foot_motor_R.motor_measure->last_update_time;
-    const uint8_t wheel_valid =
-        tick_l != 0u && tick_r != 0u && (uint32_t)(now - tick_l) <= timeout &&
-        (uint32_t)(now - tick_r) <= timeout && isfinite(chassis->foot_motor_L.speed) &&
-        isfinite(chassis->foot_motor_R.speed) && chassis->flag_info.suspend_flag_L == ON_GROUND &&
-        chassis->flag_info.suspend_flag_R == ON_GROUND;
+    const uint32_t tick_yaw = chassis->gimbal_yaw_motor.gimbal_motor_measure->last_update_time;
+    /* 最后取 now，避免 CAN 中断跨 tick 时把新样本误算为超时，反复释放位置锁。 */
+    const uint32_t now = (uint32_t)xTaskGetTickCount();
+    chassis_odometry.yaw_fresh = tick_yaw != 0u && now - tick_yaw <= timeout;
+    chassis_odometry.wheels_fresh =
+        tick_l != 0u && tick_r != 0u && now - tick_l <= timeout && now - tick_r <= timeout &&
+        isfinite(chassis->foot_motor_L.speed) && isfinite(chassis->foot_motor_R.speed);
+    const uint8_t wheel_valid = chassis_odometry.wheels_fresh &&
+                                chassis->flag_info.suspend_flag_L == ON_GROUND &&
+                                chassis->flag_info.suspend_flag_R == ON_GROUND;
     wheel_velocity = 0.5f * chassis->foot_motor_L.speed + 0.5f * chassis->foot_motor_R.speed;
     const chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     const float acceleration = forward_acceleration(posture->x_accel, posture->y_accel, posture->z_accel,

@@ -70,6 +70,8 @@ struct chassis_move
 
     /* 本周期的时间、输入快照与最终目标，由控制任务独占。 */
     uint32_t cycle_ms;
+    float neutral_s; /* 失能且反馈稳定、摇杆回中的连续时长。 */
+    uint8_t arm_blockers; /* 1 链路，2 传感器，4 指令，8 未完成失能确认。 */
     chassis_command_t command;
     chassis_reference_t reference;
 };

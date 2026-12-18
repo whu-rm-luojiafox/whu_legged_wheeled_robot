@@ -49,6 +49,7 @@ void chassis_task(void const *pvParameters)
 
         /* 采集本拍输入，计算一次，分组发送一次。 */
         uart_sample_motion(&chassis->command);
+        chassis_odometry.imu_fresh = ins_feedback_fresh(CHASSIS_SENSOR_FRESH_MS);
         chassis_observer_update(chassis, chassis_control_dt_s);
         const uint8_t ready = chassis_motor_mit_ready_mask(chassis_joint_status.fresh_mask);
         chassis_step(chassis, chassis_control_dt_s, ready, chassis_link_status.fresh);

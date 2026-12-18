@@ -10,7 +10,9 @@ enum
 {
     RETRACT_WAIT_TRAJECTORY = 1u << 0,
     RETRACT_WAIT_LENGTH_L = 1u << 1,
-    RETRACT_WAIT_LENGTH_R = 1u << 2
+    RETRACT_WAIT_LENGTH_R = 1u << 2,
+    RETRACT_WAIT_SPEED_L = 1u << 3,
+    RETRACT_WAIT_SPEED_R = 1u << 4
 };
 
 typedef struct
@@ -18,6 +20,7 @@ typedef struct
     bool ready, stalled;
     float direction;
     float progress_angle, no_progress_s;
+    float hold_angle, travel_rad;
     float last_angle; /* 上一拍对地腿角。 */
 } swing_leg_state_t;
 
@@ -26,6 +29,8 @@ typedef struct
     chassis_recovery_stage_e state;
     bool last_key;
     bool after_swing;
+    bool requested;
+    bool righting; /* 本次按键在倒地姿态启动，摆腿时保持 MIT。 */
     uint8_t sync_blockers; /* bit0..3 对应本拍尚未就绪的关节。 */
     uint32_t sync_timeouts;
     float elapsed_s, settled_s;
@@ -36,11 +41,9 @@ typedef struct
     float start_angle_L, start_angle_R, target_angle;
     float force_bias_L, force_bias_R;
     float torque_bias_L, torque_bias_R;
-    float length_error_L, length_error_R; /* 目标 - 实测，m */
+    float length_error_L, length_error_R; /* 各自缩腿终点 - 实测，m */
     float angle_error_L, angle_error_R;   /* 目标 - 实测，rad */
     uint8_t retract_blockers;
-    float hold_force_L, hold_force_R;   /* LQR 接管前最后的径向 PID 力，N */
-    float hold_torque_L, hold_torque_R; /* LQR 接管前最后的虚拟腿角 PD 力矩，N*m */
 } recovery_state_t;
 
 recovery_state_t recovery;
@@ -68,13 +71,15 @@ static bool leg_in_rear_window(float angle)
     return angle >= STARTUP_LEG_ANGLE_MIN_RAD && angle <= STARTUP_LEG_ANGLE_MAX_RAD;
 }
 
-static void update_swing_leg(swing_leg_state_t *swing, const chassis_leg_posture_t *leg, float dt_s)
+static void update_swing_leg(swing_leg_state_t *swing, const chassis_leg_posture_t *leg,
+                             bool allow_ready, float dt_s)
 {
     const float angle = rad_format(leg->leg_angle);
     swing->last_angle = angle;
-    if (!swing->ready && leg_in_rear_window(angle))
+    if (!swing->ready && allow_ready && leg_in_rear_window(angle))
     {
         swing->ready = true;
+        swing->hold_angle = leg->leg_angle_local;
         /* 到位后锁存，等另一条腿到位。 */
         swing->stalled = false;
         swing->no_progress_s = 0.0f;
@@ -83,8 +88,10 @@ static void update_swing_leg(swing_leg_state_t *swing, const chassis_leg_posture
         return;
 
     /* 未到位且局部腿角长期无进展就中止本次动作。 */
-    if (fabsf(rad_format(leg->leg_angle_local - swing->progress_angle)) >= STARTUP_SWING_STALL_PROGRESS_RAD)
+    const float delta = rad_format(leg->leg_angle_local - swing->progress_angle);
+    if (fabsf(delta) >= STARTUP_SWING_STALL_PROGRESS_RAD)
     {
+        swing->travel_rad += delta;
         swing->progress_angle = leg->leg_angle_local;
         swing->no_progress_s = 0.0f;
     }
@@ -146,7 +153,7 @@ static void begin_balance(const chassis_recovery_frame_t *c)
 static swing_leg_state_t begin_swing_leg(const chassis_leg_posture_t *leg)
 {
     const float angle = rad_format(leg->leg_angle);
-    return (swing_leg_state_t){.ready = leg_in_rear_window(angle),
+    return (swing_leg_state_t){.ready = !recovery.righting && leg_in_rear_window(angle),
                                .direction = STARTUP_SWING_DIRECTION,
                                .progress_angle = leg->leg_angle_local,
                                .last_angle = angle};
@@ -168,19 +175,24 @@ static void begin_swing(const chassis_recovery_frame_t *c)
 
 static void update_retract_status(const chassis_posture_info_t *p)
 {
-    recovery.length_error_L = recovery.target_length - p->chassis_posture_L.leg_length;
-    recovery.length_error_R = recovery.target_length - p->chassis_posture_R.leg_length;
+    recovery.length_error_L = fminf(recovery.start_length_L, recovery.target_length) -
+                              p->chassis_posture_L.leg_length;
+    recovery.length_error_R = fminf(recovery.start_length_R, recovery.target_length) -
+                              p->chassis_posture_R.leg_length;
     recovery.angle_error_L =
         rad_format(recovery.start_angle_L - body_leg_angle(&p->chassis_posture_L, false));
     recovery.angle_error_R = rad_format(recovery.start_angle_R - body_leg_angle(&p->chassis_posture_R, true));
     uint8_t blockers = 0u;
     if (recovery.elapsed_s < recovery.retract_time_s)
         blockers |= RETRACT_WAIT_TRAJECTORY;
-    if (!(p->chassis_posture_L.leg_length <= recovery.target_length + STARTUP_LENGTH_TOLERANCE_M))
+    if (!(fabsf(recovery.length_error_L) <= STARTUP_LENGTH_TOLERANCE_M))
         blockers |= RETRACT_WAIT_LENGTH_L;
-    if (!(p->chassis_posture_R.leg_length <= recovery.target_length + STARTUP_LENGTH_TOLERANCE_M))
+    if (!(fabsf(recovery.length_error_R) <= STARTUP_LENGTH_TOLERANCE_M))
         blockers |= RETRACT_WAIT_LENGTH_R;
-    /* 腿角误差仅供观察，不作为缩腿完成或进入 LQR 的门槛。 */
+    if (!(fabsf(p->chassis_posture_L.leg_dlength_jacobian) <= STARTUP_SETTLE_SPEED_M_S))
+        blockers |= RETRACT_WAIT_SPEED_L;
+    if (!(fabsf(p->chassis_posture_R.leg_dlength_jacobian) <= STARTUP_SETTLE_SPEED_M_S))
+        blockers |= RETRACT_WAIT_SPEED_R;
     recovery.retract_blockers = blockers;
 }
 
@@ -209,27 +221,49 @@ static void begin_retract(const chassis_recovery_frame_t *c)
     recovery.torque_bias_L = recovery.torque_bias_R = 0.0f;
 }
 
+static bool fallen(const chassis_posture_info_t *p)
+{
+    return !(fabsf(p->pitch_angle) <= FALL_PITCH_RAD && fabsf(p->roll_angle) <= FALL_ROLL_RAD);
+}
+
+static bool near_upright(const chassis_posture_info_t *p)
+{
+    return fabsf(p->pitch_angle) <= STARTUP_DIRECT_TILT_RAD &&
+           fabsf(p->roll_angle) <= STARTUP_DIRECT_TILT_RAD;
+}
+
+static bool can_balance_directly(const chassis_recovery_frame_t *c)
+{
+    const chassis_posture_info_t *p = c->posture;
+    return both_legs_short(c) && near_upright(p) &&
+           fabsf(p->chassis_posture_L.leg_angle - c->previous_balance_rad) <= STARTUP_DIRECT_LEG_ERROR_RAD &&
+           fabsf(p->chassis_posture_R.leg_angle - c->previous_balance_rad) <= STARTUP_DIRECT_LEG_ERROR_RAD;
+}
+
 static void begin_startup(const chassis_recovery_frame_t *c)
 {
+    /* 前倒时仅 pitch 就能让两腿对地角同时落窗，不能据此跳过扶正。 */
+    recovery.righting = recovery.requested && fallen(c->posture);
     recovery.swing_L = begin_swing_leg(&c->posture->chassis_posture_L);
     recovery.swing_R = begin_swing_leg(&c->posture->chassis_posture_R);
     recovery.swing_direction = STARTUP_SWING_DIRECTION;
-    if (recovery.swing_L.ready && recovery.swing_R.ready)
+    if (!recovery.requested && fallen(c->posture))
+        enter_stage(REC_WAIT);
+    else if (recovery.swing_L.ready && recovery.swing_R.ready)
         begin_retract(c);
-    else if (both_legs_short(c))
+    else if (can_balance_directly(c))
         begin_balance(c);
+    else if (both_legs_short(c) && !recovery.requested)
+        enter_stage(REC_WAIT);
     else
         begin_swing(c);
 }
 
-static void begin_blend(const chassis_recovery_frame_t *c)
+static bool legs_aligned(const chassis_posture_info_t *p)
 {
-    enter_stage(REC_BLEND);
-    recovery.hold_force_L = c->torque->joint_stand_torque_L;
-    recovery.hold_force_R = c->torque->joint_stand_torque_R;
-    recovery.hold_torque_L = c->torque->joint_balancing_torque_L;
-    recovery.hold_torque_R = c->torque->joint_balancing_torque_R;
-    /* 保留腿长 PID 的积分和误差历史，避免接管时丢掉弹簧负载补偿。 */
+    /* 同一拍对地角之差消除共同的 pitch。允许跨越 ±π。 */
+    const float delta = p->chassis_posture_L.leg_angle - p->chassis_posture_R.leg_angle;
+    return isfinite(delta) && fabsf(rad_format(delta)) <= STARTUP_MAX_LEG_SPLIT_RAD;
 }
 
 static void set_retract_references(const chassis_recovery_frame_t *c)
@@ -275,10 +309,14 @@ static void update_sync(const chassis_recovery_frame_t *c, uint8_t mit_ready_mas
         /* 用切换完成后的同一拍反馈锁定起点，绝不沿用摆腿末拍的速度环力矩。 */
         if (!recovery.after_swing)
             begin_startup(c);
-        else if (both_legs_short(c) && !(recovery.swing_L.ready && recovery.swing_R.ready))
+        else if (fallen(c->posture) || (recovery.righting && !near_upright(c->posture)))
+            enter_stage(REC_WAIT);
+        else if (recovery.swing_L.ready && recovery.swing_R.ready && legs_aligned(c->posture))
+            begin_retract(c);
+        else if (can_balance_directly(c))
             begin_balance(c);
         else
-            begin_retract(c);
+            enter_stage(REC_WAIT);
     }
     else if (recovery.elapsed_s >= STARTUP_SYNC_TIMEOUT_S)
     {
@@ -292,16 +330,33 @@ static void advance_recovery(const chassis_recovery_frame_t *c, float dt_s, uint
                              bool pressed)
 {
     const chassis_posture_info_t *p = c->posture;
+    /* 普通摆腿切换至驱动器速度环，只有倒地摆腿要求 MIT 全程就绪。 */
+    const bool moving = recovery.state == REC_SWING || recovery.state == REC_RETRACT ||
+                        recovery.state == REC_BLEND;
+    if ((recovery.state != REC_IDLE || c->mode->chassis_balancing_mode == FOOT_LAUNCHING) &&
+        (c->startup_inhibited || !(dt_s > 0.0f && dt_s <= 0.05f) ||
+         ((recovery.state == REC_WAIT || recovery.state == REC_SYNC) && c->motion_requested) ||
+         (moving && !c->joints_fresh) ||
+         (recovery.state == REC_SWING && recovery.righting && mit_ready_mask != 0x0fu) ||
+         ((recovery.state == REC_RETRACT || recovery.state == REC_BLEND) &&
+          (mit_ready_mask != 0x0fu || !legs_aligned(p)))))
+    {
+        enter_stage(REC_WAIT);
+        return;
+    }
     recovery.elapsed_s += dt_s;
     switch (recovery.state)
     {
     case REC_IDLE:
         if (c->mode->chassis_balancing_mode == FOOT_LAUNCHING)
-            begin_sync(c, false);
-        else if (c->mode->sport_mode != JUMPING_MODE &&
-                 (fabsf(p->pitch_angle) > FALL_PITCH_RAD || fabsf(p->roll_angle) > FALL_ROLL_RAD))
         {
-            if (pressed)
+            recovery.requested = false;
+            begin_sync(c, false);
+        }
+        else if (c->mode->sport_mode != JUMPING_MODE && fallen(p))
+        {
+            recovery.requested = pressed && !c->startup_inhibited && !c->motion_requested;
+            if (recovery.requested)
                 begin_sync(c, false);
             else
                 enter_stage(REC_WAIT);
@@ -310,7 +365,10 @@ static void advance_recovery(const chassis_recovery_frame_t *c, float dt_s, uint
 
     case REC_WAIT:
         if (pressed)
+        {
+            recovery.requested = true;
             begin_sync(c, false);
+        }
         break;
 
     case REC_SYNC:
@@ -318,30 +376,58 @@ static void advance_recovery(const chassis_recovery_frame_t *c, float dt_s, uint
         break;
 
     case REC_SWING:
-        update_swing_leg(&recovery.swing_L, &p->chassis_posture_L, dt_s);
-        update_swing_leg(&recovery.swing_R, &p->chassis_posture_R, dt_s);
+    {
+        const bool upright = near_upright(p);
+        const bool allow_ready = !recovery.righting || upright;
+        update_swing_leg(&recovery.swing_L, &p->chassis_posture_L, allow_ready, dt_s);
+        update_swing_leg(&recovery.swing_R, &p->chassis_posture_R, allow_ready, dt_s);
+        const bool both_ready = recovery.swing_L.ready && recovery.swing_R.ready;
         /* 各腿到位分别锁存，不要求两腿同一拍卡在窄窗口内。 */
-        if ((recovery.swing_L.ready && recovery.swing_R.ready) || both_legs_short(c))
-            begin_sync(c, true);
-        else if (recovery.swing_L.stalled || recovery.swing_R.stalled ||
-                 recovery.elapsed_s >= STARTUP_SWING_TIMEOUT_S)
+        if (recovery.righting)
+        {
+            /* 不允许错过到位窗口后继续绕圈，或到位后倒下仍继续转。 */
+            if (fabsf(recovery.swing_L.travel_rad) >= PI2 || fabsf(recovery.swing_R.travel_rad) >= PI2 ||
+                (fallen(p) && (recovery.swing_L.ready || recovery.swing_R.ready)) ||
+                (both_ready && !legs_aligned(p)))
+            {
+                enter_stage(REC_WAIT);
+                break;
+            }
+            recovery.settled_s = both_ready && upright ? recovery.settled_s + dt_s : 0.0f;
+        }
+        if (recovery.swing_L.stalled || recovery.swing_R.stalled ||
+            recovery.elapsed_s >= STARTUP_SWING_TIMEOUT_S)
             enter_stage(REC_WAIT);
+        else if (recovery.righting ? recovery.settled_s >= STARTUP_SETTLE_TIME_S
+                                   : both_ready || can_balance_directly(c))
+            begin_sync(c, true);
         break;
+    }
 
     case REC_RETRACT:
+        if (recovery.righting && fallen(p))
+        {
+            enter_stage(REC_WAIT);
+            break;
+        }
         update_retract_status(p);
         if (recovery.retract_blockers == 0u)
             recovery.settled_s += dt_s;
         else
             recovery.settled_s = 0.0f;
         if (recovery.settled_s >= STARTUP_SETTLE_TIME_S)
-            begin_blend(c);
+        {
+            if (fallen(p))
+                enter_stage(REC_WAIT);
+            else
+                enter_stage(REC_BLEND);
+        }
         else if (recovery.elapsed_s >= recovery.retract_time_s + STARTUP_PHASE_TIMEOUT_S)
             enter_stage(REC_WAIT);
         break;
 
     case REC_BLEND:
-        if (fabsf(p->pitch_angle) > FALL_PITCH_RAD || fabsf(p->roll_angle) > FALL_ROLL_RAD)
+        if (fallen(p))
             enter_stage(REC_WAIT);
         else if (recovery.elapsed_s >= STARTUP_LQR_BLEND_TIME_S)
         {
@@ -358,7 +444,8 @@ void chassis_recovery_update(const chassis_recovery_frame_t *c, float dt_s, uint
     const chassis_posture_info_t *p = c->posture;
     const bool key = c->command->recovery_flag != 0u;
     const bool pressed = key && !recovery.last_key;
-    recovery.last_key = key;
+    /* 板间超时会把动作位清零，不能把该零值当作人为松键。 */
+    recovery.last_key = key || c->startup_inhibited;
 
     if (c->mode->chassis_mode != ENABLE_CHASSIS)
     {
@@ -397,6 +484,15 @@ static float leg_angle_torque(const chassis_leg_posture_t *leg, bool right_leg, 
                           -STARTUP_LEG_TORQUE_LIMIT_NM, STARTUP_LEG_TORQUE_LIMIT_NM);
 }
 
+static float righting_torque(const swing_leg_state_t *swing, const chassis_leg_posture_t *leg, bool right)
+{
+    if (swing->ready)
+        return leg_angle_torque(leg, right, right ? -swing->hold_angle : swing->hold_angle);
+    const float rate = right ? -leg->leg_gyro_local : leg->leg_gyro_local;
+    return fp32_constrain(RESCUE_RATE_KP * (swing_leg_rate(swing) - rate),
+                          -RESCUE_TORQUE_LIMIT_NM, RESCUE_TORQUE_LIMIT_NM);
+}
+
 static float retract_force(pid_type_def *pid, float length, float target)
 {
     PID_calc(pid, length, target);
@@ -423,27 +519,46 @@ void chassis_recovery_apply(const chassis_recovery_frame_t *c)
         break;
     case REC_SWING:
         clear_commands(t);
+        if (recovery.righting)
+        {
+            /* 只给角向力矩，径向力和轮端保持零，沿用 VMC 的镜像、限幅及斜率限制。 */
+            t->joint_balancing_torque_L = righting_torque(&recovery.swing_L, left, false);
+            t->joint_balancing_torque_R = righting_torque(&recovery.swing_R, right, true);
+            break;
+        }
         c->swing->active = !recovery.swing_L.ready || !recovery.swing_R.ready;
         c->swing->left_rad_s = swing_leg_rate(&recovery.swing_L);
         c->swing->right_rad_s = swing_leg_rate(&recovery.swing_R);
         break;
     case REC_RETRACT:
-        clear_commands(t);
-        t->joint_stand_torque_L = retract_force(&c->pid->left_length, left->leg_length, c->reference->left_m);
-        t->joint_stand_torque_R =
-            retract_force(&c->pid->right_length, right->leg_length, c->reference->right_m);
-        t->joint_balancing_torque_L = leg_angle_torque(left, false, recovery.start_angle_L);
-        t->joint_balancing_torque_R = leg_angle_torque(right, true, recovery.start_angle_R);
-        break;
     case REC_BLEND:
     {
         const float alpha = chassis_recovery_balance_scale();
-        t->joint_stand_torque_L = (1.0f - alpha) * recovery.hold_force_L + alpha * t->joint_stand_torque_L;
-        t->joint_stand_torque_R = (1.0f - alpha) * recovery.hold_force_R + alpha * t->joint_stand_torque_R;
-        t->joint_balancing_torque_L =
-            (1.0f - alpha) * recovery.hold_torque_L + alpha * t->joint_balancing_torque_L;
-        t->joint_balancing_torque_R =
-            (1.0f - alpha) * recovery.hold_torque_R + alpha * t->joint_balancing_torque_R;
+        /* alpha 为零时常规控制器跳过计算，含交接首拍。两条路径每拍只更新一次 PID。 */
+        if (alpha == 0.0f)
+        {
+            clear_commands(t);
+            t->joint_stand_torque_L =
+                retract_force(&c->pid->left_length, left->leg_length, c->reference->left_m);
+            t->joint_stand_torque_R =
+                retract_force(&c->pid->right_length, right->leg_length, c->reference->right_m);
+        }
+        else
+        {
+            /* 继续用当拍 PID 抑制回弹，只渐入伸腿和前馈。 */
+            t->joint_stand_torque_L = (1.0f - alpha) * fminf(c->pid->left_length.out, 0.0f) +
+                                      alpha * t->joint_stand_torque_L;
+            t->joint_stand_torque_R = (1.0f - alpha) * fminf(c->pid->right_length.out, 0.0f) +
+                                      alpha * t->joint_stand_torque_R;
+        }
+        /* 使用与 LQR 同一条回正轨迹，将参考转回机身坐标，实时更新角误差和阻尼。 */
+        const float upright = c->previous_balance_rad - c->posture->pitch_angle;
+        const float angle_l = (1.0f - alpha) * recovery.start_angle_L + alpha * upright;
+        const float angle_r = (1.0f - alpha) * recovery.start_angle_R + alpha * upright;
+        t->joint_balancing_torque_L = (1.0f - alpha) * leg_angle_torque(left, false, angle_l) +
+                                      alpha * t->joint_balancing_torque_L;
+        t->joint_balancing_torque_R = (1.0f - alpha) * leg_angle_torque(right, true, angle_r) +
+                                      alpha * t->joint_balancing_torque_R;
         t->joint_moving_torque_L *= alpha;
         t->joint_moving_torque_R *= alpha;
         t->joint_roll_torque_L *= alpha;

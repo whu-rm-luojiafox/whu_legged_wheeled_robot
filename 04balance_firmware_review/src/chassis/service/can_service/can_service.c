@@ -90,6 +90,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         case CAN_3508_M2_ID:
         case CAN_3508_M3_ID:
         {
+            if (rx_header.DLC != 8u)
+                break;
             uint8_t i = rx_header.StdId - CAN_3508_M1_ID;
             get_motor_measure(&motor_chassis[i], rx_data);
             detect_hook(CHASSIS_MOTOR1_TOE + i);
@@ -138,6 +140,8 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         case CAN_3508_M1_ID:
         case CAN_3508_M2_ID:
         {
+            if (rx_header.DLC != 8u)
+                break;
             uint8_t i = rx_header.StdId - CAN_3508_M1_ID;
             get_motor_measure(&motor_chassis[i], rx_data);
             detect_hook(CHASSIS_MOTOR1_TOE + i);
@@ -146,8 +150,11 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
         }
         case CAN_YAW_MOTOR_ID:
         {
+            if (rx_header.DLC != 8u)
+                break;
             uint8_t i = rx_header.StdId - CAN_3508_M1_ID;
             get_motor_measure(&motor_chassis[i], rx_data);
+            motor_chassis[i].last_update_time = xTaskGetTickCountFromISR();
             break;
         }
         case CAN_TRIGGER_MOTOR_ID:

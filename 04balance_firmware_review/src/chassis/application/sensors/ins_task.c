@@ -187,12 +187,26 @@ static void initialize_imu(void)
     imu_start_dma_flag = 1;
 }
 
+/* 仅在实际取走对应 DMA 样本后刷新。姿态任务优先级高于底盘任务。 */
+static volatile uint32_t gyro_sample_ms, accel_sample_ms;
+static volatile uint8_t gyro_seen, accel_seen;
+
+uint8_t ins_feedback_fresh(uint32_t max_age_ms)
+{
+    const uint32_t gyro_ms = gyro_sample_ms;
+    const uint32_t accel_ms = accel_sample_ms;
+    const uint32_t now = HAL_GetTick();
+    return gyro_seen && accel_seen && now - gyro_ms <= max_age_ms && now - accel_ms <= max_age_ms;
+}
+
 static void consume_imu_samples(void)
 {
     if (gyro_update_flag & (1 << IMU_NOTIFY_SHIFTS))
     {
         gyro_update_flag &= ~(1 << IMU_NOTIFY_SHIFTS);
         BMI088_gyro_read_over(gyro_dma_rx_buf + BMI088_GYRO_RX_BUF_DATA_OFFSET, bmi088_real_data.gyro);
+        gyro_sample_ms = HAL_GetTick();
+        gyro_seen = 1u;
     }
 
     if (accel_update_flag & (1 << IMU_UPDATE_SHIFTS))
@@ -200,6 +214,8 @@ static void consume_imu_samples(void)
         accel_update_flag &= ~(1 << IMU_UPDATE_SHIFTS);
         BMI088_accel_read_over(accel_dma_rx_buf + BMI088_ACCEL_RX_BUF_DATA_OFFSET, bmi088_real_data.accel,
                                &bmi088_real_data.time);
+        accel_sample_ms = HAL_GetTick();
+        accel_seen = 1u;
     }
 
     if (accel_temp_update_flag & (1 << IMU_UPDATE_SHIFTS))

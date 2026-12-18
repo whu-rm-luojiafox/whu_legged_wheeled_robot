@@ -9,6 +9,7 @@ typedef struct
     uint8_t locked;       /* 捕获后固定目标，直到移动指令或控制条件将其释放 */
     uint8_t braking;      /* 松杆后保留有界位置参考，辅助零速反馈制动 */
     float stopped_time_s; /* 实际速度连续低于门限的时长，单位 s */
+    float creep_time_s;   /* 门限附近的连续低速时长，超出慢行范围立即重置。 */
     float reference_m;    /* 输出给 LQR 的位置目标，单位 m */
 } chassis_position_t;
 

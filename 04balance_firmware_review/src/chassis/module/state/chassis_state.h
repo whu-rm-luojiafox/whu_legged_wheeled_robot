@@ -210,6 +210,7 @@ typedef struct
 /* 速度以车体前方为正，单位 m/s。距离是速度对时间的积分，单位 m。 */
 typedef struct
 {
+    uint8_t imu_fresh, wheels_fresh, yaw_fresh;
     uint8_t sample_valid;
     uint8_t stationary_filter;
     float stationary_time_s;

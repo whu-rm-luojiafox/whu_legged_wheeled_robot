@@ -14,6 +14,7 @@ static void release_position_hold(chassis_position_t *state, float distance_m)
 {
     state->locked = 0u;
     state->braking = 0u;
+    state->creep_time_s = 0.0f;
     state->stopped_time_s = 0.0f;
     state->reference_m = distance_m;
 }
@@ -43,8 +44,11 @@ void chassis_position_step(chassis_position_t *state, const chassis_position_inp
     else
         state->stopped_time_s = 0.0f;
 
-    /* 必须连续低速后才捕获停车点，不能因超时在滑行中强制锁定。 */
-    if (state->stopped_time_s >= POSITION_SETTLE_TIME_S)
+    /* 速度在原门限附近波动时走较慢的捕获路径。绝不按松杆总时长锁定。 */
+    state->creep_time_s = fabsf(input->measured_speed_m_s) <= POSITION_CREEP_SPEED_M_S
+                              ? state->creep_time_s + input->dt_s
+                              : 0.0f;
+    if (state->stopped_time_s >= POSITION_SETTLE_TIME_S || state->creep_time_s >= POSITION_CREEP_TIME_S)
     {
         state->reference_m = input->distance_m;
         state->locked = 1u;
