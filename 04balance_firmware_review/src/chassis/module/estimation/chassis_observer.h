@@ -3,6 +3,7 @@
 
 #include "chassis_fwd.h"
 #include "chassis_state.h"
+#include "motor_feedback.h"
 
 extern chassis_odometry_t chassis_odometry;
 typedef struct
@@ -12,9 +13,9 @@ typedef struct
 } chassis_joint_status_t;
 extern chassis_joint_status_t chassis_joint_status;
 
-/* 调用前由任务绑定 IMU 数组。此处绑定电机反馈并清零里程积分。 */
-void chassis_observer_init(chassis_move_t *chassis);
+/* 调用前由任务绑定 IMU 数组。此处读取首帧并清零里程积分。 */
+void chassis_observer_init(chassis_move_t *chassis, const motor_feedback_t *feedback);
 
 /* 每轮先更新反馈与里程估计，再由模式和控制模块读取。 */
-void chassis_observer_update(chassis_move_t *chassis, float dt_s);
+void chassis_observer_update(chassis_move_t *chassis, float dt_s, const motor_feedback_t *feedback);
 #endif

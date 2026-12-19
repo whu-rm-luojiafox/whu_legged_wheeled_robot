@@ -50,22 +50,29 @@ static void update_heading(const chassis_motion_state_t *state, const chassis_be
     else if (angle < -90.0f)
         angle += 180.0f;
 
+    const uint8_t blockers = (!in->link_fresh ? FOLLOW_BLOCK_LINK : 0u) |
+                             (in->link_fresh && cmd->auto_flag ? FOLLOW_BLOCK_AUTO : 0u) |
+                             (!in->odometry->yaw_fresh ? FOLLOW_BLOCK_ENCODER : 0u) |
+                             (collision ? FOLLOW_BLOCK_COLLISION : 0u);
     const chassis_follow_input_t input = {
         .dt_s = in->dt_s,
         .allowed =
             in->both_ground && in->mode->chassis_mode == ENABLE_CHASSIS && in->mode->sport_mode != NONE,
-        .auto_inhibited = cmd->auto_flag != 0u || collision || !in->odometry->yaw_fresh,
+        .auto_inhibited = blockers != 0u,
         .relative_deg = in->relative_deg,
         .zero_deg = params->forward_deg,
         .move_deg = ref->speed_m_s != 0.0f ? angle : 0.0f,
         .yaw_rad = in->posture->yaw_angle_total,
-        .manual_rate_rad_s = cmd->wz_set,
+        .manual_rate_rad_s = fabsf(cmd->wz_set) < CHASSIS_RC_WZ_DEADLINE ? 0.0f : cmd->wz_set,
         .kp_rad_s_per_deg = params->follow_kp,
         .rate_limit_rad_s = params->rate_limit_rad_s,
         .accel_rad_s2 = params->accel_rad_s2,
         .filter_s = params->filter_s,
     };
     chassis_follow_step(state->follow, &input);
+    state->follow->blockers = blockers | (!input.allowed ? FOLLOW_BLOCK_MODE : 0u) |
+                              (state->follow->manual_turning || state->follow->manual_stopping
+                                   ? FOLLOW_BLOCK_MANUAL : 0u);
     ref->yaw_rad = collision ? state->collision->heading_rad : state->follow->angle_ref_rad;
     ref->yaw_rate_rad_s = state->follow->rate_ref_rad_s * params->yaw_scale;
     ref->yaw_owner = collision ? REF_COLLISION : REF_MOTION;

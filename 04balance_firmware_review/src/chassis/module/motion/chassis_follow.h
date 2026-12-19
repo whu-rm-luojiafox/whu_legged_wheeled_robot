@@ -7,12 +7,23 @@
  * 调用顺序：任务填写 input -> chassis_follow_step -> 将两个 ref 交给 LQR。
  * 编码器角差用 deg；底盘连续 yaw 用 rad；转速用 rad/s。 */
 
+enum
+{
+    FOLLOW_BLOCK_LINK = 1u,
+    FOLLOW_BLOCK_AUTO = 2u,
+    FOLLOW_BLOCK_ENCODER = 4u,
+    FOLLOW_BLOCK_COLLISION = 8u,
+    FOLLOW_BLOCK_MODE = 16u,
+    FOLLOW_BLOCK_MANUAL = 32u
+};
+
 /* 状态跨调用保留，首次使用前清零。
  * 自动跟随退出后还可能正在减速，是否已锁定航向看 heading_locked。
  * 跟随角差用 deg，目标航向用 rad。 */
 typedef struct
 {
     uint8_t initialized;       /* 已建立初始航向基准 */
+    uint8_t blockers;          /* 本拍阻止自动跟随的条件，见 FOLLOW_BLOCK_*。 */
     uint8_t auto_following;    /* 云台角差外环正在请求转向 */
     uint8_t manual_turning;    /* 手动转向优先 */
     uint8_t heading_locked;    /* 已锁定停止后的航向 */

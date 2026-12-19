@@ -2,21 +2,10 @@
 #define CHASSIS_ACTUATORS_H
 
 #include "chassis_state.h"
-#include "motor_protocol.h"
 
-/* 电机反馈绑定和输出缓存由观测与发送层使用。 */
+/* 每拍的执行器状态与输出。 */
 typedef struct
 {
-    const motor_measure_t *chassis_motor_measure;
-    fp32 accel;
-    fp32 speed;
-    fp32 speed_set;
-    int16_t give_current;
-} chassis_motor_t;
-
-typedef struct
-{
-    dm_motor_measure_t *motor_measure;
     chassis_motor_mode_e motor_mode, last_motor_mode;
 
     bool_t offline_flag;
@@ -35,7 +24,6 @@ typedef struct
 
 typedef struct
 {
-    motor_measure_t *motor_measure;
     chassis_motor_mode_e motor_mode, last_motor_mode;
 
     bool_t offline_flag;

@@ -112,6 +112,43 @@ def check_foundation(flags):
             subprocess.run([exe], check=True, timeout=15)
 
 
+def check_drivers(flags):
+    test = HOST / "drivers"
+    bsp = COMMON / "bsp/boards"
+    motors = COMMON / "drivers/motor"
+    service = BOARD / "service/can_service"
+    gimbal = ROOT / "src/gimbal"
+    base = [test, COMMON / "include", COMMON / "protocols", bsp, motors]
+    # Device codecs and sampling interfaces must compile without any HAL, RTOS or test stubs.
+    portable = [*flags, "-Werror", "-I" + str(COMMON / "include"), "-I" + str(BOARD / "protocols")]
+    for header in [*sorted(motors.glob("*.h")), BOARD / "drivers/imu/imu_acquisition.h",
+                   gimbal / "drivers/imu/gimbal_imu.h", BOARD / "module/state/motor_feedback.h",
+                   BOARD / "drivers/power/supercap.h", bsp / "bsp_can.h", bsp / "bsp_link_uart.h"]:
+        subprocess.run([*portable, "-x", "c", "-fsyntax-only", "-"],
+                       input=f'#include "{header.as_posix()}"\n' * 2, text=True, check=True)
+    subprocess.run([*portable, "-fsyntax-only", *sorted(motors.glob("*.c")),
+                    BOARD / "drivers/power/supercap.c"], check=True)
+    print("PASS: device codecs and sampling interfaces without MCU or RTOS headers", flush=True)
+    routing = [test / "can_test.c", bsp / "bsp_can.c", motors / "dji_motor.c"]
+    cases = [
+        ("link", "GIMBAL", [], [test / "link_test.c", bsp / "bsp_link_uart.c"]),
+        ("imu", "CHASSIS", [BOARD / "drivers/imu", COMMON / "drivers/imu"],
+         [test / "imu_test.c", BOARD / "drivers/imu/imu_acquisition.c", BOARD / "drivers/imu/bmi088_driver.c"]),
+        ("gimbal_can", "GIMBAL", [gimbal / "board", gimbal / "service/can_service"],
+         [*routing, gimbal / "service/can_service/can_receive.c"]),
+        ("chassis_can", "CHASSIS", [BOARD / "board", BOARD / "protocols", BOARD / "module/state",
+                                   BOARD / "drivers/power", service],
+         [*routing, service / "can_service.c", service / "joint_drive.c", motors / "dm_motor.c",
+          motors / "ht_motor.c", motors / "lk_motor.c", BOARD / "drivers/power/supercap.c"]),
+    ]
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, board, includes, files in cases:
+            exe = Path(tmp) / (name + ".exe")
+            subprocess.run([*flags, "-Werror", "-DROBOT_BOARD_" + board,
+                            *("-I" + str(p) for p in [*base, *includes]), *files, "-o", exe], check=True)
+            subprocess.run([exe], check=True, timeout=15)
+
+
 def run_tests(compiler, foundation_only=False):
     local = ROOT / "build/host-cc.txt"
     if not compiler and local.is_file():
@@ -124,6 +161,7 @@ def run_tests(compiler, foundation_only=False):
     if foundation_only:
         return
     check_module_dependencies()
+    check_drivers([cc, "-std=c11", "-O2", "-fshort-enums", "-Wall"])
     modules = [BOARD / "module" / name for name in ("state", "motion", "estimation", "behavior", "control")]
     # Compile portable modules with neither application nor hardware include directories.
     pure_includes = [HOST, COMMON / "include", COMMON / "protocols", BOARD / "config",
@@ -141,9 +179,9 @@ def run_tests(compiler, foundation_only=False):
     common_flags = [cc, "-std=c11", "-O2", "-fshort-enums", "-Wall",
                     "-Werror=implicit-function-declaration", "-fno-strict-aliasing"]
     portable = [*common_flags, *("-I" + str(p) for p in pure_includes)]
-    includes = [COMMON / "bsp/boards", *(BOARD / name for name in (
+    includes = [COMMON / "bsp/boards", COMMON / "drivers/motor", *(BOARD / name for name in (
         "service", "application/runtime", "application/communication", "protocols",
-        "service/can_service", "components/devices"))]
+        "service/can_service"))]
     flags = [*portable, *("-I" + str(p) for p in includes)]
     support = [COMMON / "components/controller/pid.c", BOARD / "components/algorithm/user_lib.c"]
     # Link both sides separately. A new cross-call must fail even if it bypasses the header checks.

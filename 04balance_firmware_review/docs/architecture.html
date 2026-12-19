@@ -66,44 +66,50 @@ summary b{margin-left:auto}
 <section id="overview" aria-label="当前目录与执行顺序">
 <header>
   <div><div class="label">04BALANCE_FIRMWARE_REVIEW　/　STM32F407</div><h1>双板固件工程一览</h1></div>
-  <div><a href="#groups" class="label">底盘目录与源码索引 ↓</a><p>双板目录 · 2026-12-12</p></div>
+  <div><a href="#groups" class="label">底盘目录与源码索引 ↓</a><p>双板目录 · 设备驱动与板级接口</p></div>
 </header>
-<div class="root"><a href="../src/"><code>src/</code>　246 个文件</a></div>
+<div class="root"><a href="../src/"><code>src/</code>　270 个文件</a></div>
 <div class="branch"></div>
 <div class="grid">
 <article>
-  <h3 class="row"><a href="../src/chassis/"><code>chassis/</code>　底盘</a><b>114</b></h3>
+  <h3 class="row"><a href="../src/chassis/"><code>chassis/</code>　底盘</a><b>125</b></h3>
   <div class="list">
     <a class="hot" href="../src/chassis/application/"><code>application</code><span>任务与调度</span><b>28</b></a>
-    <a class="hot" href="../src/chassis/module/"><code>module</code><span>状态与控制</span><b>37</b></a>
+    <a class="hot" href="../src/chassis/module/"><code>module</code><span>状态与控制</span><b>39</b></a>
     <a href="../src/chassis/config/"><code>config</code><span>共享参数</span><b>5</b></a>
-    <a href="../src/chassis/components/"><code>components</code><span>算法与设备</span><b>32</b></a>
-    <a href="../src/chassis/service/"><code>service</code><span>收发与估计</span><b>6</b></a>
+    <a href="../src/chassis/components/"><code>components</code><span>算法与组件</span><b>23</b></a>
+    <a href="../src/chassis/service/"><code>service</code><span>收发与估计</span><b>11</b></a>
     <a href="../src/chassis/bsp/"><code>bsp</code><span>板级接口</span><b>3</b></a>
     <a href="../src/chassis/protocols/"><code>protocols</code><span>接口协议</span><b>3</b></a>
+    <a href="../src/chassis/drivers/"><code>drivers</code><span>设备驱动</span><b>12</b></a>
+    <a href="../src/chassis/board/"><code>board</code><span>总线映射</span><b>1</b></a>
   </div>
   <footer><a href="../cmake/ChassisSources.cmake"><code>ChassisSources.cmake</code> ↗</a></footer>
 </article>
 <article>
-  <h3 class="row"><a href="../src/common/"><code>common/</code>　双板共用</a><b>63</b></h3>
+  <h3 class="row"><a href="../src/common/"><code>common/</code>　双板共用</a><b>74</b></h3>
   <div class="list">
     <a class="hot" href="#board-index"><code>application</code><span>公共任务</span><b>10</b></a>
     <a href="../src/common/include/"><code>include</code><span>基础类型</span><b>7</b></a>
-    <a href="../src/common/components/"><code>components</code><span>算法与设备</span><b>22</b></a>
+    <a href="../src/common/components/"><code>components</code><span>算法与组件</span><b>16</b></a>
     <a href="../src/common/protocols/"><code>protocols</code><span>板间协议</span><b>4</b></a>
-    <a href="../src/common/bsp/"><code>bsp</code><span>公共接口</span><b>20</b></a>
+    <a href="../src/common/bsp/"><code>bsp</code><span>公共接口</span><b>22</b></a>
+    <a href="../src/common/drivers/"><code>drivers</code><span>设备驱动</span><b>15</b></a>
   </div>
   <footer><a href="../src/common/protocols/robot_link_types.h"><code>robot_link_types.h</code> ↗</a></footer>
 </article>
 <article>
-  <h3 class="row"><a href="../src/gimbal/"><code>gimbal/</code>　云台</a><b>69</b></h3>
+  <h3 class="row"><a href="../src/gimbal/"><code>gimbal/</code>　云台</a><b>71</b></h3>
   <div class="list">
-    <a class="hot" href="#board-index"><code>application</code><span>板上任务</span><b>18</b></a>
+    <a class="hot" href="#board-index"><code>application</code><span>板上任务</span><b>16</b></a>
     <a href="../src/gimbal/config/"><code>config</code><span>板级配置</span><b>1</b></a>
     <a href="../src/gimbal/module/"><code>module</code><span>指令处理</span><b>3</b></a>
-    <a href="../src/gimbal/components/"><code>components</code><span>算法与设备</span><b>31</b></a>
+    <a href="../src/gimbal/components/"><code>components</code><span>算法与组件</span><b>26</b></a>
     <a href="../src/gimbal/bsp/"><code>bsp</code><span>板级接口</span><b>15</b></a>
     <a href="../src/gimbal/IMPORT.json"><code>IMPORT.json</code><span>导入记录</span><b>1</b></a>
+    <a href="../src/gimbal/drivers/"><code>drivers</code><span>设备驱动</span><b>6</b></a>
+    <a href="../src/gimbal/board/"><code>board</code><span>总线映射</span><b>1</b></a>
+    <a href="../src/gimbal/service/"><code>service</code><span>通信服务</span><b>2</b></a>
   </div>
   <footer><a href="../cmake/GimbalSources.cmake"><code>GimbalSources.cmake</code> ↗</a></footer>
 </article>
@@ -129,10 +135,18 @@ summary b{margin-left:auto}
 </section>
 <section id="board-index">
 <div class="row"><h2>云台与公共组件索引</h2><a href="sound.md">提示音对照与试听 ↗</a></div>
-<details><summary><code>communication/</code><span>通信</span><b>5</b></summary><div class="files">
+<details><summary><code>drivers/</code><span>电机、总线与设备映射</span></summary><div class="files">
+<a href="drivers.md">驱动接口与验证</a>
+<a href="../src/common/drivers/motor/">电机协议</a>
+<a href="../src/common/bsp/boards/bsp_can.c">CAN 收发</a>
+<a href="../src/common/bsp/boards/bsp_link_uart.c">板间串口</a>
+<a href="../src/gimbal/service/can_service/can_receive.c">云台 CAN</a>
+<a href="../src/chassis/service/can_service/can_service.c">底盘 CAN</a>
+<a href="../src/chassis/drivers/imu/imu_acquisition.c">IMU 采集</a>
+<a href="../src/chassis/module/state/motor_feedback.h">电机快照</a>
+</div></details>
+<details><summary><code>communication/</code><span>通信</span><b>3</b></summary><div class="files">
 <a href="../src/gimbal/application/communication/">src/gimbal/application/communication/</a>
-<a href="../src/gimbal/application/communication/can_receive.c">can_receive.c</a>
-<a href="../src/gimbal/application/communication/can_receive.h">can_receive.h</a>
 <a href="../src/gimbal/application/communication/remote_control.c">remote_control.c</a>
 <a href="../src/gimbal/application/communication/uart_task.c">uart_task.c</a>
 <a href="../src/gimbal/application/communication/uart_task.h">uart_task.h</a>
@@ -166,13 +180,14 @@ summary b{margin-left:auto}
 <a href="../src/gimbal/components/controller/controller.c">controller.c</a>
 <a href="../src/gimbal/components/controller/controller.h">controller.h</a>
 </div></details>
-<details><summary><code>devices/</code><span>设备驱动</span><b>5</b></summary><div class="files">
-<a href="../src/gimbal/components/devices/">src/gimbal/components/devices/</a>
-<a href="../src/gimbal/components/devices/bmi088_calibration.h">bmi088_calibration.h</a>
-<a href="../src/gimbal/components/devices/bmi088_driver.c">bmi088_driver.c</a>
-<a href="../src/gimbal/components/devices/bmi088_driver.h">bmi088_driver.h</a>
-<a href="../src/gimbal/components/devices/bmi088_port.c">bmi088_port.c</a>
-<a href="../src/gimbal/components/devices/bmi088_port.h">bmi088_port.h</a>
+<details><summary><code>drivers/imu/</code><span>设备驱动</span><b>6</b></summary><div class="files">
+<a href="../src/gimbal/drivers/imu/">src/gimbal/drivers/imu/</a>
+<a href="../src/gimbal/drivers/imu/gimbal_imu.h">gimbal_imu.h</a>
+<a href="../src/gimbal/drivers/imu/bmi088_calibration.h">bmi088_calibration.h</a>
+<a href="../src/gimbal/drivers/imu/bmi088_driver.c">bmi088_driver.c</a>
+<a href="../src/gimbal/drivers/imu/bmi088_driver.h">bmi088_driver.h</a>
+<a href="../src/gimbal/drivers/imu/bmi088_port.c">bmi088_port.c</a>
+<a href="../src/gimbal/drivers/imu/bmi088_port.h">bmi088_port.h</a>
 </div></details>
 <details><summary><code>support/</code><span>内存池与默认接口</span><b>5</b></summary><div class="files">
 <a href="../src/gimbal/components/support/">src/gimbal/components/support/</a>

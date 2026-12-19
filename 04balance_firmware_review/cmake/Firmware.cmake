@@ -55,7 +55,7 @@ target_include_directories(chassis_firmware PRIVATE
   "${common_dir}/include"
   "${common_dir}/protocols"
   "${common_dir}/bsp/boards"
-  "${common_dir}/components/devices"
+  "${common_dir}/drivers/imu"
   "${common_dir}/components/controller"
   "${common_dir}/components/algorithm"
   "${common_dir}/components/algorithm/Include"

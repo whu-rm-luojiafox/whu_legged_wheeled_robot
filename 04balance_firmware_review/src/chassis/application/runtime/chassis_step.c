@@ -45,7 +45,7 @@ void chassis_step_init(chassis_move_t *c)
 }
 
 /* 模式更新后取本拍的行为条件。普通锁位允许部分攀爬阶段，退离只允许常规平衡。 */
-static void plan_targets(chassis_move_t *c, const chassis_parameters_t *params, float dt_s)
+static void plan_targets(chassis_move_t *c, const chassis_parameters_t *params, float dt_s, uint8_t link_fresh)
 {
     const uint8_t left = c->flag_info.suspend_flag_L == ON_GROUND;
     const uint8_t right = c->flag_info.suspend_flag_R == ON_GROUND;
@@ -57,6 +57,7 @@ static void plan_targets(chassis_move_t *c, const chassis_parameters_t *params, 
         .relative_deg = c->gimbal_yaw_motor.relative_angle,
         .dt_s = dt_s,
         .now_ms = c->cycle_ms,
+        .link_fresh = link_fresh,
         .both_ground = left && right,
         .any_ground = left || right,
         .balancing = chassis_is_balancing_on_ground(&c->mode, &c->flag_info, &c->command),
@@ -193,7 +194,7 @@ void chassis_step(chassis_move_t *c, float dt_s, uint8_t mit_mask, uint8_t link_
     c->reference = (chassis_reference_t){0};
     const uint8_t valid = sensors_valid(&c->chassis_posture_info);
     update_mode(c, dt_s, link_fresh, valid);
-    plan_targets(c, params, dt_s);
+    plan_targets(c, params, dt_s, link_fresh);
 
     const chassis_recovery_frame_t recovery_frame = {
         .posture = &c->chassis_posture_info,

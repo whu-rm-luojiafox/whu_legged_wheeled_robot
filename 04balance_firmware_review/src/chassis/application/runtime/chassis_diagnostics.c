@@ -1,5 +1,6 @@
 #include "chassis_diagnostics.h"
 #include "can_service.h"
+#include "joint_drive.h"
 #include "chassis_types.h"
 #include "chassis_recovery.h"
 #include "chassis_observer.h"

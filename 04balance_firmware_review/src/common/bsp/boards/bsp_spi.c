@@ -3,7 +3,7 @@
 #include "bsp_dma_handles.h"
 #include "main.h"
 
-void SPI1_DMA_init(uint32_t tx_buf, uint32_t rx_buf, uint16_t num)
+static void SPI1_DMA_init(uint32_t tx_buf, uint32_t rx_buf, uint16_t num)
 {
     SET_BIT(hspi1.Instance->CR2, SPI_CR2_TXDMAEN);
     SET_BIT(hspi1.Instance->CR2, SPI_CR2_RXDMAEN);
@@ -51,7 +51,7 @@ void SPI1_DMA_init(uint32_t tx_buf, uint32_t rx_buf, uint16_t num)
     __HAL_DMA_SET_COUNTER(&hdma_spi1_tx, num);
 }
 
-void SPI1_DMA_enable(uint32_t tx_buf, uint32_t rx_buf, uint16_t ndtr)
+void bsp_spi1_dma_start(uint8_t *tx_buf, uint8_t *rx_buf, uint16_t ndtr)
 {
     __HAL_DMA_DISABLE(&hdma_spi1_rx);
     __HAL_DMA_DISABLE(&hdma_spi1_tx);
@@ -77,12 +77,33 @@ void SPI1_DMA_enable(uint32_t tx_buf, uint32_t rx_buf, uint16_t ndtr)
     __HAL_DMA_CLEAR_FLAG(hspi1.hdmatx, __HAL_DMA_GET_DME_FLAG_INDEX(hspi1.hdmatx));
     __HAL_DMA_CLEAR_FLAG(hspi1.hdmatx, __HAL_DMA_GET_FE_FLAG_INDEX(hspi1.hdmatx));
 
-    hdma_spi1_rx.Instance->M0AR = rx_buf;
-    hdma_spi1_tx.Instance->M0AR = tx_buf;
+    hdma_spi1_rx.Instance->M0AR = (uint32_t)rx_buf;
+    hdma_spi1_tx.Instance->M0AR = (uint32_t)tx_buf;
 
     __HAL_DMA_SET_COUNTER(&hdma_spi1_rx, ndtr);
     __HAL_DMA_SET_COUNTER(&hdma_spi1_tx, ndtr);
 
     __HAL_DMA_ENABLE(&hdma_spi1_rx);
     __HAL_DMA_ENABLE(&hdma_spi1_tx);
+}
+
+void bsp_spi1_prepare_imu(uint8_t *tx, uint8_t *rx, uint16_t length)
+{
+    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_8;
+    if (HAL_SPI_Init(&hspi1) != HAL_OK)
+        Error_Handler();
+    SPI1_DMA_init((uint32_t)tx, (uint32_t)rx, length);
+}
+
+uint8_t bsp_spi1_dma_busy(void)
+{
+    return ((hspi1.hdmatx->Instance->CR | hspi1.hdmarx->Instance->CR) & DMA_SxCR_EN) != 0;
+}
+
+uint8_t bsp_spi1_take_completion(void)
+{
+    if (__HAL_DMA_GET_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx)) == RESET)
+        return 0;
+    __HAL_DMA_CLEAR_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx));
+    return 1;
 }

@@ -8,6 +8,10 @@
 
 ![双板目录分布、公共层与底盘主流程](docs/architecture.png)
 
+## 底层驱动
+
+[设备 API、板级映射与验证清单](docs/drivers.md) 说明双板的 CAN、IMU、板间串口和每拍快照。共用电机协议在 [common/drivers/motor](src/common/drivers/motor/)，各板的 CAN 分配在 [底盘映射](src/chassis/board/chassis_can_map.h) 和 [云台映射](src/gimbal/board/gimbal_can_map.h)。
+
 ## 本轮底盘版本
 
 [周期调度与起立记录](docs/chassis-startup.md) 说明了指令快照、唯一目标提交点、四关节模式同步和起立波形导出。板上与主机回放共用 [chassis_step.c](src/chassis/application/runtime/chassis_step.c)。本轮从 `c40eb75` 继续拆分控制状态，统一复位与目标来源记录，默认车型为 `balance_04`，见[参数与数据流](docs/chassis-control.md#参数与数据流)。
@@ -52,7 +56,7 @@ cmake --build --preset gimbal
 | FreeRTOS 任务入口、优先级与栈大小 | [底盘任务注册](platform/stm32f407/chassis/cubemx/Src/freertos.c)、[云台任务注册](platform/stm32f407/gimbal/cubemx/Src/freertos.c) |
 | 底盘控制模块之间如何传递数据 | [底盘控制说明](docs/chassis-control.md) |
 
-两板共同使用的校准、故障检测和遥控器接口在 [common/include](src/common/include/)。校准和检测任务由 [common/application](src/common/application/) 实现，遥控器解码由各板实现。修改云台编译参数从 [gimbal_config.h](src/gimbal/config/gimbal_config.h) 开始，修改云台 IMU 的分车标定值从 [bmi088_calibration.h](src/gimbal/components/devices/bmi088_calibration.h) 开始。
+两板共同使用的校准、故障检测和遥控器接口在 [common/include](src/common/include/)。校准和检测任务由 [common/application](src/common/application/) 实现，遥控器解码由各板实现。修改云台编译参数从 [gimbal_config.h](src/gimbal/config/gimbal_config.h) 开始，修改云台 IMU 的分车标定值从 [bmi088_calibration.h](src/gimbal/drivers/imu/bmi088_calibration.h) 开始。
 
 任务头文件声明调用方所需的入口、数据类型和共享变量。模块独用的常量放在同目录的 `*_config.h`，内部状态与缓存留在 `.c`。两板共同使用的内部定义跟随组件，例如 [校准存储布局](src/common/application/calibration_internal.h)。可在线写入的底盘参数在 [chassis_tuning.h](src/chassis/config/chassis_tuning.h) 声明，在同名 `.c` 中各定义一次。
 
