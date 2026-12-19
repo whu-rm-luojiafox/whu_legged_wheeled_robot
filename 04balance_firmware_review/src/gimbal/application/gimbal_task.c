@@ -51,61 +51,39 @@
         }                                                                                                    \
     }
 
-/* 文件级声明 */
-// 云台数据结构体
+/* 保留波形和板间数据的全局符号。 */
 gimbal_control_t gimbal_control;
 
-// PID参数
-static const fp32 Pitch_angle_pid[3] = {PITCH_ANGLE_PID_KP, PITCH_ANGLE_PID_KI, PITCH_ANGLE_PID_KD};
-static const fp32 Pitch_gyro_pid[3] = {PITCH_GYRO_PID_KP, PITCH_GYRO_PID_KI, PITCH_ANGLE_PID_KD};
+static const fp32 pitch_angle_pid_gains[3] = {PITCH_ANGLE_PID_KP, PITCH_ANGLE_PID_KI, PITCH_ANGLE_PID_KD};
+static const fp32 pitch_gyro_pid_gains[3] = {PITCH_GYRO_PID_KP, PITCH_GYRO_PID_KI, PITCH_ANGLE_PID_KD};
 
-// 底盘数据
 chassis_data_t chassis_data;
 InputData *Self_aim_data;
 
-/* 私有函数声明 */
-static void gimbal_init(gimbal_control_t *init);
-static void gimbal_set_mode(gimbal_control_t *set_mode);
-static void gimbal_feedback_update(gimbal_control_t *feedback_update);
-static void gimbal_set_control(gimbal_control_t *set_control);
-static void gimbal_control_loop(gimbal_control_t *control_loop);
+static void gimbal_init(gimbal_control_t *control);
+static void gimbal_update_mode(gimbal_control_t *control);
+static void gimbal_update_feedback(gimbal_control_t *control);
+static void gimbal_update_pitch_reference(gimbal_control_t *control);
+static void gimbal_calculate_pitch_current(gimbal_control_t *control);
 
-/* 任务入口 */
-/* Execution order is intentionally preserved, including the two historical
- * shoot_control_loop calls. Changing their count requires shooting regression. */
+/* 每拍先生成底盘指令，再刷新反馈和计算俯仰输出。 */
 void gimbal_task(void const *pvParameters)
 {
     vTaskDelay(GIMBAL_TASK_INIT_TIME);
 
-    // 云台初始化
     gimbal_init(&gimbal_control);
-
-    // 腿部控制初始化
     gimbal_command_init(&chassis_data);
-
-    // 射击初始化
     shoot_Init();
 
     while (1)
     {
-        // 射击控制
+        /* 保留原有两次调用及各自所在的阶段。 */
         gimbal_control.shoot = shoot_control_loop();
-
-        // 设置底盘控制量
         gimbal_command_update(&gimbal_control, &chassis_data);
-
-        // 设置云台控制模式
-        gimbal_set_mode(&gimbal_control);
-
-        // 云台数据反馈
-        gimbal_feedback_update(&gimbal_control);
-
-        // 设置云台PITCH轴目标角度
-        gimbal_set_control(&gimbal_control);
-
-        // 云台控制PID计算
-        gimbal_control_loop(&gimbal_control);
-
+        gimbal_update_mode(&gimbal_control);
+        gimbal_update_feedback(&gimbal_control);
+        gimbal_update_pitch_reference(&gimbal_control);
+        gimbal_calculate_pitch_current(&gimbal_control);
         gimbal_control.shoot = shoot_control_loop();
 
         CAN_cmd_gimbal(0, -gimbal_control.gimbal_pitch_motor.given_current, 0, 0);
@@ -116,45 +94,45 @@ void gimbal_task(void const *pvParameters)
     }
 }
 
-/* 函数实现 */
-static void gimbal_init(gimbal_control_t *init)
+static void gimbal_init(gimbal_control_t *control)
 {
     // 初始化陀螺仪 遥控器  自瞄数据
-    init->INS = ins_get_state();
-    init->gimbal_INT_angle_point = ins_get_angles();
-    init->gimbal_INT_gyro_point = get_gyro_data_point();
-    init->gimbal_rc_ctrl = get_remote_control_point();
+    control->INS = ins_get_state();
+    control->gimbal_INT_angle_point = ins_get_angles();
+    control->gimbal_INT_gyro_point = get_gyro_data_point();
+    control->gimbal_rc_ctrl = get_remote_control_point();
     Self_aim_data = get_selfaim_data();
 
     // 模式初始化
-    init->gimbal_pitch_motor.gimbal_motor_mode = init->gimbal_yaw_motor.last_gimbal_motor_mode =
+    control->gimbal_pitch_motor.gimbal_motor_mode = control->gimbal_yaw_motor.last_gimbal_motor_mode =
         GIMBAL_MOTOR_OFF;
     chassis_data.shoot_mode_rc = 0;
     chassis_data.chassis_mode = 0;
-    init->gimbal_pitch_motor.absolute_angle_set = init->gimbal_pitch_motor.absolute_angle;
-    init->gimbal_pitch_motor.motor_gyro_set = init->gimbal_pitch_motor.motor_gyro;
-    chassis_data.yaw_angle_set = init->gimbal_yaw_motor.absolute_angle;
+    control->gimbal_pitch_motor.absolute_angle_set = control->gimbal_pitch_motor.absolute_angle;
+    control->gimbal_pitch_motor.motor_gyro_set = control->gimbal_pitch_motor.motor_gyro;
+    chassis_data.yaw_angle_set = control->gimbal_yaw_motor.absolute_angle;
 
     // PID初始化
-    PID_init(&init->gimbal_pitch_motor.gimbal_motor_angle_pid, PID_POSITION, Pitch_angle_pid,
+    PID_init(&control->gimbal_pitch_motor.gimbal_motor_angle_pid, PID_POSITION, pitch_angle_pid_gains,
              PITCH_ANGLE_PID_MAX_OUT, PITCH_ANGLE_PID_MAX_IOUT);
-    PID_init(&init->gimbal_pitch_motor.gimbal_motor_gyro_pid, PID_POSITION, Pitch_gyro_pid,
+    PID_init(&control->gimbal_pitch_motor.gimbal_motor_gyro_pid, PID_POSITION, pitch_gyro_pid_gains,
              PITCH_GYRO_PID_MAX_OUT, PITCH_GYRO_PID_MAX_IOUT);
-    gimbal_feedback_update(init);
+    gimbal_update_feedback(control);
 }
 
-static void gimbal_set_mode(gimbal_control_t *set_mode)
+static void gimbal_update_mode(gimbal_control_t *control)
 {
-    if (set_mode == NULL)
+    if (control == NULL)
     {
         return;
     }
 
-    if (set_mode->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_INIT)
+    gimbal_motor_t *pitch = &control->gimbal_pitch_motor;
+    if (pitch->gimbal_motor_mode == GIMBAL_INIT)
     {
         static uint16_t init_time = 0;
         static uint16_t init_stop_time = 0;
-        if (fabs(set_mode->gimbal_pitch_motor.absolute_angle - INIT_PITCH_SET) < GIMBAL_INIT_ANGLE_ERROR)
+        if (fabs(pitch->absolute_angle - INIT_PITCH_SET) < GIMBAL_INIT_ANGLE_ERROR)
         {
             if (init_stop_time < GIMBAL_INIT_STOP_TIME)
             {
@@ -171,7 +149,7 @@ static void gimbal_set_mode(gimbal_control_t *set_mode)
 
         // 超过初始化最大时间，或者已经稳定到中值一段时间，退出初始化状态开关打下档，或者掉线
         if (init_time < GIMBAL_INIT_TIME && init_stop_time < GIMBAL_INIT_STOP_TIME &&
-            !switch_is_down(set_mode->gimbal_rc_ctrl->rc.s[GIMBAL_MODE_CHANNEL]) && !toe_is_error(DBUS_TOE))
+            !switch_is_down(control->gimbal_rc_ctrl->rc.s[GIMBAL_MODE_CHANNEL]) && !toe_is_error(DBUS_TOE))
         {
             return;
         }
@@ -182,160 +160,166 @@ static void gimbal_set_mode(gimbal_control_t *set_mode)
         }
     }
 
-    if ((set_mode->gimbal_rc_ctrl->rc.s[0] == 0 || toe_is_error(DBUS_TOE)))
+    if (control->gimbal_rc_ctrl->rc.s[GIMBAL_MODE_CHANNEL] == 0 || toe_is_error(DBUS_TOE))
     {
-        set_mode->gimbal_pitch_motor.gimbal_motor_mode = GIMBAL_MOTOR_OFF;
+        pitch->gimbal_motor_mode = GIMBAL_MOTOR_OFF;
     }
-    else if ((set_mode->gimbal_rc_ctrl->rc.s[0] == 1 || set_mode->gimbal_rc_ctrl->rc.s[1] == 2))
+    else if (control->gimbal_rc_ctrl->rc.s[GIMBAL_MODE_CHANNEL] == 1 ||
+             control->gimbal_rc_ctrl->rc.s[GIMBAL_RC_PAUSE_BUTTON] == 2)
     {
         if (gimbal_command_enabled())
         {
-            set_mode->gimbal_pitch_motor.gimbal_motor_mode = GIMBAL_MOTOR_GYRO;
+            pitch->gimbal_motor_mode = GIMBAL_MOTOR_GYRO;
         }
         else
         {
-            set_mode->gimbal_pitch_motor.gimbal_motor_mode = GIMBAL_MOTOR_OFF;
+            pitch->gimbal_motor_mode = GIMBAL_MOTOR_OFF;
         }
     }
 
     // 判断进入init状态机
-    if (set_mode->gimbal_pitch_motor.last_gimbal_motor_mode == GIMBAL_MOTOR_OFF &&
-        set_mode->gimbal_pitch_motor.gimbal_motor_mode != GIMBAL_MOTOR_OFF)
+    if (pitch->last_gimbal_motor_mode == GIMBAL_MOTOR_OFF &&
+        pitch->gimbal_motor_mode != GIMBAL_MOTOR_OFF)
     {
-        set_mode->gimbal_pitch_motor.gimbal_motor_mode = GIMBAL_INIT;
+        pitch->gimbal_motor_mode = GIMBAL_INIT;
     }
-    set_mode->gimbal_pitch_motor.last_gimbal_motor_mode = set_mode->gimbal_pitch_motor.gimbal_motor_mode;
+    pitch->last_gimbal_motor_mode = pitch->gimbal_motor_mode;
 }
 
-static void gimbal_feedback_update(gimbal_control_t *feedback_update)
+/* 同一处更新按键当前值和上一拍值。指令模块在下一拍读取这些字段。 */
+static void gimbal_update_operator_input(gimbal_control_t *control)
 {
-    if (feedback_update == NULL)
+    control->last_press_l = control->press_l;
+    control->press_l = control->gimbal_rc_ctrl->mouse.press_l;
+    control->last_press_r = control->press_r;
+    control->press_r = control->gimbal_rc_ctrl->mouse.press_r;
+    control->lastkeyboard = control->keyboard;
+    control->keyboard = control->gimbal_rc_ctrl->key.v;
+    control->aim_last_press = control->aim_press;
+    control->aim_press = control->gimbal_rc_ctrl->rc.s[GIMBAL_RC_PAUSE_BUTTON];
+}
+
+static void gimbal_update_feedback(gimbal_control_t *control)
+{
+    if (control == NULL)
     {
         return;
     }
 
     // 云台数据更新
-    feedback_update->gimbal_pitch_motor.relative_angle =
-        0; // feedback_update->gimbal_pitch_motor.gimbal_motor_measure->last_ecd;
-    feedback_update->gimbal_pitch_motor.absolute_angle =
-        *(feedback_update->gimbal_INT_angle_point + INS_PITCH_ADDRESS_OFFSET);
-    feedback_update->gimbal_pitch_motor.motor_gyro =
-        *(feedback_update->gimbal_INT_gyro_point + INS_GYRO_Y_ADDRESS_OFFSET);
-    feedback_update->gimbal_yaw_motor.relative_angle =
-        feedback_update->gimbal_yaw_motor.gimbal_motor_measure->last_ecd;
-    feedback_update->gimbal_yaw_motor.absolute_angle = INS.YawTotalAngle;
-    feedback_update->gimbal_yaw_motor.motor_gyro =
-        arm_cos_f32(feedback_update->gimbal_pitch_motor.relative_angle) *
-            (*(feedback_update->gimbal_INT_gyro_point + INS_GYRO_Z_ADDRESS_OFFSET)) -
-        arm_sin_f32(feedback_update->gimbal_pitch_motor.relative_angle) *
-            (*(feedback_update->gimbal_INT_gyro_point + INS_GYRO_X_ADDRESS_OFFSET));
+    control->gimbal_pitch_motor.relative_angle = 0;
+    control->gimbal_pitch_motor.absolute_angle =
+        *(control->gimbal_INT_angle_point + INS_PITCH_ADDRESS_OFFSET);
+    control->gimbal_pitch_motor.motor_gyro =
+        *(control->gimbal_INT_gyro_point + INS_GYRO_Y_ADDRESS_OFFSET);
+    control->gimbal_yaw_motor.relative_angle =
+        control->gimbal_yaw_motor.gimbal_motor_measure->last_ecd;
+    control->gimbal_yaw_motor.absolute_angle = INS.YawTotalAngle;
+    control->gimbal_yaw_motor.motor_gyro =
+        arm_cos_f32(control->gimbal_pitch_motor.relative_angle) *
+            (*(control->gimbal_INT_gyro_point + INS_GYRO_Z_ADDRESS_OFFSET)) -
+        arm_sin_f32(control->gimbal_pitch_motor.relative_angle) *
+            (*(control->gimbal_INT_gyro_point + INS_GYRO_X_ADDRESS_OFFSET));
 
-    // 键鼠数据获取
-    feedback_update->last_press_l = feedback_update->press_l;
-    feedback_update->press_l = feedback_update->gimbal_rc_ctrl->mouse.press_l;
-    feedback_update->last_press_r = feedback_update->press_r;
-    feedback_update->press_r = feedback_update->gimbal_rc_ctrl->mouse.press_r;
-    feedback_update->lastkeyboard = feedback_update->keyboard;
-    feedback_update->keyboard = feedback_update->gimbal_rc_ctrl->key.v;
-    feedback_update->aim_last_press = feedback_update->aim_press;
-    feedback_update->aim_press = feedback_update->gimbal_rc_ctrl->rc.s[1];
+    gimbal_update_operator_input(control);
 
     // 自瞄数据获取
-    feedback_update->gimbal_pitch_motor.last_self_aim_pitch_angle =
-        feedback_update->gimbal_pitch_motor.self_aim_pitch_angle;
-    feedback_update->gimbal_pitch_motor.self_aim_pitch_angle = Self_aim_data->pitch / PI * 180;
-    feedback_update->gimbal_yaw_motor.last_self_aim_yaw_angle =
-        feedback_update->gimbal_yaw_motor.self_aim_yaw_angle;
-    feedback_update->gimbal_yaw_motor.self_aim_yaw_angle = Self_aim_data->yaw / PI * 180;
-    // 模式更新
+    control->gimbal_pitch_motor.last_self_aim_pitch_angle =
+        control->gimbal_pitch_motor.self_aim_pitch_angle;
+    control->gimbal_pitch_motor.self_aim_pitch_angle = Self_aim_data->pitch / PI * 180;
+    control->gimbal_yaw_motor.last_self_aim_yaw_angle =
+        control->gimbal_yaw_motor.self_aim_yaw_angle;
+    control->gimbal_yaw_motor.self_aim_yaw_angle = Self_aim_data->yaw / PI * 180;
 }
 
-static void gimbal_set_control(gimbal_control_t *set_control)
+static void gimbal_update_pitch_reference(gimbal_control_t *control)
 {
+    gimbal_motor_t *pitch = &control->gimbal_pitch_motor;
 #if GIMBAL_RC_INPUT_ENABLED
     static int16_t pitch_channel = 0;
-    rc_deadband_limit(set_control->gimbal_rc_ctrl->rc.ch[PITCH_CHANNEL], pitch_channel, RC_DEADBAND);
+    rc_deadband_limit(control->gimbal_rc_ctrl->rc.ch[PITCH_CHANNEL], pitch_channel, RC_DEADBAND);
 #endif
 
-    if (set_control->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_GYRO &&
+    if (pitch->gimbal_motor_mode == GIMBAL_MOTOR_GYRO &&
         gimbal_command_auto_aim_enabled() == 1)
     {
-        if (set_control->gimbal_pitch_motor.self_aim_pitch_angle == 0)
+        if (pitch->self_aim_pitch_angle == 0)
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set +=
-                pitch_channel * PITCH_RC_SEN + set_control->gimbal_rc_ctrl->mouse.y * PITCH_MOUSE_SEN;
+            pitch->absolute_angle_set +=
+                pitch_channel * PITCH_RC_SEN + control->gimbal_rc_ctrl->mouse.y * PITCH_MOUSE_SEN;
         }
         else
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set =
-                set_control->gimbal_pitch_motor.self_aim_pitch_angle;
+            pitch->absolute_angle_set =
+                pitch->self_aim_pitch_angle;
         }
-        if (set_control->gimbal_pitch_motor.absolute_angle_set < -26)
+        if (pitch->absolute_angle_set < -26)
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set = -26;
+            pitch->absolute_angle_set = -26;
         }
-        else if (set_control->gimbal_pitch_motor.absolute_angle_set > 15)
+        else if (pitch->absolute_angle_set > 15)
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set = 15;
+            pitch->absolute_angle_set = 15;
         }
         else
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set =
-                set_control->gimbal_pitch_motor.absolute_angle_set;
+            pitch->absolute_angle_set =
+                pitch->absolute_angle_set;
         }
     }
-    else if (set_control->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_GYRO &&
+    else if (pitch->gimbal_motor_mode == GIMBAL_MOTOR_GYRO &&
              gimbal_command_auto_aim_enabled() == 0)
     {
-        set_control->gimbal_pitch_motor.absolute_angle_set +=
-            pitch_channel * PITCH_RC_SEN + set_control->gimbal_rc_ctrl->mouse.y * PITCH_MOUSE_SEN;
-        if (set_control->gimbal_pitch_motor.absolute_angle_set < -26)
+        pitch->absolute_angle_set +=
+            pitch_channel * PITCH_RC_SEN + control->gimbal_rc_ctrl->mouse.y * PITCH_MOUSE_SEN;
+        if (pitch->absolute_angle_set < -26)
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set = -26;
+            pitch->absolute_angle_set = -26;
         }
-        else if (set_control->gimbal_pitch_motor.absolute_angle_set > 15)
+        else if (pitch->absolute_angle_set > 15)
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set = 15;
+            pitch->absolute_angle_set = 15;
         }
         else
         {
-            set_control->gimbal_pitch_motor.absolute_angle_set =
-                set_control->gimbal_pitch_motor.absolute_angle_set;
+            pitch->absolute_angle_set =
+                pitch->absolute_angle_set;
         }
     }
-    /* 初始化云台pitch轴角度 */
-    else if (set_control->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_INIT)
+    /* 初始化时使用固定归中参考。 */
+    else if (pitch->gimbal_motor_mode == GIMBAL_INIT)
     {
-        set_control->gimbal_pitch_motor.absolute_angle_set = INIT_PITCH_SET;
+        pitch->absolute_angle_set = INIT_PITCH_SET;
     }
 }
 
-static void gimbal_control_loop(gimbal_control_t *control_loop)
+static void gimbal_calculate_pitch_current(gimbal_control_t *control)
 {
-    if (control_loop->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_OFF)
+    gimbal_motor_t *pitch = &control->gimbal_pitch_motor;
+    if (pitch->gimbal_motor_mode == GIMBAL_MOTOR_OFF)
     {
-        control_loop->gimbal_pitch_motor.given_current = 0;
-        PID_clear(&control_loop->gimbal_pitch_motor.gimbal_motor_angle_pid);
-        PID_clear(&control_loop->gimbal_pitch_motor.gimbal_motor_gyro_pid);
+        pitch->given_current = 0;
+        PID_clear(&pitch->gimbal_motor_angle_pid);
+        PID_clear(&pitch->gimbal_motor_gyro_pid);
     }
-    else if (control_loop->gimbal_pitch_motor.absolute_angle > 90.0f ||
-             control_loop->gimbal_pitch_motor.absolute_angle < -90.0f)
+    else if (pitch->absolute_angle > 90.0f ||
+             pitch->absolute_angle < -90.0f)
     {
-        control_loop->gimbal_pitch_motor.given_current = 0;
-        PID_clear(&control_loop->gimbal_pitch_motor.gimbal_motor_angle_pid);
-        PID_clear(&control_loop->gimbal_pitch_motor.gimbal_motor_gyro_pid);
+        pitch->given_current = 0;
+        PID_clear(&pitch->gimbal_motor_angle_pid);
+        PID_clear(&pitch->gimbal_motor_gyro_pid);
     }
-    else if (control_loop->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_MOTOR_GYRO ||
-             control_loop->gimbal_pitch_motor.gimbal_motor_mode == GIMBAL_INIT)
+    else if (pitch->gimbal_motor_mode == GIMBAL_MOTOR_GYRO ||
+             pitch->gimbal_motor_mode == GIMBAL_INIT)
     {
-        PID_calc(&control_loop->gimbal_pitch_motor.gimbal_motor_angle_pid,
-                 control_loop->gimbal_pitch_motor.absolute_angle,
-                 control_loop->gimbal_pitch_motor.absolute_angle_set);
-        PID_calc(&control_loop->gimbal_pitch_motor.gimbal_motor_gyro_pid,
-                 control_loop->gimbal_pitch_motor.motor_gyro,
+        PID_calc(&pitch->gimbal_motor_angle_pid,
+                 pitch->absolute_angle,
+                 pitch->absolute_angle_set);
+        PID_calc(&pitch->gimbal_motor_gyro_pid,
+                 pitch->motor_gyro,
                  gimbal_control.gimbal_pitch_motor.gimbal_motor_angle_pid.out);
-        control_loop->gimbal_pitch_motor.given_current =
-            (int16_t)(control_loop->gimbal_pitch_motor.gimbal_motor_gyro_pid.out);
+        pitch->given_current =
+            (int16_t)(pitch->gimbal_motor_gyro_pid.out);
     }
 }
 

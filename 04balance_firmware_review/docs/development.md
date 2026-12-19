@@ -5,7 +5,8 @@
 ## 1. 代码放置
 
 - `application/` 负责 RTOS 入口、模块装配和调度顺序。`module/` 保留单板业务、目标计算和状态转换。`service/` 处理设备及通信接口。
-- `components/` 放可独立测试的算法和设备实现。两块板使用同一套数据语义、单位和生命周期时，再把实现抽到 `src/common/`。保留各板独立的源码清单。
+- `board/` 负责板上总线和设备 ID 映射，`bsp/` 负责 MCU 外设操作，`drivers/` 负责设备协议、采集与转换。见[设备接口](drivers.md)。
+- `components/` 放可独立测试的算法、控制器和界面组件。两块板使用同一套数据语义、单位和生命周期时，再把实现抽到 `src/common/`。保留各板独立的源码清单。
 - `platform/` 放 CubeMX 生成代码，手写的初始化接入点放在 `USER CODE` 区域。`third_party/` 和厂商库保持原有结构与格式。
 - 同一功能的实现、接口与专用配置放在同级。实现私有的声明保留在 `.c` 内，公开头文件应能独立包含并可重复包含。
 - 增删文件时检查 [ChassisSources.cmake](../cmake/ChassisSources.cmake)、[GimbalSources.cmake](../cmake/GimbalSources.cmake) 和 [run.py](../tests/run.py)。移动可监视变量时一并迁移按文件设置的编译选项。

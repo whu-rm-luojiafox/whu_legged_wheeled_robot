@@ -1,6 +1,7 @@
 # Maintain source order for the existing link map. Paths are relative to the corresponding source root.
 # The application and components on this board have private include paths.
 set(board_sources
+  "${common_dir}/drivers/motor/dji_motor.c"
   "${board_dir}/module/gimbal_command.c"
 
   # Board support
@@ -17,12 +18,13 @@ set(board_sources
   "${board_dir}/bsp/boards/bsp_rng.c"
   "${common_dir}/bsp/boards/bsp_spi.c"
   "${common_dir}/bsp/boards/bsp_usart.c"
+  "${common_dir}/bsp/boards/bsp_link_uart.c"
   "${board_dir}/bsp/boards/bsp_servo_pwm.c"
   "${board_dir}/bsp/boards/bsp_dwt.c"
   "${board_dir}/bsp/boards/bsp_pwm.c"
 
-  # Application and RTOS tasks
-  "${board_dir}/application/communication/can_receive.c"
+  # CAN routing and RTOS tasks
+  "${board_dir}/service/can_service/can_receive.c"
   "${common_dir}/application/detect_task.c"
   "${board_dir}/application/gimbal_task.c"
   "${common_dir}/application/calibrate_task.c"
@@ -37,10 +39,10 @@ set(board_sources
   "${board_dir}/application/communication/uart_task.c"
 
   # Sensors
-  "${board_dir}/components/devices/bmi088_driver.c"
-  "${board_dir}/components/devices/bmi088_port.c"
-  "${common_dir}/components/devices/ist8310_driver.c"
-  "${common_dir}/components/devices/ist8310_port.c"
+  "${board_dir}/drivers/imu/bmi088_driver.c"
+  "${board_dir}/drivers/imu/bmi088_port.c"
+  "${common_dir}/drivers/imu/ist8310_driver.c"
+  "${common_dir}/drivers/imu/ist8310_port.c"
 
   # Algorithms and shared utilities
   "${board_dir}/components/controller/controller.c"
@@ -61,6 +63,9 @@ set(board_sources
 )
 
 set(board_includes
+  "${board_dir}/service/can_service"
+  "${common_dir}/drivers/motor"
+  "${board_dir}/board"
   "${board_dir}/module"
   "${board_dir}/application"
   "${board_dir}/application/communication"
@@ -69,7 +74,7 @@ set(board_includes
   "${board_dir}/config"
   "${board_dir}/components/controller"
   "${board_dir}/bsp/boards"
-  "${board_dir}/components/devices"
+  "${board_dir}/drivers/imu"
   "${board_dir}/components/algorithm"
   "${board_dir}/components/support"
   "${board_dir}/components/ui"

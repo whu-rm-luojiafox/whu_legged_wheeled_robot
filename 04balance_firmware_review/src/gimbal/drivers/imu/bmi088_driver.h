@@ -11,22 +11,6 @@
 #include "stdint.h"
 #include "main.h"
 
-/* 类型定义 */
-typedef struct
-{
-    float Accel[3];
-
-    float Gyro[3];
-
-    float TempWhenCali;
-    float Temperature;
-
-    float AccelScale;
-    float GyroOffset[3];
-
-    float gNorm;
-} IMU_Data_t;
-
 enum
 {
     BMI088_NO_ERROR = 0x00,
@@ -52,11 +36,5 @@ enum
 /* 对外声明 */
 void BMI088_Init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate);
 extern uint8_t BMI088_init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate);
-extern uint8_t bmi088_accel_init(void);
-extern uint8_t bmi088_gyro_init(void);
-
-extern IMU_Data_t BMI088;
-
-extern void BMI088_Read(IMU_Data_t *bmi088);
 
 #endif

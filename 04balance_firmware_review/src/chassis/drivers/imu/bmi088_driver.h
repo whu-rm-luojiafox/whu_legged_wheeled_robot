@@ -2,7 +2,6 @@
 #define BMI088DRIVER_H
 
 #include "firmware_types.h"
-#include "main.h"
 
 typedef struct __attribute__((packed)) BMI088_RAW_DATA
 {
@@ -54,7 +53,7 @@ extern bool_t bmi088_gyro_self_test(void);
 extern bool_t bmi088_accel_init(void);
 extern bool_t bmi088_gyro_init(void);
 
-extern void BMI088_accel_read_over(uint8_t *rx_buf, fp32 accel[3], fp32 *time);
+extern void BMI088_accel_read_over(const uint8_t rx_buf[6], fp32 accel[3]);
 extern void BMI088_gyro_read_over(uint8_t *rx_buf, fp32 gyro[3]);
 extern void BMI088_temperature_read_over(uint8_t *rx_buf, fp32 *temperate);
 extern void BMI088_read(fp32 gyro[3], fp32 accel[3], fp32 *temperate);

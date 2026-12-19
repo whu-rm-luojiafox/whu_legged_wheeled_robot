@@ -2,23 +2,25 @@
 #include "robot_link_rx.h"
 #include "string.h"
 #include "gimbal_task.h"
-#include "usart.h"
+#include "bsp_link_uart.h"
 #include "cmsis_os.h"
 #include "can_receive.h"
 
 uart_data_t uart_data;
 chassis_data_t *chassis_data_get;
 static robot_link_rx_t link_rx;
-static uint8_t rx_byte;
+volatile uint32_t gimbal_uart_rx_errors, gimbal_uart_tx_errors;
 referee_data_t referee_data;
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+void board_link_error(void)
 {
-    if (huart->Instance != USART1)
-        return;
+    ++gimbal_uart_rx_errors;
+    link_rx.used = 0;
+}
 
+void board_link_byte(uint8_t rx_byte)
+{
     robot_link_rx_push(&link_rx, rx_byte, &referee_data);
-    HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
 }
 
 void uart_task(void const *pvParameters)
@@ -26,11 +28,12 @@ void uart_task(void const *pvParameters)
     uart_data.header.sof1 = ROBOT_LINK_SOF1;
     uart_data.header.sof2 = ROBOT_LINK_SOF2;
     chassis_data_get = get_chassis_data_point();
-    HAL_UART_Receive_IT(&huart1, &rx_byte, 1);
+    bsp_link_start();
     while (1)
     {
         memcpy((uint8_t *)&(uart_data.send_chassis_data), chassis_data_get, sizeof(chassis_data_t));
-        HAL_UART_Transmit_DMA(&huart1, (uint8_t *)&uart_data, sizeof(uart_data_t));
+        if (!bsp_link_write_dma((const uint8_t *)&uart_data, sizeof uart_data))
+            ++gimbal_uart_tx_errors;
         osDelay(10);
     }
 }

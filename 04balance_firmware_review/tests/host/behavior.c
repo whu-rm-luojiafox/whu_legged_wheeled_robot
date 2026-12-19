@@ -18,6 +18,7 @@ static chassis_behavior_input_t input = {.mode = &mode,
                                          .posture = &posture,
                                          .odometry = &odom,
                                          .both_ground = 1u,
+                                         .link_fresh = 1u,
                                          .balancing = 1u,
                                          .dt_s = .004f};
 

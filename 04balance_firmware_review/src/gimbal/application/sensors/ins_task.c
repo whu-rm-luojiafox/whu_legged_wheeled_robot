@@ -7,10 +7,10 @@
  */
 
 #include "ins_task.h"
-#include "bmi088_driver.h"
+#include "gimbal_imu.h"
 #include "controller.h"
 #include "quaternion_ekf.h"
-#include "bsp_pwm.h"
+#include "bsp_imu_pwm.h"
 
 /**
  * @brief IMU 安装角与各轴比例校准参数
@@ -33,6 +33,7 @@ typedef struct
 
 /* 文件级声明 */
 INS_t INS;
+static gimbal_imu_sample_t sample;
 IMU_Param_t IMU_Param;
 PID_t TempCtrl = {0};
 
@@ -61,7 +62,7 @@ void INS_Init(void)
     IMU_QuaternionEKF_Init(10, 0.001, 10000000, 1, 0);
     // imu heat init
     PID_Init(&TempCtrl, 2000, 300, 0, 1000, 20, 0, 0, 0, 0, 0, 0, 0);
-    HAL_TIM_PWM_Start(&htim10, TIM_CHANNEL_1);
+    imu_pwm_start();
 
     INS.AccelLPF = 0.0085;
 }
@@ -69,14 +70,14 @@ void INS_Init(void)
 static void read_calibrated_imu(void)
 {
     /* 先将 IMU 测量值转入机体系，再进行姿态估计和重力补偿。 */
-    BMI088_Read(&BMI088);
+    gimbal_imu_read(&sample);
 
-    INS.Accel[X] = BMI088.Accel[Y];
-    INS.Accel[Y] = -BMI088.Accel[X];
-    INS.Accel[Z] = BMI088.Accel[Z];
-    INS.Gyro[X] = BMI088.Gyro[Y];
-    INS.Gyro[Y] = -BMI088.Gyro[X];
-    INS.Gyro[Z] = BMI088.Gyro[Z];
+    INS.Accel[X] = sample.accel[Y];
+    INS.Accel[Y] = -sample.accel[X];
+    INS.Accel[Z] = sample.accel[Z];
+    INS.Gyro[X] = sample.gyro[Y];
+    INS.Gyro[Y] = -sample.gyro[X];
+    INS.Gyro[Z] = sample.gyro[Z];
 
     /* 应用安装方向和比例校准。 */
     imu_apply_mount_calibration(&IMU_Param, INS.Gyro, INS.Accel);
@@ -239,9 +240,9 @@ static void imu_apply_mount_calibration(IMU_Param_t *param, float gyro[3], float
  */
 static void imu_update_temperature(void)
 {
-    PID_Calculate(&TempCtrl, BMI088.Temperature, RefTemp);
+    PID_Calculate(&TempCtrl, sample.temperature, RefTemp);
 
-    TIM_Set_PWM(&htim10, TIM_CHANNEL_1, float_constrain(float_rounding(TempCtrl.Output), 0, UINT32_MAX));
+    imu_pwm_set_limited(float_constrain(float_rounding(TempCtrl.Output), 0, UINT32_MAX));
 }
 
 /* 独立的四元数积分工具。主观测流程使用 QEKF 更新。 */

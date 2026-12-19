@@ -7,7 +7,7 @@ typedef enum
 {
     REC_IDLE,    /* 正常控制 */
     REC_WAIT,    /* 倒地/动作超时，卸力等待恢复键 */
-    REC_SWING,   /* 普通起立用驱动器速度环，倒地自救用 MIT 摆腿扶正 */
+    REC_SWING,   /* 普通起立和倒地自救均用 MIT，分别锁存左右腿到位角 */
     REC_RETRACT, /* 保持后摆角缩腿，双腿在各自终点稳定后交接 */
     REC_BLEND,   /* 从缩腿控制平滑交给 LQR，同时腿角回站立参考 */
     REC_SYNC     /* 等待四路 MIT 就绪，保留已有状态编号。 */

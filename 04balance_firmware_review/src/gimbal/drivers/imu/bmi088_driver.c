@@ -5,6 +5,7 @@
  */
 
 #include "bmi088_driver.h"
+#include "gimbal_imu.h"
 #include "bmi088_registers.h"
 #include "bmi088_port.h"
 #include "bsp_dwt.h"
@@ -24,7 +25,25 @@ float gyroDiff[3], gNormDiff;
 uint8_t caliOffset = 1;
 int16_t caliCount = 0;
 
-IMU_Data_t BMI088;
+/* 类型定义 */
+typedef struct
+{
+    float Accel[3];
+
+    float Gyro[3];
+
+    float TempWhenCali;
+    float Temperature;
+
+    float AccelScale;
+    float GyroOffset[3];
+
+    float gNorm;
+} IMU_Data_t;
+
+static IMU_Data_t BMI088;
+static uint8_t bmi088_accel_init(void);
+static uint8_t bmi088_gyro_init(void);
 
 /* 宏定义与私有声明 */
 #if defined(BMI088_USE_SPI)
@@ -350,7 +369,7 @@ uint8_t bmi088_gyro_init(void)
     return BMI088_NO_ERROR;
 }
 
-void BMI088_Read(IMU_Data_t *bmi088)
+static void BMI088_Read(IMU_Data_t *bmi088)
 {
     static uint8_t buf[8] = {0, 0, 0, 0, 0, 0};
     static int16_t bmi088_raw_temp;
@@ -440,3 +459,14 @@ static void BMI088_read_muli_reg(uint8_t reg, uint8_t *buf, uint8_t len)
 #elif defined(BMI088_USE_IIC)
 
 #endif
+
+void gimbal_imu_read(gimbal_imu_sample_t *out)
+{
+    BMI088_Read(&BMI088);
+    for (unsigned i = 0; i < 3; ++i)
+    {
+        out->accel[i] = BMI088.Accel[i];
+        out->gyro[i] = BMI088.Gyro[i];
+    }
+    out->temperature = BMI088.Temperature;
+}

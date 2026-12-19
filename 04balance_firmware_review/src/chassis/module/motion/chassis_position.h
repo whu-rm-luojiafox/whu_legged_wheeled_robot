@@ -10,6 +10,7 @@ typedef struct
     uint8_t braking;      /* 松杆后保留有界位置参考，辅助零速反馈制动 */
     float stopped_time_s; /* 实际速度连续低于门限的时长，单位 s */
     float creep_time_s;   /* 门限附近的连续低速时长，超出慢行范围立即重置。 */
+    float creep_start_m;  /* 本次连续低速段的起点，锁定时不追着滑行终点走。 */
     float reference_m;    /* 输出给 LQR 的位置目标，单位 m */
 } chassis_position_t;
 

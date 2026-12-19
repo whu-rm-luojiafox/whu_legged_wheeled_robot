@@ -44,7 +44,6 @@ struct chassis_move
     const chassis_data_t *chassis_data_; /* 旧 UI 使用的原始帧指针。 */
 
     /* 电机状态与 PID 实例 */
-    chassis_motor_t motor_chassis[4];
     pid_type_def motor_speed_pid[4];
     union
     {

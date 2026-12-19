@@ -1,42 +1,36 @@
 #include "chassis_types.h"
-#include "can_service.h"
 #include "chassis_observer.h"
 #include "chassis_contact.h"
 #include "chassis_mode.h"
 #include "kalman_service.h"
 #include "ins_axes.h"
-#include "FreeRTOS.h"
-#include "task.h"
-#include "main.h"
 #include <math.h>
 
 chassis_odometry_t chassis_odometry;
 static chassis_contact_t contact_timers;
 
 chassis_joint_status_t chassis_joint_status;
-static void read_motor_feedback(chassis_move_t *chassis)
+static void read_motor_feedback(chassis_move_t *chassis, const motor_feedback_t *feedback)
 {
-    dm_motor_measure_t sample[4];
-    uint32_t received_ms[4];
     joint_motor_t *joints[4] = {&chassis->joint_motor_1, &chassis->joint_motor_2, &chassis->joint_motor_3,
                                 &chassis->joint_motor_4};
-    CAN_joint_snapshot(sample, chassis_joint_status.sequence, received_ms);
-    const uint32_t now = HAL_GetTick();
+    const joint_feedback_t *sample = feedback->joint;
     chassis_joint_status.fresh_mask = 0u;
     for (unsigned i = 0; i < 4; ++i)
     {
+        chassis_joint_status.sequence[i] = sample[i].sequence;
         chassis_joint_status.state[i] = sample[i].state;
-        joints[i]->position = sample[i].pos;
-        joints[i]->velocity = sample[i].vel;
-        joints[i]->torque_get = sample[i].torque;
-        chassis_joint_status.age_ms[i] = now - received_ms[i];
+        joints[i]->position = sample[i].position_rad;
+        joints[i]->velocity = sample[i].velocity_rad_s;
+        joints[i]->torque_get = sample[i].torque_nm;
+        chassis_joint_status.age_ms[i] = feedback->now_ms - sample[i].received_ms;
         if (chassis_joint_status.sequence[i] && chassis_joint_status.age_ms[i] <= CHASSIS_JOINT_FRESH_MS &&
-            isfinite(sample[i].pos) && isfinite(sample[i].vel) && isfinite(sample[i].torque))
+            isfinite(sample[i].position_rad) && isfinite(sample[i].velocity_rad_s) && isfinite(sample[i].torque_nm))
             chassis_joint_status.fresh_mask |= 1u << i;
     }
-    chassis->foot_motor_L.speed = -chassis->foot_motor_L.motor_measure->speed_rpm * 2 * PI / 60 /
+    chassis->foot_motor_L.speed = -feedback->wheel[0].speed_rpm * 2 * PI / 60 /
                                   CHASSIS_WHEEL_REDUCTION * CHASSIS_WHEEL_RADIUS_M; // rpm -> m/s
-    chassis->foot_motor_R.speed = chassis->foot_motor_R.motor_measure->speed_rpm * 2 * PI / 60 /
+    chassis->foot_motor_R.speed = feedback->wheel[1].speed_rpm * 2 * PI / 60 /
                                   CHASSIS_WHEEL_REDUCTION * CHASSIS_WHEEL_RADIUS_M;
     chassis->chassis_posture_info.foot_speed =
         (chassis->foot_motor_L.speed + chassis->foot_motor_R.speed) / 2.0f;
@@ -108,9 +102,9 @@ static void update_leg_history(chassis_leg_posture_t *leg, float dt_s, uint8_t r
     leg->last_leg_ddlength = leg->leg_ddlength;
 }
 
-static void read_feedback(chassis_move_t *chassis, float dt_s)
+static void read_feedback(chassis_move_t *chassis, float dt_s, const motor_feedback_t *feedback)
 {
-    read_motor_feedback(chassis);
+    read_motor_feedback(chassis, feedback);
     read_imu_feedback(chassis);
     chassis_posture_info_t *posture = &chassis->chassis_posture_info;
     update_ground_angles(posture);
@@ -119,7 +113,7 @@ static void read_feedback(chassis_move_t *chassis, float dt_s)
     update_leg_history(&posture->chassis_posture_R, dt_s, reset);
     //云台相对角度更新
     chassis->gimbal_yaw_motor.relative_angle =
-        theta_format(chassis->gimbal_yaw_motor.gimbal_motor_measure->angle);
+        theta_format(feedback->yaw_deg);
 }
 
 /* ZYX 姿态，车体系 X前/Y左/Z上；水平投影中重力分量为零。 */
@@ -128,15 +122,14 @@ static float forward_acceleration(float ax, float ay, float az, float pitch, flo
     return cosf(pitch) * ax + sinf(pitch) * (sinf(roll) * ay + cosf(roll) * az);
 }
 float wheel_velocity;
-static void update_velocity(chassis_move_t *chassis, float dt_s)
+static void update_velocity(chassis_move_t *chassis, float dt_s, const motor_feedback_t *feedback)
 {
     /* 本周期 IMU、腿部和接地检测已更新，统一在这里发布速度和里程。 */
-    const uint32_t timeout = pdMS_TO_TICKS(CHASSIS_SENSOR_FRESH_MS);
-    const uint32_t tick_l = chassis->foot_motor_L.motor_measure->last_update_time;
-    const uint32_t tick_r = chassis->foot_motor_R.motor_measure->last_update_time;
-    const uint32_t tick_yaw = chassis->gimbal_yaw_motor.gimbal_motor_measure->last_update_time;
-    /* 最后取 now，避免 CAN 中断跨 tick 时把新样本误算为超时，反复释放位置锁。 */
-    const uint32_t now = (uint32_t)xTaskGetTickCount();
+    const uint32_t timeout = CHASSIS_SENSOR_FRESH_MS;
+    const uint32_t tick_l = feedback->wheel[0].received_tick;
+    const uint32_t tick_r = feedback->wheel[1].received_tick;
+    const uint32_t tick_yaw = feedback->yaw_tick;
+    const uint32_t now = feedback->now_tick;
     chassis_odometry.yaw_fresh = tick_yaw != 0u && now - tick_yaw <= timeout;
     chassis_odometry.wheels_fresh =
         tick_l != 0u && tick_r != 0u && now - tick_l <= timeout && now - tick_r <= timeout &&
@@ -173,8 +166,8 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
     const float speed = fused_valid ? result->speed_m_s : (wheel_valid ? wheel_velocity : NAN);
     chassis_odometry.accel_bias_m_s2 = result->accel_bias_m_s2;
     chassis_odometry.fusion_valid = result->valid;
-    chassis_odometry.left_current = chassis->foot_motor_L.motor_measure->given_current;
-    chassis_odometry.right_current = chassis->foot_motor_R.motor_measure->given_current;
+    chassis_odometry.left_current = feedback->wheel[0].current_raw;
+    chassis_odometry.right_current = feedback->wheel[1].current_raw;
     chassis_odometry.sample_valid = isfinite(speed) && isfinite(dt_s) && dt_s > 0.0f && dt_s <= 0.05f;
     chassis_odometry.speed_m_s = chassis_odometry.sample_valid ? speed : 0.0f;
     if (chassis_odometry.sample_valid)
@@ -183,30 +176,22 @@ static void update_velocity(chassis_move_t *chassis, float dt_s)
     chassis->chassis_posture_info.distance_m = chassis_odometry.distance_m;
 }
 
-void chassis_observer_init(chassis_move_t *c)
+void chassis_observer_init(chassis_move_t *c, const motor_feedback_t *feedback)
 {
-    c->joint_motor_1.motor_measure = get_DM_motor_measure_point(0);
-    c->joint_motor_2.motor_measure = get_DM_motor_measure_point(1);
-    c->joint_motor_3.motor_measure = get_DM_motor_measure_point(2);
-    c->joint_motor_4.motor_measure = get_DM_motor_measure_point(3);
-    c->foot_motor_L.motor_measure = get_chassis_motor_measure_point(0);
-    c->foot_motor_R.motor_measure = get_chassis_motor_measure_point(1);
-    c->gimbal_yaw_motor.gimbal_motor_measure = get_yaw_gimbal_motor_measure_point();
-
     chassis_velocity_kf_init(0.0f);
     chassis_odometry = (chassis_odometry_t){0};
     chassis_joint_status = (chassis_joint_status_t){0};
     contact_timers = (chassis_contact_t){0};
     c->flag_info.init_flag = 1;
-    read_feedback(c, 0.0f);
+    read_feedback(c, 0.0f, feedback);
     c->flag_info.init_flag = 0;
     c->gimbal_yaw_motor.relative_angle_init = CHASSIS_GIMBAL_FORWARD_DEG;
 }
 
-void chassis_observer_update(chassis_move_t *c, float dt_s)
+void chassis_observer_update(chassis_move_t *c, float dt_s, const motor_feedback_t *feedback)
 {
-    read_feedback(c, dt_s);
+    read_feedback(c, dt_s, feedback);
     chassis_contact_update(&contact_timers, &c->chassis_posture_info, &c->torque_info, &c->flag_info,
                            c->mode.jumping_stage, c->cycle_ms);
-    update_velocity(c, dt_s);
+    update_velocity(c, dt_s, feedback);
 }

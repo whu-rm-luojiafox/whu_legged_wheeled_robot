@@ -82,4 +82,10 @@ extern const fp32 *get_accel_data_point(void);
   */
 extern const fp32 *get_mag_data_point(void);
 
+typedef struct
+{
+    float angles[3], gyro[3], accel[3];
+} ins_snapshot_t;
+uint8_t ins_snapshot(ins_snapshot_t *out, uint32_t max_age_ms);
+
 #endif

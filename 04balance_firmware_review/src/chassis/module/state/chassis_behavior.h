@@ -15,6 +15,7 @@ typedef struct
     uint32_t now_ms;
     uint8_t both_ground, any_ground;
     uint8_t balancing, allow_hold;
+    uint8_t link_fresh;
 } chassis_behavior_input_t;
 
 #endif

@@ -16,7 +16,14 @@ static void release_position_hold(chassis_position_t *state, float distance_m)
     state->braking = 0u;
     state->creep_time_s = 0.0f;
     state->stopped_time_s = 0.0f;
+    state->creep_start_m = distance_m;
     state->reference_m = distance_m;
+}
+
+static float bounded_stop(float target_m, float distance_m)
+{
+    return fmaxf(distance_m - POSITION_BRAKE_ERROR_LIMIT_M,
+                 fminf(target_m, distance_m + POSITION_BRAKE_ERROR_LIMIT_M));
 }
 
 void chassis_position_step(chassis_position_t *state, const chassis_position_input_t *input)
@@ -37,20 +44,26 @@ void chassis_position_step(chassis_position_t *state, const chassis_position_inp
         state->braking = 1u;
         state->reference_m = input->distance_m;
     }
-    state->reference_m = fmaxf(input->distance_m - POSITION_BRAKE_ERROR_LIMIT_M,
-                               fminf(state->reference_m, input->distance_m + POSITION_BRAKE_ERROR_LIMIT_M));
+    state->reference_m = bounded_stop(state->reference_m, input->distance_m);
     if (fabsf(input->measured_speed_m_s) <= POSITION_SETTLED_SPEED_M_S)
         state->stopped_time_s += input->dt_s;
     else
         state->stopped_time_s = 0.0f;
 
     /* 速度在原门限附近波动时走较慢的捕获路径。绝不按松杆总时长锁定。 */
-    state->creep_time_s = fabsf(input->measured_speed_m_s) <= POSITION_CREEP_SPEED_M_S
-                              ? state->creep_time_s + input->dt_s
-                              : 0.0f;
+    if (fabsf(input->measured_speed_m_s) <= POSITION_CREEP_SPEED_M_S)
+    {
+        if (state->creep_time_s == 0.0f)
+            state->creep_start_m = input->distance_m;
+        state->creep_time_s += input->dt_s;
+    }
+    else
+        state->creep_time_s = 0.0f;
     if (state->stopped_time_s >= POSITION_SETTLE_TIME_S || state->creep_time_s >= POSITION_CREEP_TIME_S)
     {
-        state->reference_m = input->distance_m;
+        /* 保留低速滑行距离对应的位置反馈，高速制动段不计入回拉。 */
+        state->reference_m = bounded_stop(state->creep_start_m, input->distance_m);
         state->locked = 1u;
+        state->braking = 0u;
     }
 }

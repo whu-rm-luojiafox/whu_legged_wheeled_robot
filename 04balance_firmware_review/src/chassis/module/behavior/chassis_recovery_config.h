@@ -9,9 +9,9 @@
 
 /* 起立/自救：双腿的对地角到位后开始缩腿。 */
 #define LEG_SWING_MOTOR_SPEED_RAD_S 0.80f
-/* 倒地自救保持 MIT，按机身局部腿角速度控制。 */
-#define RESCUE_RATE_KP 8.0f            /* N*m/(rad/s) */
-#define RESCUE_TORQUE_LIMIT_NM 8.0f    /* 每侧虚拟腿角力矩 */
+/* 普通起立与倒地自救保持 MIT，按机身局部腿角速度控制。 */
+#define SWING_RATE_KP 8.0f            /* N*m/(rad/s) */
+#define SWING_TORQUE_LIMIT_NM 8.0f    /* 每侧虚拟腿角力矩 */
 #define STARTUP_SWING_DIRECTION (-1.0f) /* 手摆实测：前到后时机身局部角沿负方向跨过 ±π。 */
 #define STARTUP_SWING_TARGET_ANGLE_RAD 1.4f
 #define STARTUP_LEG_ANGLE_MIN_RAD 1.2f /* 摆腿到位窗口使用对地角。 */

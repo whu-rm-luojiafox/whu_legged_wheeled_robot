@@ -1,6 +1,7 @@
 #include "motor_cmd.h"
 #include "chassis_types.h"
 #include "can_service.h"
+#include "joint_drive.h"
 #include "cmsis_os.h"
 #include "chassis_observer.h"
 

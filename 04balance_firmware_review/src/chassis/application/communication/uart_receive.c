@@ -1,32 +1,22 @@
 #include "uart_receive.h"
 #include "robot_link_rx.h"
-#include "usart.h"
+#include "bsp_link_uart.h"
+#include "main.h"
 #include "cmsis_os.h"
 #include "referee.h"
 #include <string.h>
 
 static robot_link_rx_t link_rx;
-static uint8_t rx_byte;
 uart_data_t uart_data;
 static volatile uint32_t chassisPacketTickMs = 0u;
 static volatile uint32_t packet_sequence;
 chassis_link_status_t chassis_link_status;
-volatile uint32_t chassis_uart_arm_errors, chassis_uart_rx_errors;
+volatile uint32_t chassis_uart_rx_errors, chassis_uart_tx_errors;
 
-static void arm_receiver(void)
+void board_link_error(void)
 {
-    if (HAL_UART_Receive_IT(&huart1, &rx_byte, 1) != HAL_OK)
-        ++chassis_uart_arm_errors;
-}
-
-void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
-{
-    if (huart->Instance != USART1)
-        return;
     ++chassis_uart_rx_errors;
-    link_rx.used = 0u;
-    if (huart->RxState == HAL_UART_STATE_READY)
-        arm_receiver();
+    link_rx.used = 0;
 }
 
 /* USART1 的抢占优先级为 5，受 FreeRTOS 临界区屏蔽。只在复制时屏蔽中断。 */
@@ -45,28 +35,25 @@ shoot_data_t *shoot_data_get;
 /*发送数据结构体*/
 referee_data_t referee_data;
 
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+void board_link_byte(uint8_t rx_byte)
 {
-    if (huart->Instance != USART1)
-        return;
-
     if (robot_link_rx_push(&link_rx, rx_byte, &uart_data))
     {
         chassisPacketTickMs = HAL_GetTick();
         ++packet_sequence;
     }
-    arm_receiver();
 }
 
 void uart_start_task(void const *pvParameters)
 {
     referee_data.header.sof1 = ROBOT_LINK_SOF1;
     referee_data.header.sof2 = ROBOT_LINK_SOF2;
-    arm_receiver();
+    bsp_link_start();
     while (1)
     {
         get_shoot_speed(&referee_data.shoot_speed);
-        HAL_UART_Transmit(&huart1, (uint8_t *)&referee_data, sizeof(referee_data_t), 100);
+        if (!bsp_link_write((uint8_t *)&referee_data, sizeof referee_data, 100))
+            ++chassis_uart_tx_errors;
         osDelay(100);
     }
 }

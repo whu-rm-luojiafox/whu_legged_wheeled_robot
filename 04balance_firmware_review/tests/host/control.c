@@ -1,5 +1,6 @@
 #include "main.h"
 #include "can_service.h"
+#include "joint_drive.h"
 #include "chassis_task.h"
 #include "chassis_types.h"
 #include "chassis_mode.h"
@@ -9,6 +10,7 @@
 #include "chassis_climb.h"
 #include "chassis_observer.h"
 #include "chassis_position.h"
+#include "chassis_position_config.h"
 #include "chassis_diagnostics.h"
 #include "motor_cmd.h"
 #include "chassis_step.h"
@@ -167,7 +169,7 @@ static void test_position(void)
         chassis_position_step(&state, &input);
         assert(!state.locked);
     }
-    input.measured_speed_m_s = .121f;
+    input.measured_speed_m_s = POSITION_CREEP_SPEED_M_S + .001f;
     chassis_position_step(&state, &input);
     assert(!state.locked && !state.creep_time_s);
     for (int i = 0; i < 105; ++i)
@@ -176,7 +178,7 @@ static void test_position(void)
         input.distance_m -= .00044f;
         chassis_position_step(&state, &input);
     }
-    assert(state.locked);
+    assert(state.locked && state.reference_m > input.distance_m + .04f);
     const float captured = state.reference_m;
     input.measured_speed_m_s = .15f;
     input.distance_m += .01f;
@@ -368,14 +370,106 @@ static void set_rescue_pose(chassis_posture_info_t *p, float pitch, float local)
     r->leg_angle = -r->leg_angle_local + pitch;
 }
 
-static void start_fallen_swing(chassis_move_t *c)
+/* Use the same mirrored five-bar convention as the observer, with independent leg angles. */
+static void set_upright_legs(chassis_posture_info_t *p, float left, float right, float length)
+{
+    chassis_leg_posture_t *l = &p->chassis_posture_L, *r = &p->chassis_posture_R;
+    const float joint = PI - asinf((length * length + .21f * .21f - .25f * .25f) / (.42f * length));
+    chassis_leg_forward_kinematics(l, -joint + left, 0, joint + left, 0);
+    chassis_leg_forward_kinematics(r, -joint - right, 0, joint - right, 0);
+    assert(fabsf(l->leg_length_raw - length) < .001f && fabsf(r->leg_length_raw - length) < .001f);
+    l->leg_angle = l->leg_angle_local;
+    r->leg_angle = -r->leg_angle_local;
+    l->leg_length = r->leg_length = length;
+}
+
+static void start_upright(chassis_move_t *c, float left, float right, float length)
+{
+    chassis_step_init(c);
+    c->chassis_posture_info = (chassis_posture_info_t){0};
+    set_upright_legs(&c->chassis_posture_info, left, right, length);
+    confirm_off(c);
+    c->command.chassis_mode = CHASSIS_MOVE_ON;
+    step(c, 15);
+    assert(chassis_recovery_stage() == REC_SYNC);
+    assert_zero();
+    new_samples();
+    step(c, 15);
+}
+
+static void test_upright_swing(void)
+{
+    chassis_move_t *c = &chassis_move;
+    for (unsigned scenario = 0; scenario < 6; ++scenario)
+    {
+        const int left_back = scenario % 3 == 1;
+        const int right_back = scenario % 3 == 2;
+        const float length = scenario < 3 ? .18f : .35f;
+        start_upright(c, left_back ? 1.32f : -1.3f, right_back ? 1.32f : -1.3f, length);
+        assert(chassis_recovery_stage() == REC_SWING);
+        assert(!c->swing_velocity_active && !wheel_l && !wheel_r);
+        assert(left_back ? (!drive[1] && !drive[2]) : (drive[1] < 0 && drive[2] < 0));
+        assert(right_back ? (!drive[3] && !drive[4]) : (drive[3] > 0 && drive[4] > 0));
+        for (int i = 1; i <= 1200 && chassis_recovery_stage() == REC_SWING; ++i)
+        {
+            const float angle = -1.3f - .0032f * i;
+            set_upright_legs(&c->chassis_posture_info, left_back ? 1.32f : angle,
+                             right_back ? 1.32f : angle, length);
+            new_samples();
+            step(c, 15);
+            assert(!wheel_l && !wheel_r);
+            for (int id = 1; id <= 4; ++id)
+                assert(modes[id] == DM_CONTROL_MIT && !pending[id] && fabsf(drive[id]) <= 8.0f);
+        }
+        assert(chassis_recovery_stage() == REC_SYNC);
+        assert_zero();
+        step(c, 15);
+        assert(chassis_recovery_stage() == REC_RETRACT);
+        assert(c->reference.left_m <= length && c->reference.right_m <= length);
+    }
+    start_upright(c, 1.32f, 1.32f, .35f);
+    assert(chassis_recovery_stage() == REC_RETRACT);
+    start_upright(c, .2f, .2f, .18f);
+    assert(chassis_recovery_stage() == REC_IDLE && c->mode.chassis_balancing_mode == BALANCING_READY);
+    /* Both legs can be close to trim individually while too far apart for direct balance. */
+    start_upright(c, -.3f, .3f, .18f);
+    assert(chassis_recovery_stage() == REC_SWING);
+    start_upright(c, 1.32f, -1.3f, .35f);
+    set_upright_legs(&c->chassis_posture_info, 1.22f, -1.3f, .35f);
+    step(c, 15);
+    assert(drive[1] > 0 && drive[2] > 0 && drive[3] > 0 && drive[4] > 0);
+    /* Fresh samples alone cannot authorize torque if one MIT channel loses readiness. */
+    new_samples();
+    chassis_step(c, .004f, 13, 1u);
+    transmit(c);
+    assert(chassis_recovery_stage() == REC_WAIT);
+    assert_zero();
+    start_upright(c, -1.3f, 1.32f, .35f);
+    set_upright_legs(&c->chassis_posture_info, -1.3f, 1.22f, .35f);
+    step(c, 15);
+    assert(drive[1] < 0 && drive[2] < 0 && drive[3] < 0 && drive[4] < 0);
+    for (int i = 0; i < 380; ++i)
+    {
+        new_samples();
+        step(c, 15);
+    }
+    assert(chassis_recovery_stage() == REC_WAIT);
+    assert_zero();
+    start_upright(c, -1.3f, 1.32f, .18f);
+    step(c, 13);
+    assert(chassis_recovery_stage() == REC_WAIT);
+    assert_zero();
+    puts("PASS upright short/long front, both split orientations, rear hold, direct balance, MIT loss, stall and stale stop");
+}
+
+static void start_fallen_swing(chassis_move_t *c, float pitch)
 {
     chassis_step_init(c);
     chassis_posture_info_t *p = &c->chassis_posture_info;
     *p = (chassis_posture_info_t){0};
-    set_rescue_pose(p, 1.3f, 0);
-    assert(fabsf(p->chassis_posture_L.leg_angle - 1.3f) < .001f &&
-           fabsf(p->chassis_posture_R.leg_angle - 1.3f) < .001f);
+    set_rescue_pose(p, pitch, 0);
+    assert(fabsf(p->chassis_posture_L.leg_angle - pitch) < .001f &&
+           fabsf(p->chassis_posture_R.leg_angle - pitch) < .001f);
     confirm_off(c);
     c->command.chassis_mode = CHASSIS_MOVE_ON;
     step(c, 15);
@@ -394,7 +488,28 @@ static void test_fallen_swing(void)
 {
     chassis_move_t *c = &chassis_move;
     chassis_posture_info_t *p = &c->chassis_posture_info;
-    start_fallen_swing(c);
+    /* Front fall: reverse only the unified leg direction, keep the motor mirror. */
+    start_fallen_swing(c, 1.3f);
+    assert(drive[1] > 0 && drive[2] > 0 && drive[3] < 0 && drive[4] < 0);
+    chassis_leg_forward_kinematics(&p->chassis_posture_L, -2.55f, .8f, 2.55f, .8f);
+    chassis_leg_forward_kinematics(&p->chassis_posture_R, -2.55f, -.8f, 2.55f, -.8f);
+    step(c, 15);
+    assert(fabsf(c->torque_info.joint_balancing_torque_L) < .001f);
+    assert(fabsf(c->torque_info.joint_balancing_torque_R) < .001f);
+    for (int i = 1; i <= 380; ++i)
+    {
+        set_rescue_pose(p, i < 300 ? 1.3f : -.05f, .0032f * i);
+        step(c, 15);
+        assert(chassis_recovery_stage() == REC_SWING && !wheel_l && !wheel_r);
+        assert(drive[1] > 0 && drive[2] > 0 && drive[3] < 0 && drive[4] < 0);
+    }
+    set_rescue_pose(p, -.05f, 1.35f);
+    for (int i = 0; i < 39; ++i)
+        step(c, 15);
+    assert(chassis_recovery_stage() == REC_RETRACT);
+    puts("PASS front fall positive swing, mirrored motors and no reversal at pitch zero");
+
+    start_fallen_swing(c, -1.3f);
     /* Matching the requested speed must cancel the rate error on both mirrored sides. */
     chassis_leg_forward_kinematics(&p->chassis_posture_L, -2.55f, -.8f, 2.55f, -.8f);
     chassis_leg_forward_kinematics(&p->chassis_posture_R, -2.55f, .8f, 2.55f, .8f);
@@ -403,7 +518,7 @@ static void test_fallen_swing(void)
     assert(fabsf(c->torque_info.joint_balancing_torque_R) < .001f);
     for (int i = 0; i < 80; ++i)
     {
-        set_rescue_pose(p, 1.3f, -.001f * i);
+        set_rescue_pose(p, -1.3f, -.001f * i);
         step(c, 15);
         assert(chassis_recovery_stage() == REC_SWING && !c->swing.active);
         assert(!wheel_l && !wheel_r);
@@ -413,7 +528,7 @@ static void test_fallen_swing(void)
     /* Crossing +/-pi in the local coordinates must not reverse the commanded swing. */
     for (int i = 1; i <= 1500; ++i)
     {
-        set_rescue_pose(p, i < 1300 ? 1.0f : .1f, -.08f - .0032f * i);
+        set_rescue_pose(p, i < 1300 ? -1.0f : .1f, -.08f - .0032f * i);
         step(c, 15);
         assert(chassis_recovery_stage() == REC_SWING && !wheel_l && !wheel_r);
         assert(drive[1] < 0 && drive[2] < 0 && drive[3] > 0 && drive[4] > 0);
@@ -436,17 +551,141 @@ static void test_fallen_swing(void)
     for (int i = 0; i < 510; ++i)
         step(c, 15);
     assert(chassis_recovery_stage() == REC_IDLE);
-    puts("PASS fallen enable, rear-window rescue swing, upright retraction and balance");
+    puts("PASS rear fall negative swing across +/-pi, upright retraction and balance");
+}
+
+static void test_follow_and_stop(void)
+{
+    chassis_move_t *c = &chassis_move;
+    start_upright(c, .2f, .2f, .18f);
+    assert(chassis_recovery_stage() == REC_IDLE);
+    chassis_odometry.sample_valid = 1;
+    c->gimbal_yaw_motor.relative_angle = chassis_parameters.motion.forward_deg + 20.0f;
+    chassis_odometry.yaw_fresh = 1;
+    for (int i = 0; i < 40; ++i)
+        step(c, 15);
+    assert(chassis_follow.auto_following && c->reference.yaw_rate_rad_s > .5f);
+    assert(chassis_position.locked);
+    extern chassis_lqr_feedback_t chassis_lqr_feedback;
+    assert(chassis_lqr_feedback.left_wheel.yaw_rate_nm * chassis_lqr_feedback.right_wheel.yaw_rate_nm < 0);
+    assert(!chassis_follow.blockers);
+    chassis_link_status_t link = {0};
+    chassis_data_t frame = {.chassis_mode = CHASSIS_MOVE_ON, .high_set = .2f, .auto_flag = 1u};
+    chassis_command_update(&c->command, &link, &frame, 1, 100, 100);
+    step(c, 15);
+    assert(!chassis_follow.auto_following && !c->reference.yaw_rate_rad_s);
+    assert(chassis_follow.blockers == FOLLOW_BLOCK_AUTO);
+    frame.auto_flag = 0;
+    chassis_command_update(&c->command, &link, &frame, 2, 110, 110);
+    step(c, 15);
+    assert(chassis_follow.auto_following && !chassis_follow.blockers);
+    chassis_command_update(&c->command, &link, &frame, 2, 110, 211);
+    assert(!link.fresh && c->command.auto_flag);
+    chassis_step(c, .004f, 15, link.fresh);
+    assert(chassis_follow.blockers == FOLLOW_BLOCK_LINK && !c->reference.yaw_rate_rad_s);
+    chassis_command_update(&c->command, &link, &frame, 3, 212, 212);
+    assert(link.fresh && !c->command.auto_flag);
+    chassis_odometry.yaw_fresh = 0;
+    step(c, 15);
+    assert(!chassis_follow.auto_following && !c->reference.yaw_rate_rad_s);
+    assert(chassis_follow.blockers == FOLLOW_BLOCK_ENCODER);
+    chassis_odometry.yaw_fresh = 1;
+    c->gimbal_yaw_motor.relative_angle = chassis_parameters.motion.forward_deg - 20.0f;
+    step(c, 15);
+    assert(chassis_follow.auto_following && c->reference.yaw_rate_rad_s < 0);
+    c->command.wz_set = 1.0f;
+    step(c, 15);
+    assert(chassis_follow.manual_turning && !chassis_follow.auto_following);
+    assert(chassis_follow.blockers == FOLLOW_BLOCK_MANUAL);
+    c->command.wz_set = .46f; /* Below the chassis deadband, including after a manual turn. */
+    c->command.vx_set = 1;
+    for (int i = 0; i < 80; ++i)
+        step(c, 15);
+    assert(chassis_follow.auto_following && c->reference.yaw_rate_rad_s < 0);
+    assert(!chassis_position.locked && c->reference.speed_m_s > 0);
+    c->command.wz_set = 0;
+    c->command.vx_set = 0;
+    chassis_odometry.speed_m_s = .5f;
+    for (int i = 0; i < 100; ++i)
+    {
+        chassis_odometry.distance_m += .002f;
+        step(c, 15);
+        assert(!c->reference.speed_m_s && !chassis_position.locked);
+    }
+    chassis_odometry.speed_m_s = POSITION_CREEP_SPEED_M_S - .01f;
+    for (int i = 0; i < 105; ++i)
+    {
+        chassis_odometry.distance_m += chassis_odometry.speed_m_s * .004f;
+        step(c, 15);
+    }
+    const float hold = c->reference.distance_m;
+    assert(chassis_position.locked && !chassis_position.braking);
+    const float expected = fminf(POSITION_BRAKE_ERROR_LIMIT_M,
+                                 chassis_odometry.speed_m_s * POSITION_CREEP_TIME_S);
+    assert(fabsf(chassis_odometry.distance_m - hold - expected) < .005f);
+    assert(chassis_lqr_feedback.left_wheel.position_nm != 0);
+    chassis_odometry.distance_m += .025f;
+    step(c, 15);
+    assert(c->reference.distance_m == hold);
+    c->command.vx_set = .5f;
+    step(c, 15);
+    assert(!chassis_position.locked && c->reference.distance_m == chassis_odometry.distance_m);
+    chassis_odometry = (chassis_odometry_t){0};
+    puts("PASS yaw follows at rest and moving, manual priority, inhibition, restart and bounded coast hold");
+}
+
+static void test_front_recovery_to_startup(void)
+{
+    chassis_move_t *c = &chassis_move;
+    chassis_posture_info_t *p = &c->chassis_posture_info;
+    for (int split = 0; split < 2; ++split)
+    {
+        start_fallen_swing(c, 1.3f);
+        set_rescue_pose(p, .05f, -1.3f);
+        for (int i = 0; i < 30; ++i)
+            step(c, 15);
+        assert(drive[1] > 0 && drive[3] < 0);
+        set_rescue_pose(p, .45f, -1.3f);
+        step(c, 15);
+        set_upright_legs(p, -1.3f, split ? 1.32f : -1.3f, .30f);
+        p->pitch_angle = 0;
+        for (int i = 0; i < 35; ++i)
+            step(c, 15);
+        assert(drive[1] > 0);
+        for (int i = 0; i < 80; ++i)
+            step(c, 15);
+        assert(chassis_recovery_stage() == REC_SWING && !wheel_l && !wheel_r);
+        assert(drive[1] < 0 && drive[2] < 0);
+        assert(split ? (!drive[3] && !drive[4]) : (drive[3] > 0 && drive[4] > 0));
+        for (int i = 1; i <= 1200 && chassis_recovery_stage() == REC_SWING; ++i)
+        {
+            const float angle = -1.3f - .0032f * i;
+            set_upright_legs(p, angle, split ? 1.32f : angle, .30f);
+            step(c, 15);
+            assert(!wheel_l && !wheel_r);
+        }
+        assert(chassis_recovery_stage() == REC_SYNC);
+        step(c, 15);
+        assert(chassis_recovery_stage() == REC_RETRACT);
+        for (int i = 0; i < 850 && chassis_recovery_stage() != REC_IDLE; ++i)
+        {
+            p->chassis_posture_L.leg_length = c->reference.left_m;
+            p->chassis_posture_R.leg_length = c->reference.right_m;
+            step(c, 15);
+        }
+        assert(chassis_recovery_stage() == REC_IDLE && c->mode.chassis_balancing_mode == BALANCING_READY);
+    }
+    puts("PASS front righting to normal rear swing, split hold, retract, blend and balance without another key");
 }
 
 static void test_fallen_stops(void)
 {
     chassis_move_t *c = &chassis_move;
     chassis_posture_info_t *p = &c->chassis_posture_info;
-    start_fallen_swing(c);
+    start_fallen_swing(c, 1.3f);
     for (int i = 1; i <= 2000 && chassis_recovery_stage() == REC_SWING; ++i)
     {
-        set_rescue_pose(p, 1.3f, -.0032f * i);
+        set_rescue_pose(p, 1.3f, .0032f * i);
         step(c, 15);
         if (i < 1950)
             assert(chassis_recovery_stage() == REC_SWING);
@@ -454,7 +693,7 @@ static void test_fallen_stops(void)
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
 
-    start_fallen_swing(c);
+    start_fallen_swing(c, 1.3f);
     for (int i = 0; i < 37; ++i)
     {
         set_rescue_pose(p, .1f, 1.25f);
@@ -467,7 +706,7 @@ static void test_fallen_stops(void)
     step(c, 15);
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
-    start_fallen_swing(c);
+    start_fallen_swing(c, 1.3f);
     set_rescue_pose(p, .1f, 1.25f);
     for (int i = 0; i < 39; ++i)
         step(c, 15);
@@ -477,6 +716,66 @@ static void test_fallen_stops(void)
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
     puts("PASS one-turn rescue stop and tilt recheck before retraction");
+}
+
+/* Keep transport-level mode switching covered independently of the MIT startup trajectory. */
+static void test_drive_switch(void)
+{
+    chassis_move_t c = {0};
+    c.mode.chassis_mode = c.mode.last_chassis_mode = ENABLE_CHASSIS;
+    joint_motor_t *joints[] = {&c.joint_motor_1, &c.joint_motor_2, &c.joint_motor_3, &c.joint_motor_4};
+    for (int i = 0; i < 4; ++i)
+    {
+        joints[i]->motor_mode = MOTOR_FORCE;
+        joints[i]->velocity_native = 1;
+        joints[i]->velocity_set = i < 2 ? -.8f : .8f;
+    }
+    c.swing_velocity_active = 1;
+    transmit(&c);
+    transmit(&c);
+    ack(1);
+    ack(3);
+    ack(4);
+    transmit(&c);
+    assert_zero();
+    ack(2);
+    new_samples();
+    transmit(&c);
+    assert_zero();
+    new_samples();
+    transmit(&c);
+    assert(drive[1] == -.8f && drive[1] == drive[2] && drive[1] == -drive[3] && drive[3] == drive[4]);
+
+    c.swing_velocity_active = 0;
+    for (int i = 0; i < 4; ++i)
+        joints[i]->velocity_native = 0;
+    fail_stop = 2;
+    transmit(&c);
+    assert_zero();
+    fail_stop = 0;
+    transmit(&c);
+    assert(!pending[2] && pending[1]);
+    ack(1);
+    ack(3);
+    ack(4);
+    transmit(&c);
+    new_samples();
+    for (int i = 0; i < 20; ++i)
+    {
+        transmit(&c);
+        assert(chassis_motor_mit_ready_mask(15) != 15);
+        assert_zero();
+    }
+    ack(2);
+    fail_enable = 2;
+    transmit(&c);
+    assert_zero();
+    fail_enable = 0;
+    transmit(&c);
+    assert_zero();
+    assert(chassis_motor_mit_ready_mask(15) != 15);
+    new_samples();
+    assert(chassis_motor_mit_ready_mask(15) == 15);
 }
 
 static void test_startup(const char *dump)
@@ -506,51 +805,15 @@ static void test_startup(const char *dump)
     new_samples();
     step(c, 15);
     assert(chassis_recovery_stage() == REC_SWING);
-    step(c, 15);
-    ack(1);
-    ack(3);
-    ack(4);
-    step(c, 15);
-    assert_zero();
-    ack(2);
-    new_samples();
-    step(c, 15);
-    assert_zero();
-    new_samples();
-    step(c, 15);
-    assert(drive[1] != 0 && drive[1] == drive[2] && drive[1] == -drive[3] && drive[3] == drive[4]);
-    l->leg_angle = 1.3f;
+    assert(!c->swing_velocity_active && drive[1] < 0 && drive[2] < 0 && drive[3] > 0 && drive[4] > 0);
+    l->leg_angle = l->leg_angle_local = 1.3f;
     step(c, 15);
     assert(!drive[1] && !drive[2] && drive[3] != 0);
     r->leg_angle = 1.3f;
-    fail_stop = 2;
+    r->leg_angle_local = -1.3f;
     step(c, 15);
     assert(chassis_recovery_stage() == REC_SYNC);
     assert_zero();
-    fail_stop = 0;
-    step(c, 15);
-    assert(!pending[2] && pending[1]);
-    ack(1);
-    ack(3);
-    ack(4);
-    step(c, 15);
-    new_samples();
-    for (int i = 0; i < 20; ++i)
-    {
-        step(c, 15);
-        assert(chassis_recovery_stage() == REC_SYNC);
-        assert_zero();
-    }
-    ack(2);
-    fail_enable = 2;
-    step(c, 15);
-    assert_zero();
-    fail_enable = 0;
-    step(c, 15);
-    assert_zero();
-    step(c, 15);
-    assert(chassis_recovery_stage() == REC_SYNC);
-    new_samples();
     step(c, 13);
     assert(chassis_recovery_stage() == REC_SYNC);
     l->leg_length = .26f;
@@ -862,9 +1125,13 @@ int main(int argc, char **argv)
     test_timing();
     test_position();
     assert(argc == 2);
+    test_drive_switch();
+    test_upright_swing();
     test_startup(argv[1]);
     test_recovery_handoff();
     test_fallen_swing();
+    test_front_recovery_to_startup();
+    test_follow_and_stop();
     test_fallen_stops();
     test_interlock();
     test_step_reset();

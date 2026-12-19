@@ -24,7 +24,9 @@
 | [module/behavior](../src/chassis/module/behavior/) | 模式迁移、跳跃、退离、攀爬、起立与恢复 |
 | [module/control](../src/chassis/module/control/) | 按本拍控制策略计算反馈并映射输出 |
 | [service](../src/chassis/service/) | 电机发送、CAN 与滤波服务 |
-| [components](../src/chassis/components/) | 运动学、控制数值算法、设备和界面 |
+| [components](../src/chassis/components/) | 运动学、控制数值算法和界面 |
+| [drivers](../src/chassis/drivers/) 与 [公共驱动](../src/common/drivers/) | 电机协议、传感器采集、显示与电源设备 |
+| [底盘映射](../src/chassis/board/) 和 [云台映射](../src/gimbal/board/) | 设备 ID 与 CAN 总线分配，详见[驱动接口](drivers.md) |
 | [protocols](../src/chassis/protocols/) 与 [bsp](../src/chassis/bsp/) | 数据接口与板级适配 |
 
 ## 一拍数据的读写关系
@@ -87,7 +89,7 @@ flowchart TD
 
 ## 云台板与双板声音模块
 
-[云台与公共组件索引](architecture.html#board-index) 可以逐组展开。云台板的 `application/communication`、`application/display`、`application/sensors` 依次收纳通信、显示和传感器任务。板级配置位于 `config`。`components/devices` 仅保留设备驱动和标定文件，通用滤波算法进入 `components/algorithm`，控制器组件进入 `components/controller`。`IMPORT.json` 记录原始导入位置，当前构建路径以 [CMake 清单](../cmake/GimbalSources.cmake) 为准。
+[云台与公共组件索引](architecture.html#board-index) 可以逐组展开。云台板的 `application/communication`、`application/display`、`application/sensors` 依次收纳通信、显示和传感器任务。板级配置位于 `config`。`drivers/imu` 仅保留设备驱动和标定文件，通用滤波算法进入 `components/algorithm`，控制器组件进入 `components/controller`。`IMPORT.json` 记录原始导入位置，当前构建路径以 [CMake 清单](../cmake/GimbalSources.cmake) 为准。
 
 [云台基础组件与依赖](gimbal-foundation.md) 说明界面数据、内存池、声音队列的职责及独立测试入口。
 

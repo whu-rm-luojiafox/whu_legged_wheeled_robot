@@ -1,6 +1,7 @@
 #ifndef SHOOT_H
 #define SHOOT_H
 #include "can_receive.h"
+#include "user_lib.h"
 #include "gimbal_config.h"
 #include "pid.h"
 #include "remote_control.h"

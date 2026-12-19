@@ -380,8 +380,7 @@ void BMI088_read_accel_who_am_i(void)
 {
     volatile uint8_t buf;
     BMI088_accel_read_single_reg(BMI088_ACC_CHIP_ID, buf);
-    buf = 0;
-
+    (void)buf;
 }
 
 
@@ -401,19 +400,14 @@ void BMI088_temperature_read_over(uint8_t *rx_buf, fp32 *temperate)
 
 }
 
-void BMI088_accel_read_over(uint8_t *rx_buf, fp32 accel[3], fp32 *time)
+/* 9 字节 DMA 帧含两字节前缀，仅解三轴。剩余一字节不足以组成传感器时间。 */
+void BMI088_accel_read_over(const uint8_t rx_buf[6], fp32 accel[3])
 {
-    int16_t bmi088_raw_temp;
-    uint32_t sensor_time;
-    bmi088_raw_temp = (int16_t)((rx_buf[1]) << 8) | rx_buf[0];
-    accel[0] = bmi088_raw_temp * BMI088_ACCEL_SEN;
-    bmi088_raw_temp = (int16_t)((rx_buf[3]) << 8) | rx_buf[2];
-    accel[1] = bmi088_raw_temp * BMI088_ACCEL_SEN;
-    bmi088_raw_temp = (int16_t)((rx_buf[5]) << 8) | rx_buf[4];
-    accel[2] = bmi088_raw_temp * BMI088_ACCEL_SEN;
-    sensor_time = (uint32_t)((rx_buf[8] << 16) | (rx_buf[7] << 8) | rx_buf[6]);
-    *time = sensor_time * 39.0625f;
-
+    for (unsigned i = 0; i < 3; ++i)
+    {
+        const int16_t raw = (int16_t)((rx_buf[2 * i + 1] << 8) | rx_buf[2 * i]);
+        accel[i] = raw * BMI088_ACCEL_SEN;
+    }
 }
 
 void BMI088_gyro_read_over(uint8_t *rx_buf, fp32 gyro[3])

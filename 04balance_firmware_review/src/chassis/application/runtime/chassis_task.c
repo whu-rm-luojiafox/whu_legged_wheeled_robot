@@ -5,6 +5,7 @@
 #include "chassis_observer.h"
 #include "chassis_diagnostics.h"
 #include "motor_cmd.h"
+#include "can_service.h"
 #include "uart_receive.h"
 #include "FreeRTOS.h"
 #include "task.h"
@@ -12,6 +13,8 @@
 _Static_assert(configTICK_RATE_HZ == 1000, "Chassis timers require a 1 ms RTOS tick");
 
 chassis_move_t chassis_move;
+static motor_feedback_t feedback;
+static ins_snapshot_t imu;
 float chassis_control_dt_s;
 #if INCLUDE_uxTaskGetStackHighWaterMark
 uint32_t chassis_high_water;
@@ -24,10 +27,12 @@ static void chassis_init(chassis_move_t *chassis)
     chassis_motor_init();
     chassis->chassis_data_ = get_Uart_Chassisdata_point();
     chassis_step_init(chassis);
-    chassis->chassis_INS_angle = ins_get_angles();
-    chassis->chassis_INS_gyro = get_gyro_data_point();
-    chassis->chassis_INS_accel = get_accel_data_point();
-    chassis_observer_init(chassis);
+    ins_snapshot(&imu, CHASSIS_SENSOR_FRESH_MS);
+    chassis->chassis_INS_angle = imu.angles;
+    chassis->chassis_INS_gyro = imu.gyro;
+    chassis->chassis_INS_accel = imu.accel;
+    chassis_motor_snapshot(&feedback);
+    chassis_observer_init(chassis, &feedback);
     chassis_timing_init();
 }
 
@@ -49,8 +54,9 @@ void chassis_task(void const *pvParameters)
 
         /* 采集本拍输入，计算一次，分组发送一次。 */
         uart_sample_motion(&chassis->command);
-        chassis_odometry.imu_fresh = ins_feedback_fresh(CHASSIS_SENSOR_FRESH_MS);
-        chassis_observer_update(chassis, chassis_control_dt_s);
+        chassis_odometry.imu_fresh = ins_snapshot(&imu, CHASSIS_SENSOR_FRESH_MS);
+        chassis_motor_snapshot(&feedback);
+        chassis_observer_update(chassis, chassis_control_dt_s, &feedback);
         const uint8_t ready = chassis_motor_mit_ready_mask(chassis_joint_status.fresh_mask);
         chassis_step(chassis, chassis_control_dt_s, ready, chassis_link_status.fresh);
 

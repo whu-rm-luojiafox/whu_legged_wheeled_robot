@@ -17,37 +17,13 @@
   */
 
 #include "ins_task.h"
-#include "spi.h"
-
-#include "main.h"
-
 #include "cmsis_os.h"
-
 #include "bsp_imu_pwm.h"
-#include "bsp_spi.h"
-#include "bmi088_driver.h"
-#include "ist8310_driver.h"
+#include "imu_acquisition.h"
 #include "pid.h"
 #include "ahrs.h"
 #include <math.h>
-
 #include "calibrate_task.h"
-#include "detect_task.h"
-
-#define SPI_DMA_GYRO_LENGTH 8
-#define SPI_DMA_ACCEL_LENGTH 9
-#define SPI_DMA_ACCEL_TEMP_LENGTH 4
-
-#define IMU_DR_SHIFTS 0
-#define IMU_SPI_SHIFTS 1
-#define IMU_UPDATE_SHIFTS 2
-#define IMU_NOTIFY_SHIFTS 3
-
-#define BMI088_GYRO_RX_BUF_DATA_OFFSET 1
-#define BMI088_ACCEL_RX_BUF_DATA_OFFSET 2
-
-//ist83100原始数据在缓冲区buf的位置
-#define IST8310_RX_BUF_DATA_OFFSET 16
 
 #define TEMPERATURE_PID_KP 1600.0f //温度控制PID的kp
 #define TEMPERATURE_PID_KI 0.2f    //温度控制PID的ki
@@ -71,12 +47,10 @@
   * @param[out]     gyro: 加上零漂和旋转
   * @param[out]     accel: 加上零漂和旋转
   * @param[out]     mag: 加上零漂和旋转
-  * @param[in]      bmi088: 陀螺仪和加速度计数据
-  * @param[in]      ist8310: 磁力计数据
+  * @param[in]      raw: 传感器采样
   * @retval         none
   */
-static void imu_apply_calibration(fp32 gyro[3], fp32 accel[3], fp32 mag[3], bmi088_real_data_t *bmi088,
-                                  ist8310_real_data_t *ist8310);
+static void imu_apply_calibration(fp32 gyro[3], fp32 accel[3], fp32 mag[3], const imu_sample_t *raw);
 
 /**
   * @brief          控制bmi088的温度
@@ -84,31 +58,8 @@ static void imu_apply_calibration(fp32 gyro[3], fp32 accel[3], fp32 mag[3], bmi0
   * @retval         none
   */
 static void imu_temp_control(fp32 temp);
-/**
-  * @brief          根据imu_update_flag的值开启SPI DMA
-  * @param[in]      temp:bmi088的温度
-  * @retval         none
-  */
-static void imu_cmd_spi_dma(void);
 
-static TaskHandle_t INS_task_local_handler;
-
-uint8_t gyro_dma_rx_buf[SPI_DMA_GYRO_LENGTH];
-uint8_t gyro_dma_tx_buf[SPI_DMA_GYRO_LENGTH] = {0x82, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-
-uint8_t accel_dma_rx_buf[SPI_DMA_ACCEL_LENGTH];
-uint8_t accel_dma_tx_buf[SPI_DMA_ACCEL_LENGTH] = {0x92, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
-
-uint8_t accel_temp_dma_rx_buf[SPI_DMA_ACCEL_TEMP_LENGTH];
-uint8_t accel_temp_dma_tx_buf[SPI_DMA_ACCEL_TEMP_LENGTH] = {0xA2, 0xFF, 0xFF, 0xFF};
-
-volatile uint8_t gyro_update_flag = 0;
-volatile uint8_t accel_update_flag = 0;
-volatile uint8_t accel_temp_update_flag = 0;
-volatile uint8_t mag_update_flag = 0;
-volatile uint8_t imu_start_dma_flag = 0;
-
-bmi088_real_data_t bmi088_real_data;
+static imu_sample_t sample;
 fp32 gyro_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 fp32 gyro_offset[3];
 fp32 gyro_cali_offset[3];
@@ -116,7 +67,6 @@ fp32 gyro_cali_offset[3];
 fp32 accel_scale_factor[3][3] = {BMI088_BOARD_INSTALL_SPIN_MATRIX};
 fp32 accel_offset[3];
 
-ist8310_real_data_t ist8310_real_data;
 fp32 mag_scale_factor[3][3] = {IST8310_BOARD_INSTALL_SPIN_MATRIX};
 fp32 mag_offset[3];
 
@@ -152,19 +102,8 @@ static fp32 quaternion_to_full_pitch(const fp32 q[4])
 static void initialize_imu(void)
 {
     osDelay(INS_TASK_INIT_TIME);
-    while (BMI088_init())
-    {
-        osDelay(100);
-    }
-    while (ist8310_init())
-    {
-        osDelay(100);
-    }
-
-    BMI088_read(bmi088_real_data.gyro, bmi088_real_data.accel, &bmi088_real_data.temp);
-    ist8310_read_mag(ist8310_real_data.mag);
-    //rotate and zero drift
-    imu_apply_calibration(INS_gyro, INS_accel, INS_mag, &bmi088_real_data, &ist8310_real_data);
+    imu_sample_init(&sample);
+    imu_apply_calibration(INS_gyro, INS_accel, INS_mag, &sample);
 
     PID_init(&imu_temp_pid, PID_POSITION, imu_temp_PID, TEMPERATURE_PID_MAX_OUT, TEMPERATURE_PID_MAX_IOUT);
     AHRS_init(INS_quat, INS_accel, INS_mag);
@@ -172,65 +111,18 @@ static void initialize_imu(void)
     for (uint8_t axis = 0; axis < 3; ++axis)
         accel_filter_1[axis] = accel_filter_2[axis] = accel_filter_3[axis] = INS_accel[axis];
 
-    INS_task_local_handler = xTaskGetHandle(pcTaskGetName(NULL));
-
-    //set spi frequency
-    hspi1.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_8;
-
-    if (HAL_SPI_Init(&hspi1) != HAL_OK)
-    {
-        Error_Handler();
-    }
-
-    SPI1_DMA_init((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGTH);
-
-    imu_start_dma_flag = 1;
+    imu_sampling_start();
 }
-
-/* 仅在实际取走对应 DMA 样本后刷新。姿态任务优先级高于底盘任务。 */
-static volatile uint32_t gyro_sample_ms, accel_sample_ms;
-static volatile uint8_t gyro_seen, accel_seen;
 
 uint8_t ins_feedback_fresh(uint32_t max_age_ms)
 {
-    const uint32_t gyro_ms = gyro_sample_ms;
-    const uint32_t accel_ms = accel_sample_ms;
-    const uint32_t now = HAL_GetTick();
-    return gyro_seen && accel_seen && now - gyro_ms <= max_age_ms && now - accel_ms <= max_age_ms;
-}
-
-static void consume_imu_samples(void)
-{
-    if (gyro_update_flag & (1 << IMU_NOTIFY_SHIFTS))
-    {
-        gyro_update_flag &= ~(1 << IMU_NOTIFY_SHIFTS);
-        BMI088_gyro_read_over(gyro_dma_rx_buf + BMI088_GYRO_RX_BUF_DATA_OFFSET, bmi088_real_data.gyro);
-        gyro_sample_ms = HAL_GetTick();
-        gyro_seen = 1u;
-    }
-
-    if (accel_update_flag & (1 << IMU_UPDATE_SHIFTS))
-    {
-        accel_update_flag &= ~(1 << IMU_UPDATE_SHIFTS);
-        BMI088_accel_read_over(accel_dma_rx_buf + BMI088_ACCEL_RX_BUF_DATA_OFFSET, bmi088_real_data.accel,
-                               &bmi088_real_data.time);
-        accel_sample_ms = HAL_GetTick();
-        accel_seen = 1u;
-    }
-
-    if (accel_temp_update_flag & (1 << IMU_UPDATE_SHIFTS))
-    {
-        accel_temp_update_flag &= ~(1 << IMU_UPDATE_SHIFTS);
-        BMI088_temperature_read_over(accel_temp_dma_rx_buf + BMI088_ACCEL_RX_BUF_DATA_OFFSET,
-                                     &bmi088_real_data.temp);
-        imu_temp_control(bmi088_real_data.temp);
-    }
+    return imu_sampling_fresh(max_age_ms);
 }
 
 /* 逐轴更新二阶滤波器，保留原有的历史值更新顺序。 */
 static void update_attitude(void)
 {
-    imu_apply_calibration(INS_gyro, INS_accel, INS_mag, &bmi088_real_data, &ist8310_real_data);
+    imu_apply_calibration(INS_gyro, INS_accel, INS_mag, &sample);
     for (uint8_t axis = 0; axis < 3; ++axis)
     {
         accel_filter_1[axis] = accel_filter_2[axis];
@@ -252,20 +144,9 @@ void INS_task(void const *pvParameters)
     initialize_imu();
     while (1)
     {
-        //等待SPI DMA传输
-        while (ulTaskNotifyTake(pdTRUE, portMAX_DELAY) != pdPASS)
-        {
-        }
-
-        consume_imu_samples();
+        if (imu_wait_sample(&sample))
+            imu_temp_control(sample.temperature);
         update_attitude();
-
-        /* 保留磁力计标志的读改写顺序。运行期只推进标志。 */
-        if (mag_update_flag &= 1 << IMU_DR_SHIFTS)
-        {
-            mag_update_flag &= ~(1 << IMU_DR_SHIFTS);
-            mag_update_flag |= (1 << IMU_SPI_SHIFTS);
-        }
     }
 }
 
@@ -274,21 +155,19 @@ void INS_task(void const *pvParameters)
   * @param[out]     gyro: 加上零漂和旋转
   * @param[out]     accel: 加上零漂和旋转
   * @param[out]     mag: 加上零漂和旋转
-  * @param[in]      bmi088: 陀螺仪和加速度计数据
-  * @param[in]      ist8310: 磁力计数据
+  * @param[in]      raw: 传感器采样
   * @retval         none
   */
-static void imu_apply_calibration(fp32 gyro[3], fp32 accel[3], fp32 mag[3], bmi088_real_data_t *bmi088,
-                                  ist8310_real_data_t *ist8310)
+static void imu_apply_calibration(fp32 gyro[3], fp32 accel[3], fp32 mag[3], const imu_sample_t *raw)
 {
     for (uint8_t i = 0; i < 3; i++)
     {
-        gyro[i] = bmi088->gyro[0] * gyro_scale_factor[i][0] + bmi088->gyro[1] * gyro_scale_factor[i][1] +
-                  bmi088->gyro[2] * gyro_scale_factor[i][2] + gyro_offset[i];
-        accel[i] = bmi088->accel[0] * accel_scale_factor[i][0] + bmi088->accel[1] * accel_scale_factor[i][1] +
-                   bmi088->accel[2] * accel_scale_factor[i][2] + accel_offset[i];
-        mag[i] = ist8310->mag[0] * mag_scale_factor[i][0] + ist8310->mag[1] * mag_scale_factor[i][1] +
-                 ist8310->mag[2] * mag_scale_factor[i][2] + mag_offset[i];
+        gyro[i] = raw->gyro[0] * gyro_scale_factor[i][0] + raw->gyro[1] * gyro_scale_factor[i][1] +
+                  raw->gyro[2] * gyro_scale_factor[i][2] + gyro_offset[i];
+        accel[i] = raw->accel[0] * accel_scale_factor[i][0] + raw->accel[1] * accel_scale_factor[i][1] +
+                   raw->accel[2] * accel_scale_factor[i][2] + accel_offset[i];
+        mag[i] = raw->mag[0] * mag_scale_factor[i][0] + raw->mag[1] * mag_scale_factor[i][1] +
+                 raw->mag[2] * mag_scale_factor[i][2] + mag_offset[i];
     }
 }
 
@@ -439,140 +318,17 @@ extern const fp32 *get_mag_data_point(void)
     return INS_mag;
 }
 
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+/* 姿态任务优先级较高，控制任务一次取得整组量，避免跨帧。 */
+uint8_t ins_snapshot(ins_snapshot_t *out, uint32_t max_age_ms)
 {
-    if (GPIO_Pin == INT1_ACCEL_Pin)
+    taskENTER_CRITICAL();
+    for (unsigned i = 0; i < 3; ++i)
     {
-        detect_hook(BOARD_ACCEL_TOE);
-        accel_update_flag |= 1 << IMU_DR_SHIFTS;
-        accel_temp_update_flag |= 1 << IMU_DR_SHIFTS;
-        if (imu_start_dma_flag)
-        {
-            imu_cmd_spi_dma();
-        }
+        out->angles[i] = INS_angle[i];
+        out->gyro[i] = INS_gyro[i];
+        out->accel[i] = INS_accel[i];
     }
-    else if (GPIO_Pin == INT1_GYRO_Pin)
-    {
-        detect_hook(BOARD_GYRO_TOE);
-        gyro_update_flag |= 1 << IMU_DR_SHIFTS;
-        if (imu_start_dma_flag)
-        {
-            imu_cmd_spi_dma();
-        }
-    }
-    else if (GPIO_Pin == DRDY_IST8310_Pin)
-    {
-        detect_hook(BOARD_MAG_TOE);
-        mag_update_flag |= 1 << IMU_DR_SHIFTS;
-    }
-    else if (GPIO_Pin == GPIO_PIN_0)
-    {
-        //wake up the task
-        //唤醒任务
-        if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED)
-        {
-            static BaseType_t xHigherPriorityTaskWoken;
-            vTaskNotifyGiveFromISR(INS_task_local_handler, &xHigherPriorityTaskWoken);
-            portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
-        }
-    }
-}
-
-/**
-  * @brief          根据imu_update_flag的值开启SPI DMA
-  * @param[in]      temp:bmi088的温度
-  * @retval         none
-  */
-static void imu_cmd_spi_dma(void)
-{
-    UBaseType_t uxSavedInterruptStatus;
-    uxSavedInterruptStatus = taskENTER_CRITICAL_FROM_ISR();
-
-    //开启陀螺仪的DMA传输
-    if ((gyro_update_flag & (1 << IMU_DR_SHIFTS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) &&
-        !(hspi1.hdmarx->Instance->CR & DMA_SxCR_EN) && !(accel_update_flag & (1 << IMU_SPI_SHIFTS)) &&
-        !(accel_temp_update_flag & (1 << IMU_SPI_SHIFTS)))
-    {
-        gyro_update_flag &= ~(1 << IMU_DR_SHIFTS);
-        gyro_update_flag |= (1 << IMU_SPI_SHIFTS);
-
-        HAL_GPIO_WritePin(CS1_GYRO_GPIO_Port, CS1_GYRO_Pin, GPIO_PIN_RESET);
-        SPI1_DMA_enable((uint32_t)gyro_dma_tx_buf, (uint32_t)gyro_dma_rx_buf, SPI_DMA_GYRO_LENGTH);
-        taskEXIT_CRITICAL_FROM_ISR(uxSavedInterruptStatus);
-        return;
-    }
-    //开启加速度计的DMA传输
-    if ((accel_update_flag & (1 << IMU_DR_SHIFTS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) &&
-        !(hspi1.hdmarx->Instance->CR & DMA_SxCR_EN) && !(gyro_update_flag & (1 << IMU_SPI_SHIFTS)) &&
-        !(accel_temp_update_flag & (1 << IMU_SPI_SHIFTS)))
-    {
-        accel_update_flag &= ~(1 << IMU_DR_SHIFTS);
-        accel_update_flag |= (1 << IMU_SPI_SHIFTS);
-
-        HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_RESET);
-        SPI1_DMA_enable((uint32_t)accel_dma_tx_buf, (uint32_t)accel_dma_rx_buf, SPI_DMA_ACCEL_LENGTH);
-        taskEXIT_CRITICAL_FROM_ISR(uxSavedInterruptStatus);
-        return;
-    }
-
-    if ((accel_temp_update_flag & (1 << IMU_DR_SHIFTS)) && !(hspi1.hdmatx->Instance->CR & DMA_SxCR_EN) &&
-        !(hspi1.hdmarx->Instance->CR & DMA_SxCR_EN) && !(gyro_update_flag & (1 << IMU_SPI_SHIFTS)) &&
-        !(accel_update_flag & (1 << IMU_SPI_SHIFTS)))
-    {
-        accel_temp_update_flag &= ~(1 << IMU_DR_SHIFTS);
-        accel_temp_update_flag |= (1 << IMU_SPI_SHIFTS);
-
-        HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_RESET);
-        SPI1_DMA_enable((uint32_t)accel_temp_dma_tx_buf, (uint32_t)accel_temp_dma_rx_buf,
-                        SPI_DMA_ACCEL_TEMP_LENGTH);
-        taskEXIT_CRITICAL_FROM_ISR(uxSavedInterruptStatus);
-        return;
-    }
-    taskEXIT_CRITICAL_FROM_ISR(uxSavedInterruptStatus);
-}
-
-void DMA2_Stream2_IRQHandler(void)
-{
-    if (__HAL_DMA_GET_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx)) != RESET)
-    {
-        __HAL_DMA_CLEAR_FLAG(hspi1.hdmarx, __HAL_DMA_GET_TC_FLAG_INDEX(hspi1.hdmarx));
-
-        //gyro read over
-        //陀螺仪读取完毕
-        if (gyro_update_flag & (1 << IMU_SPI_SHIFTS))
-        {
-            gyro_update_flag &= ~(1 << IMU_SPI_SHIFTS);
-            gyro_update_flag |= (1 << IMU_UPDATE_SHIFTS);
-
-            HAL_GPIO_WritePin(CS1_GYRO_GPIO_Port, CS1_GYRO_Pin, GPIO_PIN_SET);
-        }
-
-        //accel read over
-        //加速度计读取完毕
-        if (accel_update_flag & (1 << IMU_SPI_SHIFTS))
-        {
-            accel_update_flag &= ~(1 << IMU_SPI_SHIFTS);
-            accel_update_flag |= (1 << IMU_UPDATE_SHIFTS);
-
-            HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_SET);
-        }
-        //temperature read over
-        //温度读取完毕
-        if (accel_temp_update_flag & (1 << IMU_SPI_SHIFTS))
-        {
-            accel_temp_update_flag &= ~(1 << IMU_SPI_SHIFTS);
-            accel_temp_update_flag |= (1 << IMU_UPDATE_SHIFTS);
-
-            HAL_GPIO_WritePin(CS1_ACCEL_GPIO_Port, CS1_ACCEL_Pin, GPIO_PIN_SET);
-        }
-
-        imu_cmd_spi_dma();
-
-        if (gyro_update_flag & (1 << IMU_UPDATE_SHIFTS))
-        {
-            gyro_update_flag &= ~(1 << IMU_UPDATE_SHIFTS);
-            gyro_update_flag |= (1 << IMU_NOTIFY_SHIFTS);
-            __HAL_GPIO_EXTI_GENERATE_SWIT(GPIO_PIN_0);
-        }
-    }
+    const uint8_t fresh = ins_feedback_fresh(max_age_ms);
+    taskEXIT_CRITICAL();
+    return fresh;
 }
