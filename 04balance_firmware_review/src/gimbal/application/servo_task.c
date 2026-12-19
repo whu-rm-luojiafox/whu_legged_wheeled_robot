@@ -26,7 +26,6 @@
 
 #define SERVO_MINUS_PWM_KEY KEY_PRESSED_OFFSET_SHIFT
 
-const RC_ctrl_t *servo_rc;
 const static uint16_t servo_key[4] = {SERVO1_ADD_PWM_KEY, SERVO2_ADD_PWM_KEY, SERVO3_ADD_PWM_KEY,
                                       SERVO4_ADD_PWM_KEY};
 uint16_t servo_pwm[4] = {SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_PWM};
@@ -41,18 +40,19 @@ uint16_t servo_pwm[4] = {SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_PWM, SERVO_MIN_
  */
 void servo_task(void const *argument)
 {
-    servo_rc = get_remote_control_point();
+    remote_input_t remote;
 
     while (1)
     {
+        remote_input_read(&remote);
         for (uint8_t i = 0; i < 4; i++)
         {
 
-            if ((servo_rc->key.v & SERVO_MINUS_PWM_KEY) && (servo_rc->key.v & servo_key[i]))
+            if ((remote.key.v & SERVO_MINUS_PWM_KEY) && (remote.key.v & servo_key[i]))
             {
                 servo_pwm[i] -= PWM_DETAL_VALUE;
             }
-            else if (servo_rc->key.v & servo_key[i])
+            else if (remote.key.v & servo_key[i])
             {
                 servo_pwm[i] += PWM_DETAL_VALUE;
             }

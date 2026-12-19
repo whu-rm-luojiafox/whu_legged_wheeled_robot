@@ -1,97 +1,119 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
- * @file    remote_control.c
- * @brief   VT03/VT13 图传输入接收、帧校验和解码。
- * @note    在 USART6 空闲中断中处理 DMA 已接收的数据。
- * @history
- *  Version    Date            Author          Modification
- *  V1.0.0     Dec-26-2018     RM              1. done
- *  V1.0.0     Nov-11-2019     RM              1. support development board tpye c
- *
+  * @file    remote_control.c
+  * @brief   USART6 遥控接收、DMA 双缓冲维护和输入快照发布。
+  * @note    协议解码在 remote_input_codec.c；本文件只处理板级接收时序。
+  * @history
+  *  Version    Date            Author          Modification
+  *  V1.0.0     Dec-26-2018     RM              1. done
+  *  V1.0.0     Nov-11-2019     RM              1. support development board tpye c
+  *
   ****************************(C) COPYRIGHT 2019 DJI****************************
- */
+  */
 
 #include "remote_control.h"
+#include "remote_input_codec.h"
 #include "bsp_dma_handles.h"
+#include "bsp_rc.h"
 #include "bsp_usart.h"
-#include "crc8_crc16.h"
+#include "cmsis_os.h"
 #include "gimbal_remote_port.h"
+#include "main.h"
 #include "usart.h"
-#include <string.h>
 
 #define RC_CHANNEL_ERROR_LIMIT 700
+#define REMOTE_RX_BUFFER_SIZE (2u * REMOTE_INPUT_RX_FRAME_LENGTH)
 
-/* 保留现有调试符号。DMA 交替写入两个接收缓冲区。 */
-RC_ctrl_t rc_ctrl;
-static uint8_t remote_rx_buffer[2][SBUS_RX_BUF_NUM];
+/* 保留现有调试符号。任务通过 remote_input_read 读取完整快照。 */
+remote_input_t rc_ctrl;
+static uint8_t remote_rx_buffer[2][REMOTE_RX_BUFFER_SIZE];
+static uint32_t remote_rx_sequence;
 
-static void remote_control_decode_frame(const volatile uint8_t *frame, RC_ctrl_t *decoded);
-
-void remote_control_init(void)
+static int16_t remote_control_abs(int16_t value)
 {
-    RC_Init(remote_rx_buffer[0], remote_rx_buffer[1], SBUS_RX_BUF_NUM);
-}
-
-const RC_ctrl_t *get_remote_control_point(void)
-{
-    return &rc_ctrl;
+    return value > 0 ? value : (int16_t)-value;
 }
 
 static void remote_control_reset_invalid_data(void)
 {
-    rc_ctrl.rc.ch[0] = 0;
-    rc_ctrl.rc.ch[1] = 0;
-    rc_ctrl.rc.ch[2] = 0;
-    rc_ctrl.rc.ch[3] = 0;
-    rc_ctrl.rc.ch[4] = 0;
-    rc_ctrl.rc.s[0] = RC_SW_DOWN;
-    rc_ctrl.rc.s[1] = RC_SW_DOWN;
-    rc_ctrl.mouse.x = 0;
-    rc_ctrl.mouse.y = 0;
-    rc_ctrl.mouse.z = 0;
-    rc_ctrl.mouse.press_l = 0;
-    rc_ctrl.mouse.press_r = 0;
-    rc_ctrl.key.v = 0;
+    remote_input_t safe = rc_ctrl;
+    for (uint8_t i = 0; i < REMOTE_INPUT_CHANNEL_COUNT; ++i)
+        safe.rc.ch[i] = 0;
+    for (uint8_t i = 0; i < REMOTE_INPUT_SWITCH_COUNT; ++i)
+        safe.rc.s[i] = 0;
+    safe.mouse.x = 0;
+    safe.mouse.y = 0;
+    safe.mouse.z = 0;
+    safe.mouse.press_l = 0;
+    safe.mouse.press_r = 0;
+    safe.mouse.press_m = 0;
+    safe.key.v = 0;
+    safe.valid = 0;
+    rc_ctrl = safe;
 }
 
-static int16_t remote_control_abs(int16_t value)
+void remote_control_init(void)
 {
-    return value > 0 ? value : -value;
+#if GIMBAL_REMOTE_DEVICE == GIMBAL_REMOTE_DEVICE_ET08A
+    /* W.BUS 为 100000 8E2；电平反相需要接收机/外部电路配合。 */
+    huart6.Init.BaudRate = GIMBAL_ET08A_UART_BAUD;
+    huart6.Init.WordLength = UART_WORDLENGTH_8B;
+    huart6.Init.StopBits = UART_STOPBITS_2;
+    huart6.Init.Parity = UART_PARITY_EVEN;
+    HAL_UART_Init(&huart6);
+#endif
+    RC_Init(remote_rx_buffer[0], remote_rx_buffer[1], REMOTE_RX_BUFFER_SIZE);
 }
 
-/* 掉线检测任务与底盘共用旧入口名。 */
-uint8_t RC_data_is_error(void)
+void remote_input_read(remote_input_t *sample)
 {
+    if (sample == 0)
+        return;
+
+    /* USART6 与 FreeRTOS 临界区的屏蔽优先级均为 5。 */
+    taskENTER_CRITICAL();
+    *sample = rc_ctrl;
+    taskEXIT_CRITICAL();
+}
+
+uint8_t remote_control_is_error(void)
+{
+#if GIMBAL_REMOTE_DEVICE == GIMBAL_REMOTE_DEVICE_VT03
+    const uint8_t switch_error = rc_ctrl.rc.s[0] == 0 || rc_ctrl.rc.s[1] == 0;
+#else
+    const uint8_t switch_error = !rc_ctrl.valid;
+#endif
     if (remote_control_abs(rc_ctrl.rc.ch[0]) > RC_CHANNEL_ERROR_LIMIT ||
         remote_control_abs(rc_ctrl.rc.ch[1]) > RC_CHANNEL_ERROR_LIMIT ||
         remote_control_abs(rc_ctrl.rc.ch[2]) > RC_CHANNEL_ERROR_LIMIT ||
         remote_control_abs(rc_ctrl.rc.ch[3]) > RC_CHANNEL_ERROR_LIMIT ||
-        rc_ctrl.rc.s[0] == 0 || rc_ctrl.rc.s[1] == 0)
+        switch_error)
     {
         remote_control_reset_invalid_data();
-        return 1;
+        return 1u;
     }
-    return 0;
+    return 0u;
 }
 
-void slove_RC_lost(void)
+void remote_control_restart(void)
 {
-    RC_restart(SBUS_RX_BUF_NUM);
+    RC_restart(REMOTE_RX_BUFFER_SIZE);
 }
 
-void slove_data_error(void)
+void remote_control_disable(void)
 {
-    RC_restart(SBUS_RX_BUF_NUM);
+    RC_unable();
 }
 
-static void remote_control_accept_frame(uint8_t *frame, uint16_t length)
+static void remote_control_accept_frame(const uint8_t *frame, uint16_t length)
 {
-    if (length == RC_FRAME_LENGTH && frame[0] == 0xA9 && frame[1] == 0x53 &&
-        verify_CRC16_check_sum(frame, RC_FRAME_LENGTH))
-    {
-        remote_control_decode_frame(frame, &rc_ctrl);
-        gimbal_remote_on_frame(&rc_ctrl);
-    }
+    remote_input_t decoded;
+    if (!remote_input_decode_frame(frame, length, HAL_GetTick(), &decoded))
+        return;
+
+    decoded.sequence = ++remote_rx_sequence;
+    rc_ctrl = decoded;
+    gimbal_remote_on_frame(&decoded);
 }
 
 void USART6_IRQHandler(void)
@@ -102,73 +124,22 @@ void USART6_IRQHandler(void)
         return;
     }
     if (!(USART6->SR & UART_FLAG_IDLE))
-    {
         return;
-    }
 
     __HAL_UART_CLEAR_PEFLAG(&huart6);
-    const uint8_t completed_buffer = (hdma_usart6_rx.Instance->CR & DMA_SxCR_CT) != 0u;
+
+    DMA_Stream_TypeDef *dma = hdma_usart6_rx.Instance;
+    const uint8_t completed_buffer = (uint8_t)((dma->CR & DMA_SxCR_CT) != 0u);
     __HAL_DMA_DISABLE(&hdma_usart6_rx);
-    const uint16_t received_length = SBUS_RX_BUF_NUM - hdma_usart6_rx.Instance->NDTR;
-    hdma_usart6_rx.Instance->NDTR = SBUS_RX_BUF_NUM;
+    const uint16_t received_length = (uint16_t)(REMOTE_RX_BUFFER_SIZE - dma->NDTR);
+    dma->NDTR = REMOTE_RX_BUFFER_SIZE;
 
-    /* 先切换并恢复 DMA，再处理刚接收的缓冲区。 */
+    /* 切换当前接收缓冲，之后处理已经完成的另一块缓冲。 */
     if (completed_buffer == 0u)
-    {
-        hdma_usart6_rx.Instance->CR |= DMA_SxCR_CT;
-    }
+        dma->CR |= DMA_SxCR_CT;
     else
-    {
-        DMA1_Stream1->CR &= ~DMA_SxCR_CT;
-    }
+        dma->CR &= ~DMA_SxCR_CT;
     __HAL_DMA_ENABLE(&hdma_usart6_rx);
+
     remote_control_accept_frame(remote_rx_buffer[completed_buffer], received_length);
-}
-
-static void remote_control_decode_frame(const volatile uint8_t *frame, RC_ctrl_t *decoded)
-{
-    if (frame == NULL || decoded == NULL)
-    {
-        return;
-    }
-
-    /* 图传原有帧格式。先解包，再按原顺序校正摇杆中值。 */
-    decoded->rc.ch[0] = (frame[2] | (frame[3] << 8)) & 0x07ff;
-    decoded->rc.ch[1] = ((frame[3] >> 3) | (frame[4] << 5)) & 0x07ff;
-    decoded->rc.ch[2] = ((frame[4] >> 6) | (frame[5] << 2) | (frame[6] << 10)) & 0x07ff;
-    decoded->rc.ch[3] = ((frame[6] >> 1) | (frame[7] << 7)) & 0x07ff;
-    decoded->rc.s[0] = ((frame[7] >> 4) & 0x0003);
-    decoded->rc.s[1] = ((frame[7] >> 4) & 0x0004) >> 2;
-    decoded->rc.s[2] = ((frame[7] >> 4) & 0x0008) >> 3;
-    decoded->rc.s[3] = (frame[8] & 0x0001);
-    decoded->rc.ch[4] = ((frame[8] >> 1) | (frame[9] << 7)) & 0x07ff;
-    decoded->rc.s[4] = ((frame[9] >> 4) & 0x0001);
-
-    /* 鼠标移动量、按键和键盘位图。 */
-    decoded->mouse.x = frame[10] | (frame[11] << 8);
-    decoded->mouse.y = frame[12] | (frame[13] << 8);
-    decoded->mouse.z = frame[14] | (frame[15] << 8);
-    decoded->mouse.press_l = (frame[16] & 0x0003);
-    decoded->mouse.press_r = ((frame[16] >> 2) & 0x0003);
-    decoded->mouse.press_m = ((frame[16] >> 4) & 0x0003);
-    decoded->key.v = frame[17] | (frame[18] << 8);
-
-    decoded->rc.ch[0] -= RC_CH_VALUE_OFFSET;
-    decoded->rc.ch[1] -= RC_CH_VALUE_OFFSET;
-    decoded->rc.ch[2] -= RC_CH_VALUE_OFFSET;
-    decoded->rc.ch[3] -= RC_CH_VALUE_OFFSET;
-    decoded->rc.ch[4] -= RC_CH_VALUE_OFFSET;
-}
-
-void sbus_to_usart1(uint8_t *sbus)
-{
-    static uint8_t usart_tx_buf[20];
-    static uint8_t i = 0;
-    usart_tx_buf[0] = 0xA6;
-    memcpy(usart_tx_buf + 1, sbus, 18);
-    for (i = 0, usart_tx_buf[19] = 0; i < 19; i++)
-    {
-        usart_tx_buf[19] += usart_tx_buf[i];
-    }
-    usart1_tx_dma_enable(usart_tx_buf, 20);
 }

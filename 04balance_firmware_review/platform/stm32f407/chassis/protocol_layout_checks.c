@@ -12,6 +12,6 @@ CHECK_LAYOUT(robot_status_size, sizeof(robot_status_t) == 13);
 CHECK_LAYOUT(power_heat_size, sizeof(power_heat_data_t) == 14);
 CHECK_LAYOUT(shoot_data_size, sizeof(shoot_data_t) == 7);
 CHECK_LAYOUT(shoot_speed_offset, offsetof(shoot_data_t, inital_speed) == 3);
-CHECK_LAYOUT(remote_control_size, sizeof(RC_ctrl_t) == 26);
-CHECK_LAYOUT(remote_mouse_offset, offsetof(RC_ctrl_t, mouse) == 15);
-CHECK_LAYOUT(remote_key_offset, offsetof(RC_ctrl_t, key) == 24);
+CHECK_LAYOUT(remote_channel_capacity, sizeof(((remote_input_t *)0)->rc.ch) ==
+             REMOTE_INPUT_CHANNEL_COUNT * sizeof(int16_t));
+CHECK_LAYOUT(remote_switch_capacity, sizeof(((remote_input_t *)0)->rc.s) == REMOTE_INPUT_SWITCH_COUNT);

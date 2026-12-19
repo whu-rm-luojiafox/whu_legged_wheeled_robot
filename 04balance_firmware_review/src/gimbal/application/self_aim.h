@@ -17,7 +17,7 @@ typedef struct {
 } __attribute__((packed)) OutputData;
 
 
-typedef struct {
+typedef struct InputData {
     uint8_t       mode;
     float         yaw;
     float         yaw_vel;

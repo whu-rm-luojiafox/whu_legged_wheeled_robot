@@ -70,7 +70,6 @@ static bool_t cali_gimbal_hook(uint32_t *cali, bool_t cmd); //gimbal device cali
 uint32_t calibrate_task_stack;
 #endif
 
-static const RC_ctrl_t *calibrate_rc;            //remote control point
 static _Alignas(uint32_t) head_cali_t head_cali; //head cali data
 static gimbal_cali_t gimbal_cali;                //gimbal cali data
 static imu_cali_t accel_cali;                    //accel cali data
@@ -104,7 +103,6 @@ static const struct
 
 void calibrate_task(void const *pvParameters)
 {
-    calibrate_rc = get_remote_control_point();
     while (1)
     {
         calibration_handle_rc_command();
@@ -161,6 +159,9 @@ static void calibration_handle_rc_command(void)
         CHASSIS_FLAG
     };
 
+    remote_input_t rc;
+    remote_input_read(&rc);
+
     uint8_t i;
     static uint32_t rc_start_tick = 0;
     static uint16_t buzzer_time = 0;
@@ -216,17 +217,17 @@ static void calibration_handle_rc_command(void)
         buzzer_off();
     }
 
-    if (calibrate_rc->rc.ch[0] < -RC_CALI_THRESHOLD && calibrate_rc->rc.ch[1] < -RC_CALI_THRESHOLD &&
-        calibrate_rc->rc.ch[2] > RC_CALI_THRESHOLD && calibrate_rc->rc.ch[3] < -RC_CALI_THRESHOLD &&
-        switch_is_down(calibrate_rc->rc.s[0]) && switch_is_down(calibrate_rc->rc.s[1]) && rc_action_flag == 0)
+    if (rc.rc.ch[0] < -RC_CALI_THRESHOLD && rc.rc.ch[1] < -RC_CALI_THRESHOLD &&
+        rc.rc.ch[2] > RC_CALI_THRESHOLD && rc.rc.ch[3] < -RC_CALI_THRESHOLD &&
+        switch_is_down(rc.rc.s[0]) && switch_is_down(rc.rc.s[1]) && rc_action_flag == 0)
     {
 
         //两个摇杆打成 \../,保持2s
         rc_cmd_time++;
     }
-    else if (calibrate_rc->rc.ch[0] > RC_CALI_THRESHOLD && calibrate_rc->rc.ch[1] > RC_CALI_THRESHOLD &&
-             calibrate_rc->rc.ch[2] < -RC_CALI_THRESHOLD && calibrate_rc->rc.ch[3] > RC_CALI_THRESHOLD &&
-             switch_is_down(calibrate_rc->rc.s[0]) && switch_is_down(calibrate_rc->rc.s[1]) &&
+    else if (rc.rc.ch[0] > RC_CALI_THRESHOLD && rc.rc.ch[1] > RC_CALI_THRESHOLD &&
+             rc.rc.ch[2] < -RC_CALI_THRESHOLD && rc.rc.ch[3] > RC_CALI_THRESHOLD &&
+             switch_is_down(rc.rc.s[0]) && switch_is_down(rc.rc.s[1]) &&
              rc_action_flag != 0)
     {
 
@@ -234,9 +235,9 @@ static void calibration_handle_rc_command(void)
         rc_cmd_time++;
         rc_action_flag = GIMBAL_FLAG;
     }
-    else if (calibrate_rc->rc.ch[0] > RC_CALI_THRESHOLD && calibrate_rc->rc.ch[1] < -RC_CALI_THRESHOLD &&
-             calibrate_rc->rc.ch[2] < -RC_CALI_THRESHOLD && calibrate_rc->rc.ch[3] < -RC_CALI_THRESHOLD &&
-             switch_is_down(calibrate_rc->rc.s[0]) && switch_is_down(calibrate_rc->rc.s[1]) &&
+    else if (rc.rc.ch[0] > RC_CALI_THRESHOLD && rc.rc.ch[1] < -RC_CALI_THRESHOLD &&
+             rc.rc.ch[2] < -RC_CALI_THRESHOLD && rc.rc.ch[3] < -RC_CALI_THRESHOLD &&
+             switch_is_down(rc.rc.s[0]) && switch_is_down(rc.rc.s[1]) &&
              rc_action_flag != 0)
     {
 
@@ -244,9 +245,9 @@ static void calibration_handle_rc_command(void)
         rc_cmd_time++;
         rc_action_flag = GYRO_FLAG;
     }
-    else if (calibrate_rc->rc.ch[0] < -RC_CALI_THRESHOLD && calibrate_rc->rc.ch[1] > RC_CALI_THRESHOLD &&
-             calibrate_rc->rc.ch[2] > RC_CALI_THRESHOLD && calibrate_rc->rc.ch[3] > RC_CALI_THRESHOLD &&
-             switch_is_down(calibrate_rc->rc.s[0]) && switch_is_down(calibrate_rc->rc.s[1]) &&
+    else if (rc.rc.ch[0] < -RC_CALI_THRESHOLD && rc.rc.ch[1] > RC_CALI_THRESHOLD &&
+             rc.rc.ch[2] > RC_CALI_THRESHOLD && rc.rc.ch[3] > RC_CALI_THRESHOLD &&
+             switch_is_down(rc.rc.s[0]) && switch_is_down(rc.rc.s[1]) &&
              rc_action_flag != 0)
     {
 
@@ -384,12 +385,12 @@ static bool_t cali_gyro_hook(uint32_t *cali, bool_t cmd)
         {
             count_time = 0;
             buzzer_off();
-            RC_restart(SBUS_RX_BUF_NUM);
+            remote_control_restart();
             return 1;
         }
         else
         {
-            RC_unable(); //disable the remote control to make robot no move
+            remote_control_disable(); //disable the remote control to make robot no move
             calibration_low_tone();
 
             return 0;

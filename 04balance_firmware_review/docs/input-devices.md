@@ -2,11 +2,13 @@
 
 [查看单页函数架构图（PDF）](input-architecture.pdf) · [高清图片](input-architecture.png) · [网页版与来源链接](input-architecture.html)
 
-本文面向输入显示、日志和菜单。云台的 [图传输入驱动](../src/gimbal/drivers/remote/remote_control.c) 负责接收、验帧和解码。[应用层](../src/gimbal/application/communication/gimbal_remote_motion.c) 通过收帧通知记录底盘运动输入的有效性、来包时间和回中状态。
+本文面向输入显示、日志和菜单。云台接收由 [板级驱动](../src/gimbal/drivers/remote/remote_control.c) 维护 DMA，由 [协议解码器](../src/gimbal/drivers/remote/remote_input_codec.c) 生成设备无关输入快照。[应用层](../src/gimbal/application/communication/gimbal_remote_motion.c) 通过收帧通知记录底盘运动输入的有效性、来包时间和回中状态。
 
 ## 换设备时，哪些部分应该变
 
-[公共头文件](../src/common/include/remote_control.h) 当前把板型与帧长绑定，云台 21 字节、底盘 18 字节。公共结构包含固定数量的通道、拨杆和键鼠字段，缺少表示「没有这个控件」的字段。云台当前构建的唯一接收实现与 [VT03/VT13 官方手册](https://rm-static.djicdn.com/tem/17348/RoboMaster%E8%A3%81%E5%88%A4%E7%B3%BB%E7%BB%9F%E7%9B%B8%E6%9C%BA%E5%9B%BE%E4%BC%A0%E6%A8%A1%E5%9D%97VT03%26VT13%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=16) 所列图传协议相符。实车设备和对频状态需现场确认。
+[公共头文件](../src/common/include/remote_control.h) 已不再包含 BSP、板型或帧长定义。它提供 `remote_input_t`，容纳 16 个通道和 8 个拨杆；`capabilities`、`channel_mask` 和 `switch_mask` 明确表示哪些控件存在，`valid` 与 `online` 区分本帧可用性和是否曾经收到过帧。读取通过 `remote_input_read` 复制，不暴露接收中断正在写入的对象。
+
+帧长和 USART 配置留在云台接收驱动内部：[remote_input_codec.h](../src/gimbal/drivers/remote/remote_input_codec.h) 按设备选择帧长，[gimbal_config.h](../src/gimbal/config/gimbal_config.h) 的 `GIMBAL_REMOTE_DEVICE` 是编译期切换入口。默认的 VT03/VT13 路径使用 21 字节帧、`0xA9 0x53` 帧头和 CRC16，与 [VT03/VT13 官方手册](https://rm-static.djicdn.com/tem/17348/RoboMaster%E8%A3%81%E5%88%A4%E7%B3%BB%E7%BB%9F%E7%9B%B8%E6%9C%BA%E5%9B%BE%E4%BC%A0%E6%A8%A1%E5%9D%97VT03%26VT13%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=16) 所列图传协议相符。实车设备和对频状态仍需现场确认。
 
 建议把输入面板依赖的内容限制为只读快照。界面只关心显示名称、控件类型、值、是否存在、有效性、采样时间和样本序号。缺少的控件显示为「不支持」，已经失效的值显示为「无数据」。这两个状态都不能用数值零替代。
 
@@ -33,6 +35,12 @@
 
 接收机举例仅用于说明接口差异，不代表队内实际配套型号、已验证组合或赛方指定接收机。[VT13 相机图传接收端](https://www.robomaster.com/zh-CN/products/components/detail/6136) 具有遥控功能，规则将其单列。
 
-ET08A 在制作规范中属于参赛遥控器型号。现有云台固件的接收驱动仍是图传协议，ET08A/RF206S 的数据仅在此记录型号和厂商资料。
+ET08A 在制作规范中属于参赛遥控器型号。云台现在可以通过 `GIMBAL_REMOTE_DEVICE_ET08A` 选择 25 字节 S.BUS 解码：通道索引 4～7 映射为 4 个拨杆（模式、暂停、左键和辅助），通道索引 0～7 标记为可用，鼠标和键盘能力位为空。ET08A 是 8 通道设备，原 VT03 的第 5 个拨杆 `s[4]` 无法提供；射击代码会用 `switch_mask` 忽略缺失的射击开关，不会把零值误当成新按下。该路径还不是已验证配置：RF206S 的 W.BUS 电平反相、实际波特率与校验位、通道顺序和三位拨杆阈值都需要实机对频确认。代码中的 100000 8E2、通道映射、992 中位值和阈值只是可检查的起始假设，不能替代示波器、接收机手册样本或实车记录。`remote_control_init` 会按选择结果重配 USART6，但电平反相仍取决于外部电路。中位值由 `GIMBAL_ET08A_CHANNEL_CENTER` 集中定义，换接收机输出格式时应先核对原始通道样本再调整。
 
 每份设备资料建议附发射机全名、接收机全名、固件版本、实际输出格式、厂商文档版本、可用控件、离线样本来源和验证状态。文档核对、样本回放、实物验证应分别记录。
+
+## 当前离线验证
+
+- [协议样本测试](../tests/host/gimbal_remote_input.c) 分别构造 VT03 和 ET08A 帧，检查通道、拨杆、能力位、CRC/帧头拒绝和失控标志。
+- [接收中断测试](../tests/host/remote/gimbal_remote_isr.c) 用假 DMA 寄存器和真实 `USART6_IRQHandler` 检查两块缓冲切换，并在默认 VT03 与 `-DGIMBAL_REMOTE_DEVICE=2` 两种编译下确认只操作 USART6 的 DMA 句柄，不触碰 DMA1 Stream1。
+- 这些测试不能替代真实 USART6 中断优先级、FreeRTOS 抢占、RF206S 电平和实车通信延迟。ET08A 仍需独立的对频与线束验证记录。

@@ -17,7 +17,6 @@ uint8_t Count=0;//接收状态标签
 InputData inputdata;
 SEND_DATA Send_Data;
 uint32_t sendTick =0;
-gimbal_control_t *gimbal_data;
 referee_data_t *referee_data_get;
 
 // uint32_t usb_rx_length = 0;
@@ -82,16 +81,17 @@ void data_transition(void)
     get_enemy_color(&enemy_color);
     Send_Data.frame_header.s = FRAME_HEADER_S; 
     Send_Data.frame_header.p = FRAME_HEADER_P;
-    gimbal_data = get_gimbal_data();
+    gimbal_public_state_t gimbal_state;
+    gimbal_state_snapshot(&gimbal_state);
     referee_data_get = get_referee_data();
-    Send_Data.output_data.mode = gimbal_command_auto_aim_enabled();
+    Send_Data.output_data.mode = gimbal_state.auto_aim_enabled;
     Send_Data.output_data.q[0] = INS.q[0];
     Send_Data.output_data.q[1] = INS.q[1];
     Send_Data.output_data.q[2] = INS.q[2];
     Send_Data.output_data.q[3] = INS.q[3];
-    Send_Data.output_data.yaw = gimbal_data->gimbal_yaw_motor.absolute_angle / 180 * 3.1415926;
+    Send_Data.output_data.yaw = gimbal_state.yaw_angle_deg / 180 * 3.1415926;
     Send_Data.output_data.yaw_vel = 0;
-    Send_Data.output_data.pitch = gimbal_data->gimbal_pitch_motor.absolute_angle;
+    Send_Data.output_data.pitch = gimbal_state.pitch_angle_deg;
     Send_Data.output_data.pitch_vel = 0;
     Send_Data.output_data.bullet_speed = referee_data_get->shoot_speed;
     if(Send_Data.output_data.bullet_speed != 0)

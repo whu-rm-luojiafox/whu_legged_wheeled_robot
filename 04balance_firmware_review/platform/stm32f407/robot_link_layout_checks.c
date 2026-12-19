@@ -20,6 +20,7 @@ _Static_assert(sizeof(uart_data_t) == 52, "command frame size changed");
 _Static_assert(offsetof(uart_data_t, command) == 4, "command frame padding changed");
 _Static_assert(sizeof(referee_data_t) == 8, "referee frame size changed");
 _Static_assert(offsetof(referee_data_t, shoot_speed) == 4, "shoot speed padding changed");
-_Static_assert(sizeof(RC_ctrl_t) == 26, "remote input must remain packed");
-_Static_assert(offsetof(RC_ctrl_t, mouse) == 15, "remote mouse offset changed");
-_Static_assert(offsetof(RC_ctrl_t, key) == 24, "remote key offset changed");
+_Static_assert(sizeof(((remote_input_t *)0)->rc.ch) == REMOTE_INPUT_CHANNEL_COUNT * sizeof(int16_t),
+               "remote input channel capacity changed");
+_Static_assert(sizeof(((remote_input_t *)0)->rc.s) == REMOTE_INPUT_SWITCH_COUNT,
+               "remote input switch capacity changed");

@@ -231,13 +231,54 @@ def run_tests(compiler, foundation_only=False):
     runtime = [BOARD / name for name in (
         "application/runtime/chassis_step.c", "service/motor_cmd.c",
         "application/runtime/chassis_diagnostics.c", "config/chassis_tuning.c")]
-    motion_sources = [GIMBAL / "module" / name for name in ("gimbal_motion_link.c", "gimbal_motion_cycle.c")]
+    motion_sources = [GIMBAL / "module" / name for name in (
+        "gimbal_mode.c", "gimbal_motion_link.c", "gimbal_motion_cycle.c")]
     check_gimbal_motion_dependencies(common_flags, motion_sources)
     motion_includes = [COMMON / "include", COMMON / "protocols", GIMBAL / "module", GIMBAL / "config",
                        BOARD / "config", BOARD / "module/state"]
     motion_flags = [*common_flags, *("-I" + str(path) for path in motion_includes)]
+    remote_includes = [GIMBAL / "drivers/remote", GIMBAL / "config", COMMON / "include",
+                       COMMON / "components/algorithm", HOST]
+    remote_flags = [*common_flags, *("-I" + str(path) for path in remote_includes)]
+    link_tx_includes = [HOST / "drivers", HOST, GIMBAL / "application/communication",
+                        COMMON / "include", COMMON / "protocols"]
+    link_tx_flags = [*common_flags, *("-I" + str(path) for path in link_tx_includes)]
+    isr_includes = [HOST / "remote", GIMBAL / "drivers/remote", GIMBAL / "config",
+                    COMMON / "include", COMMON / "bsp/boards", COMMON / "components/algorithm"]
+    isr_flags = [*common_flags, *("-I" + str(path) for path in isr_includes)]
+    cycle_includes = [HOST / "gimbal_cycle", HOST, GIMBAL / "application",
+                      GIMBAL / "application/communication", GIMBAL / "application/sensors",
+                      GIMBAL / "module", GIMBAL / "config", GIMBAL / "service/can_service",
+                      GIMBAL / "components/algorithm", COMMON / "include", COMMON / "protocols",
+                      COMMON / "components/controller"]
+    cycle_flags = [*common_flags, *("-I" + str(path) for path in cycle_includes)]
+    shoot_includes = [HOST, GIMBAL / "application", GIMBAL / "application/sensors",
+                      GIMBAL / "module", GIMBAL / "config", GIMBAL / "service/can_service",
+                      GIMBAL / "components/algorithm", COMMON / "include", COMMON / "protocols",
+                      COMMON / "components/controller"]
+    shoot_flags = [*common_flags, *("-I" + str(path) for path in shoot_includes)]
     cases = (
         ("menu", "GIMBAL", common_flags, [HOST / "menu_input.c"]),
+        ("gimbal_remote_input", "GIMBAL", remote_flags, [HOST / "gimbal_remote_input.c",
+         GIMBAL / "drivers/remote/remote_input_codec.c", COMMON / "components/algorithm/crc8_crc16.c"]),
+        ("gimbal_mode", "GIMBAL", motion_flags, [HOST / "gimbal_mode.c", GIMBAL / "module/gimbal_mode.c"]),
+        ("gimbal_shoot", "GIMBAL", shoot_flags, [HOST / "gimbal_shoot.c",
+         GIMBAL / "application/shoot.c", COMMON / "components/controller/pid.c",
+         GIMBAL / "components/algorithm/user_lib.c"]),
+        ("gimbal_cycle", "GIMBAL", cycle_flags, [HOST / "gimbal_cycle.c",
+         GIMBAL / "application/gimbal_cycle.c", GIMBAL / "module/gimbal_command.c",
+         GIMBAL / "module/gimbal_mode.c", GIMBAL / "application/communication/gimbal_link_tx.c",
+         COMMON / "components/controller/pid.c"]),
+        ("gimbal_link_tx", "GIMBAL", link_tx_flags, [HOST / "gimbal_link_tx.c",
+         GIMBAL / "application/communication/gimbal_link_tx.c"]),
+        ("gimbal_remote_isr", "GIMBAL", isr_flags,
+         [HOST / "remote/gimbal_remote_isr.c", GIMBAL / "drivers/remote/remote_control.c",
+          GIMBAL / "drivers/remote/remote_input_codec.c",
+          COMMON / "components/algorithm/crc8_crc16.c"]),
+        ("gimbal_remote_isr_et08a", "GIMBAL", [*isr_flags, "-DGIMBAL_REMOTE_DEVICE=2"],
+         [HOST / "remote/gimbal_remote_isr.c", GIMBAL / "drivers/remote/remote_control.c",
+          GIMBAL / "drivers/remote/remote_input_codec.c",
+          COMMON / "components/algorithm/crc8_crc16.c"]),
         ("gimbal_motion", "CHASSIS", motion_flags, [HOST / "gimbal_motion_link.c",
          *motion_sources, BOARD / "module/state/chassis_command.c"]),
         ("control", "CHASSIS", flags, [HOST / "control.c", *behavior, *controller, *runtime, *support]),

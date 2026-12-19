@@ -5,14 +5,11 @@
 #include "user_lib.h"
 #include <stddef.h>
 
-static uint8_t aimflag;
-static uint8_t key_mode_flag = 1;
-static const InputData *command_aim_data;
-
 #if GIMBAL_RC_INPUT_ENABLED
-static void gimbal_apply_remote_motion(const RC_ctrl_t *remote, chassis_data_t *command);
+static void gimbal_apply_remote_motion(const remote_input_t *remote, gimbal_control_t *control,
+                                       chassis_data_t *command);
 #endif
-static void gimbal_apply_keyboard(const gimbal_control_t *control, chassis_data_t *command);
+static void gimbal_apply_keyboard(gimbal_control_t *control, chassis_data_t *command);
 static void gimbal_update_yaw_reference(const gimbal_control_t *control, chassis_data_t *command);
 
 static inline int16_t gimbal_channel_deadband(int16_t channel, int16_t deadband)
@@ -22,8 +19,15 @@ static inline int16_t gimbal_channel_deadband(int16_t channel, int16_t deadband)
 
 void gimbal_command_init(chassis_data_t *command)
 {
-    command_aim_data = get_selfaim_data();
     command->high_set = 0.19f;
+}
+
+void gimbal_command_reset(gimbal_control_t *control)
+{
+    if (control == NULL)
+        return;
+    control->run.auto_aim_enabled = 0u;
+    control->run.command_enabled = 1u;
 }
 
 void gimbal_command_update(gimbal_control_t *control, chassis_data_t *command)
@@ -35,19 +39,20 @@ void gimbal_command_update(gimbal_control_t *control, chassis_data_t *command)
 
     /* 键盘覆盖摇杆给出的运动参考，随后更新偏航与板间反馈。 */
 #if GIMBAL_RC_INPUT_ENABLED
-    gimbal_apply_remote_motion(control->gimbal_rc_ctrl, command);
+    gimbal_apply_remote_motion(&control->remote, control, command);
 #endif
     gimbal_apply_keyboard(control, command);
     gimbal_update_yaw_reference(control, command);
 
-    command->auto_flag = gimbal_command_auto_aim_enabled() ? 1u : 0u;
+    command->auto_flag = control->run.auto_aim_enabled ? 1u : 0u;
     command->yaw_angle = control->gimbal_yaw_motor.absolute_angle;
     command->yaw_gyro = control->gimbal_yaw_motor.motor_gyro;
     command->pitch_angle = control->gimbal_pitch_motor.absolute_angle;
 }
 
 #if GIMBAL_RC_INPUT_ENABLED
-static void gimbal_apply_remote_motion(const RC_ctrl_t *remote, chassis_data_t *command)
+static void gimbal_apply_remote_motion(const remote_input_t *remote, gimbal_control_t *control,
+                                       chassis_data_t *command)
 {
     switch (remote->rc.s[GIMBAL_MODE_CHANNEL])
     {
@@ -55,7 +60,7 @@ static void gimbal_apply_remote_motion(const RC_ctrl_t *remote, chassis_data_t *
         command->chassis_mode = CHASSIS_MODE_OFF;
         break;
     case 1:
-        command->chassis_mode = key_mode_flag == 1 ? CHASSIS_MODE_ON : CHASSIS_MODE_OFF;
+        command->chassis_mode = control->run.command_enabled ? CHASSIS_MODE_ON : CHASSIS_MODE_OFF;
         break;
     case 2:
         command->chassis_mode = CHASSIS_MODE_DEBUG;
@@ -141,7 +146,7 @@ static void gimbal_apply_keyboard_height(uint16_t keys, chassis_data_t *command)
 }
 #endif
 
-static void gimbal_apply_keyboard(const gimbal_control_t *control, chassis_data_t *command)
+static void gimbal_apply_keyboard(gimbal_control_t *control, chassis_data_t *command)
 {
 #if GIMBAL_KEY_INPUT_ENABLED
     const uint16_t keys = control->keyboard;
@@ -150,7 +155,7 @@ static void gimbal_apply_keyboard(const gimbal_control_t *control, chassis_data_
     /* Ctrl 只在按下沿切换。拨杆模式在本拍已经计算，下一拍应用。 */
     if ((keys & KEY_PRESSED_OFFSET_CTRL) && !(control->lastkeyboard & KEY_PRESSED_OFFSET_CTRL))
     {
-        key_mode_flag = !key_mode_flag;
+        control->run.command_enabled = !control->run.command_enabled;
     }
 
     command->jump_flag = (keys & KEY_PRESSED_OFFSET_G) != 0u;
@@ -162,32 +167,35 @@ static void gimbal_apply_keyboard(const gimbal_control_t *control, chassis_data_
         (control->press_r == 1 && control->last_press_r == 0) ||
         (control->press_r == 0 && control->last_press_r == 1))
     {
-        aimflag = !aimflag;
-        if (aimflag)
-        {
-            command->auto_flag = 1;
-        }
-        else
-        {
-            command->auto_flag = 0;
-        }
+        control->run.auto_aim_enabled = !control->run.auto_aim_enabled;
     }
-    command->shoot_mode_rc = shoot_control.shoot_mode;
-    switch (shoot_control.shoot_mode)
+
+    const shoot_control_t *shoot = control->shoot;
+    if (shoot != NULL)
     {
-    case 1:
-    case 3:
-    case 4:
-        command->fric_flag = 1;
-        break;
-    default:
-        command->fric_flag = 0;
-        break;
+        command->shoot_mode_rc = shoot->shoot_mode;
+        switch (shoot->shoot_mode)
+        {
+        case 1:
+        case 3:
+        case 4:
+            command->fric_flag = 1;
+            break;
+        default:
+            command->fric_flag = 0;
+            break;
+        }
+        command->fric_speed_set = shoot->friction_right_speed_set;
     }
-    command->fric_speed_set = shoot_control.friction_right_speed_set;
+    else
+    {
+        command->shoot_mode_rc = SHOOT_STOP;
+        command->fric_flag = 0;
+        command->fric_speed_set = 0.0f;
+    }
     command->ui_init_flag = (keys & KEY_PRESSED_OFFSET_V) != 0u;
     command->recovery_flag = ((keys & KEY_PRESSED_OFFSET_R) != 0u ||
-                              control->gimbal_rc_ctrl->rc.s[GIMBAL_RC_LEFT_BUTTON] == 1) &&
+                              control->remote.rc.s[GIMBAL_RC_LEFT_BUTTON] == 1) &&
                              command->chassis_mode == CHASSIS_MODE_ON;
 #else
     command->climb_flag = 0u;
@@ -208,19 +216,20 @@ static void gimbal_update_yaw_reference(const gimbal_control_t *control, chassis
         command->high_set = 0.19f;
     }
 #if GIMBAL_RC_INPUT_ENABLED
-    yaw_channel = gimbal_channel_deadband(control->gimbal_rc_ctrl->rc.ch[YAW_CHANNEL], RC_DEADBAND);
+    yaw_channel = gimbal_channel_deadband(control->remote.rc.ch[YAW_CHANNEL], RC_DEADBAND);
 #endif
-    if ((command->chassis_mode != CHASSIS_MODE_OFF) && aimflag == 0)
+    if ((command->chassis_mode != CHASSIS_MODE_OFF) && !control->run.auto_aim_enabled)
     {
-        command->yaw_angle_set -= yaw_channel * YAW_RC_SEN + control->gimbal_rc_ctrl->mouse.x * YAW_MOUSE_SEN;
+        command->yaw_angle_set -= yaw_channel * YAW_RC_SEN + control->remote.mouse.x * YAW_MOUSE_SEN;
     }
-    else if ((command->chassis_mode != CHASSIS_MODE_OFF) && aimflag == 1)
+    else if ((command->chassis_mode != CHASSIS_MODE_OFF) && control->run.auto_aim_enabled)
     {
         float new_yaw_angle;
-        if (control->gimbal_yaw_motor.self_aim_yaw_angle == 0 || command_aim_data->mode == 0)
+        const uint8_t aim_mode = control->self_aim_input != NULL ? control->self_aim_input->mode : 0u;
+        if (control->gimbal_yaw_motor.self_aim_yaw_angle == 0 || aim_mode == 0)
         {
             command->yaw_angle_set -=
-                yaw_channel * YAW_RC_SEN + control->gimbal_rc_ctrl->mouse.x * YAW_MOUSE_SEN;
+                yaw_channel * YAW_RC_SEN + control->remote.mouse.x * YAW_MOUSE_SEN;
         }
         else
         {
@@ -240,14 +249,4 @@ static void gimbal_update_yaw_reference(const gimbal_control_t *control, chassis
             command->yaw_angle_set = new_yaw_angle;
         }
     }
-}
-
-uint8_t gimbal_command_enabled(void)
-{
-    return key_mode_flag == 1u;
-}
-
-uint8_t gimbal_command_auto_aim_enabled(void)
-{
-    return aimflag;
 }

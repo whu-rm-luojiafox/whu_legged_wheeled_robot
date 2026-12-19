@@ -6,6 +6,8 @@
 #include "pid.h"
 #include "remote_control.h"
 
+struct InputData;
+
 #define FRICTION_SPEED_PID_KP        7.0f
 #define FRICTION_SPEED_PID_KI        0.0001f
 #define FRICTION_SPEED_PID_KD        4.0f
@@ -47,7 +49,7 @@ typedef struct
 {
 	shoot_mode_e shoot_mode;
 	const motor_measure_t *friction_motor_measure[2];
-	const RC_ctrl_t *shoot_rc;
+	const remote_input_t *shoot_rc;
     ramp_function_source_t fric_ramp;      //斜坡函数结构体
     /* 左轮 */
 	pid_type_def friction_left_motor_speed_pid; 
@@ -76,12 +78,16 @@ typedef struct
     uint16_t press_l_time;
     uint16_t press_r_time;
 	uint16_t rc_s_time;
+    const struct InputData *self_aim_input;
+    int32_t time_cnt;
+    int8_t continue_flag;
+    uint8_t friction_speed_set_state;
+    uint8_t fric_flag;
 }shoot_control_t;
 
 
 
-const shoot_control_t *shoot_control_loop(void);
-extern shoot_control_t shoot_control;
+const shoot_control_t *shoot_control_loop(const remote_input_t *remote, uint8_t auto_aim_enabled);
 extern void shoot_Init(void);
 
 

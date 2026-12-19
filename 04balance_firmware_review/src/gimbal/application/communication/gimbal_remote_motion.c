@@ -25,12 +25,20 @@ static uint8_t motion_channel_in_range(int16_t channel, int16_t limit)
 }
 
 /* 仅记录供底盘保护使用的状态。原接收、解码及本机输入路径沿用现有逻辑。 */
-static void observe_motion_channels(const RC_ctrl_t *input, uint32_t now_ms)
+static void observe_motion_channels(const remote_input_t *input, uint32_t now_ms)
 {
     const int16_t x = input->rc.ch[CHASSIS_X_CHANNEL];
     const int16_t y = input->rc.ch[CHASSIS_Y_CHANNEL];
     const int16_t wz = input->rc.ch[CHASSIS_WZ_CHANNEL];
-    const uint8_t valid = (uint8_t)input->rc.s[GIMBAL_MODE_CHANNEL] <= 2u &&
+    const uint16_t required_channels = (uint16_t)((1u << CHASSIS_X_CHANNEL) |
+                                                  (1u << CHASSIS_Y_CHANNEL) |
+                                                  (1u << CHASSIS_WZ_CHANNEL));
+    const uint8_t required_switches = (uint8_t)((1u << GIMBAL_MODE_CHANNEL) |
+                                                (1u << GIMBAL_RC_LEFT_BUTTON));
+    const uint8_t valid = input->valid &&
+                          (input->channel_mask & required_channels) == required_channels &&
+                          (input->switch_mask & required_switches) == required_switches &&
+                          (uint8_t)input->rc.s[GIMBAL_MODE_CHANNEL] <= 2u &&
                           motion_channel_in_range(x, MOTION_CHANNEL_LIMIT) &&
                           motion_channel_in_range(y, MOTION_CHANNEL_LIMIT) &&
                           motion_channel_in_range(wz, MOTION_CHANNEL_LIMIT);
@@ -46,7 +54,7 @@ static void observe_motion_channels(const RC_ctrl_t *input, uint32_t now_ms)
     remote_motion = gimbal_motion_observe(remote_motion, valid, neutral, now_ms);
 }
 
-void gimbal_remote_on_frame(const RC_ctrl_t *sample)
+void gimbal_remote_on_frame(const remote_input_t *sample)
 {
     detect_hook(DBUS_TOE);
     observe_motion_channels(sample, HAL_GetTick());

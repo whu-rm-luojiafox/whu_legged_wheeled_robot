@@ -1,13 +1,14 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
   * @file    gimbal_task.h
-  * @brief   云台周期任务与板间数据接口。
+  * @brief   云台周期任务与只读状态接口。
   *          IMU 姿态与目标角使用度，陀螺仪角速度使用 rad/s。
   *
   * @history
   *  Version    Date            Author          Modification
   *  V1.0.0     Dec-26-2018     RM              1. done
   *  V1.1.0     Nov-11-2019     RM              1. add some annotation
+  *  V2.0.0     Dec-19-2026     xzicr           分离运行状态并移除可写全局指针
   ****************************(C) COPYRIGHT 2019 DJI****************************
   */
 
@@ -21,15 +22,9 @@
 #include "shoot.h"
 #include "ins_task.h"
 #include "gimbal_fwd.h"
+#include "gimbal_mode.h"
 
-/* 类型定义 */
-typedef enum
-{
-    GIMBAL_MOTOR_OFF = 0, // 电机原始值控制
-    GIMBAL_MOTOR_GYRO,    // 电机陀螺仪角度控制
-    GIMBAL_MOTOR_DEBUG,   // 专门调试云台，底盘电机失能
-    GIMBAL_INIT,          // 电机初始化
-} gimbal_motor_mode_e;
+struct InputData;
 
 typedef struct
 {
@@ -77,15 +72,25 @@ typedef struct
     float last_self_aim_yaw_angle;
 } gimbal_motor_t;
 
+/* 任务持久运行状态。由云台周期写入，其他模块只通过只读状态接口观察。 */
+typedef struct
+{
+    gimbal_mode_state_t mode;
+    uint8_t auto_aim_enabled;
+    uint8_t command_enabled;
+} gimbal_run_state_t;
+
 struct gimbal_control
 {
-    const RC_ctrl_t *gimbal_rc_ctrl;
+    remote_input_t remote;
+    const struct InputData *self_aim_input;
     const fp32 *gimbal_INT_angle_point;
     const fp32 *gimbal_INT_gyro_point;
     const INS_t *INS;
     gimbal_motor_t gimbal_pitch_motor;
     gimbal_motor_t gimbal_yaw_motor;
     const shoot_control_t *shoot;
+    gimbal_run_state_t run;
     bool_t press_l;
     bool_t last_press_l;
     bool_t last_press_r;
@@ -97,20 +102,17 @@ struct gimbal_control
     float vx_set;
 };
 
-/* 对外声明 */
-/**
- * @brief 返回yaw 电机数据指针
- * return yaw motor data point
- * @return yaw电机指针 / yaw motor data point
- */
-extern const gimbal_motor_t *get_yaw_motor_point(void);
+/* 供显示/自瞄任务读取的只读快照。 */
+typedef struct
+{
+    float yaw_angle_deg;
+    float pitch_angle_deg;
+    gimbal_motor_mode_e pitch_mode;
+    uint8_t auto_aim_enabled;
+    uint32_t sequence;
+} gimbal_public_state_t;
 
-/**
- * @brief 返回pitch 电机数据指针
- * return pitch motor data point
- * @return pitch / pitch motor data point
- */
-extern const gimbal_motor_t *get_pitch_motor_point(void);
+void gimbal_state_snapshot(gimbal_public_state_t *state);
 
 /**
  * @brief 云台任务，间隔 GIMBAL_CONTROL_TIME 1ms
@@ -119,12 +121,5 @@ extern const gimbal_motor_t *get_pitch_motor_point(void);
  *            null
  */
 extern void gimbal_task(void const *pvParameters);
-
-/**
- * @brief 返回底盘数据指针供CAN_task任务使用
- */
-extern chassis_data_t *get_chassis_data_point(void);
-
-extern gimbal_control_t *get_gimbal_data(void);
 
 #endif
