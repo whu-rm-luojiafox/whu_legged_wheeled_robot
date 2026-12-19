@@ -1,17 +1,8 @@
 /**
   ****************************(C) WHU_BALANCE_GIMBAL****************************
   * @file    gimbal_task.c
-  * @brief   gimbal control task, because use the euler angle calculated by
-  *          gyro sensor, range (-pi,pi), angle set-point must be in this
-  *          range.gimbal has two control mode, gyro mode and enconde mode
-  *          gyro mode: use euler angle to control, encond mode: use enconde
-  *          angle to control. and has some special mode:cali mode, motionless
-  *          mode.
-  *
-  *          完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
-  *          故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
-  *          状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
-  *          状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
+  * @brief   云台周期任务与板间数据接口。
+  *          IMU 姿态与目标角使用度，陀螺仪角速度使用 rad/s。
   *
   * @history
   *  Version    Date            Author          Modification
@@ -35,8 +26,9 @@
 #include "self_aim.h"
 #include "stm32f4xx_hal.h"
 #include "usart.h"
-#include "uart_task.h"
 #include "gimbal_command.h"
+#include "gimbal_motion_runtime.h"
+#include "gimbal_remote_motion.h"
 
 /* 宏定义 */
 #define rc_deadband_limit(input, output, dealine)                                                            \
@@ -73,13 +65,16 @@ void gimbal_task(void const *pvParameters)
 
     gimbal_init(&gimbal_control);
     gimbal_command_init(&chassis_data);
+    gimbal_motion_runtime_init();
     shoot_Init();
 
     while (1)
     {
         /* 保留原有两次调用及各自所在的阶段。 */
         gimbal_control.shoot = shoot_control_loop();
+        const gimbal_motion_input_t source = gimbal_remote_motion_sample();
         gimbal_command_update(&gimbal_control, &chassis_data);
+        gimbal_motion_runtime_publish(&chassis_data, source);
         gimbal_update_mode(&gimbal_control);
         gimbal_update_feedback(&gimbal_control);
         gimbal_update_pitch_reference(&gimbal_control);
@@ -212,8 +207,7 @@ static void gimbal_update_feedback(gimbal_control_t *control)
         *(control->gimbal_INT_angle_point + INS_PITCH_ADDRESS_OFFSET);
     control->gimbal_pitch_motor.motor_gyro =
         *(control->gimbal_INT_gyro_point + INS_GYRO_Y_ADDRESS_OFFSET);
-    control->gimbal_yaw_motor.relative_angle =
-        control->gimbal_yaw_motor.gimbal_motor_measure->last_ecd;
+    /* 偏航编码器由底盘板采集，本板只发布 IMU 的累计偏航。 */
     control->gimbal_yaw_motor.absolute_angle = INS.YawTotalAngle;
     control->gimbal_yaw_motor.motor_gyro =
         arm_cos_f32(control->gimbal_pitch_motor.relative_angle) *

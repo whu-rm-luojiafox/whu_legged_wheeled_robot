@@ -58,7 +58,7 @@ void chassis_task(void const *pvParameters)
         chassis_motor_snapshot(&feedback);
         chassis_observer_update(chassis, chassis_control_dt_s, &feedback);
         const uint8_t ready = chassis_motor_mit_ready_mask(chassis_joint_status.fresh_mask);
-        chassis_step(chassis, chassis_control_dt_s, ready, chassis_link_status.fresh);
+        chassis_step(chassis, chassis_control_dt_s, ready, chassis_command_motion_link(&chassis_link_status));
 
         chassis_timing_before_send();
         chassis_motor_send(chassis);

@@ -1,10 +1,8 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
  * @file    remote_control.c
- * @brief   遥控器处理，遥控器是通过类似SBUS的协议传输，利用DMA传输方式节约CPU
- *             资源，利用串口空闲中断来拉起处理函数，同时提供一些掉线重启DMA，串口
- *             的方式保证热插拔的稳定性。
- * @note    该任务是通过串口中断启动，不是freeRTOS任务
+ * @brief   VT03/VT13 图传输入接收、帧校验和解码。
+ * @note    在 USART6 空闲中断中处理 DMA 已接收的数据。
  * @history
  *  Version    Date            Author          Modification
  *  V1.0.0     Dec-26-2018     RM              1. done
@@ -17,7 +15,7 @@
 #include "bsp_dma_handles.h"
 #include "bsp_usart.h"
 #include "crc8_crc16.h"
-#include "detect_task.h"
+#include "gimbal_remote_port.h"
 #include "usart.h"
 #include <string.h>
 
@@ -92,7 +90,7 @@ static void remote_control_accept_frame(uint8_t *frame, uint16_t length)
         verify_CRC16_check_sum(frame, RC_FRAME_LENGTH))
     {
         remote_control_decode_frame(frame, &rc_ctrl);
-        detect_hook(DBUS_TOE);
+        gimbal_remote_on_frame(&rc_ctrl);
     }
 }
 

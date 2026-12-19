@@ -22,6 +22,7 @@ void chassis_step_init(chassis_move_t *c)
     chassis_mode_init(&c->mode);
     c->neutral_s = 0.0f;
     c->arm_blockers = 8u;
+    c->motion_link = CHASSIS_MOTION_LINK_UNAVAILABLE;
     c->flag_info = (flag_info_t){0};
     c->reference = (chassis_reference_t){0};
     c->torque_info = (torque_info_t){0};
@@ -155,7 +156,7 @@ static uint8_t neutral_command(const chassis_command_t *cmd)
 }
 
 /* 未通过的 ON 请求必须先退回失能档。收到有效 OFF 前，默认零值不算确认。 */
-static void update_mode(chassis_move_t *c, float dt_s, uint8_t link_fresh, uint8_t valid)
+static void update_mode(chassis_move_t *c, float dt_s, uint8_t valid)
 {
     const chassis_command_t *cmd = &c->command;
     const chassis_posture_info_t *p = &c->chassis_posture_info;
@@ -171,7 +172,10 @@ static void update_mode(chassis_move_t *c, float dt_s, uint8_t link_fresh, uint8
                                fabsf(p->yaw_gyro) < CHASSIS_ARM_MAX_GYRO_RAD_S &&
                                fabsf(c->foot_motor_L.speed) <= CHASSIS_ARM_MAX_WHEEL_M_S &&
                                fabsf(c->foot_motor_R.speed) <= CHASSIS_ARM_MAX_WHEEL_M_S;
-        c->arm_blockers = (!link_fresh ? 1u : 0u) | (!stable ? 2u : 0u) |
+        const uint8_t link_blocker =
+            c->motion_link == CHASSIS_MOTION_LINK_READY ? 0u :
+            c->motion_link == CHASSIS_MOTION_LINK_OPERATOR_INHIBITED ? 16u : 1u;
+        c->arm_blockers = link_blocker | (!stable ? 2u : 0u) |
                           (!neutral_command(cmd) || cmd->recovery_flag || (!on && !off) ? 4u : 0u);
         if (c->arm_blockers)
             c->neutral_s = 0.0f;
@@ -188,12 +192,14 @@ static void update_mode(chassis_move_t *c, float dt_s, uint8_t link_fresh, uint8
 }
 
 /* 板上和主机回放共用此入口。全周期无总线访问或等待。 */
-void chassis_step(chassis_move_t *c, float dt_s, uint8_t mit_mask, uint8_t link_fresh)
+void chassis_step(chassis_move_t *c, float dt_s, uint8_t mit_mask, chassis_motion_link_e motion_link)
 {
     const chassis_parameters_t *params = chassis_tuning_sample();
     c->reference = (chassis_reference_t){0};
+    c->motion_link = motion_link;
+    const uint8_t link_fresh = motion_link == CHASSIS_MOTION_LINK_READY;
     const uint8_t valid = sensors_valid(&c->chassis_posture_info);
-    update_mode(c, dt_s, link_fresh, valid);
+    update_mode(c, dt_s, valid);
     plan_targets(c, params, dt_s, link_fresh);
 
     const chassis_recovery_frame_t recovery_frame = {

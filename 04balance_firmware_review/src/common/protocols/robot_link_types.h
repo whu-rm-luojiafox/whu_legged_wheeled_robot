@@ -32,13 +32,16 @@ typedef struct
     float vy_set;                   //底盘y轴方向设定的速度控制量
     float wz_set;                   //底盘自旋时 设定的速度控制量；
     float high_set;                 //高度控制量
-    float yaw_angle_set;            //设置yaw轴角度
-    float yaw_angle;                //yaw轴实时角度
-    float yaw_gyro;                 //yaw轴角速度
-    float pitch_angle;              //pitch轴实时角度
+    float yaw_angle_set;            // 偏航目标，deg
+    float yaw_angle;                // 累计偏航反馈，deg
+    float yaw_gyro;                 // 偏航角速度，rad/s
+    float pitch_angle;              // 俯仰反馈，deg
     RC_chassis_mode_e chassis_mode; //底盘模式
     shoot_mode_e shoot_mode_rc;     //射击模式
-    uint8_t jump_flag, sit_flag, climb_flag, fric_flag, auto_flag, ui_init_flag, recovery_flag;
+    uint8_t jump_flag;
+    /* 原 sit_flag 的保留字节。旧发送端为 0，非零表示暂停底盘运动请求。 */
+    uint8_t operator_motion_inhibited;
+    uint8_t climb_flag, fric_flag, auto_flag, ui_init_flag, recovery_flag;
     /* auto_flag: self-aim enabled (not target validity); inhibits chassis auto-follow. */
     float fric_speed_set;
 } chassis_data_t;

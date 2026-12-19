@@ -224,7 +224,7 @@ static void step(chassis_move_t *c, uint8_t fresh)
     c->cycle_ms += 4;
     chassis_joint_status.fresh_mask = fresh;
     uint8_t ready = chassis_motor_mit_ready_mask(fresh);
-    chassis_step(c, .004f, ready, 1u);
+    chassis_step(c, .004f, ready, CHASSIS_MOTION_LINK_READY);
     transmit(c);
     chassis_diagnostics_finish(c, ready);
 }
@@ -287,6 +287,10 @@ static void test_interlock(void)
         assert(c->mode.chassis_mode == DISABLE_CHASSIS && (c->arm_blockers & 8u));
         assert_zero();
     }
+    chassis_step(c, .004f, 15, CHASSIS_MOTION_LINK_UNAVAILABLE);
+    assert(c->mode.chassis_mode == DISABLE_CHASSIS && (c->arm_blockers & 17u) == 1u);
+    chassis_step(c, .004f, 15, CHASSIS_MOTION_LINK_OPERATOR_INHIBITED);
+    assert(c->mode.chassis_mode == DISABLE_CHASSIS && (c->arm_blockers & 17u) == 16u);
     confirm_off(c);
     chassis_odometry.imu_fresh = 0;
     step(c, 15);
@@ -334,7 +338,7 @@ static void test_interlock(void)
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
     /* A timeout clears the key on the wire. A held key on reconnect must not start motion. */
-    chassis_step(c, .004f, 15, 0u);
+    chassis_step(c, .004f, 15, CHASSIS_MOTION_LINK_UNAVAILABLE);
     c->command.recovery_flag = 1;
     step(c, 15);
     assert(chassis_recovery_stage() == REC_WAIT);
@@ -355,7 +359,7 @@ static void test_interlock(void)
     }
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
-    puts("PASS cold enable, missing sensors, neutral rearm, short-leg fall, rescue edge and stale swing");
+    puts("PASS cold enable, distinct motion link blockers, neutral rearm and stale swing");
     puts("PASS held rescue key on reconnect and stalled rescue without retraction");
 }
 
@@ -440,7 +444,7 @@ static void test_upright_swing(void)
     assert(drive[1] > 0 && drive[2] > 0 && drive[3] > 0 && drive[4] > 0);
     /* Fresh samples alone cannot authorize torque if one MIT channel loses readiness. */
     new_samples();
-    chassis_step(c, .004f, 13, 1u);
+    chassis_step(c, .004f, 13, CHASSIS_MOTION_LINK_READY);
     transmit(c);
     assert(chassis_recovery_stage() == REC_WAIT);
     assert_zero();
@@ -581,9 +585,18 @@ static void test_follow_and_stop(void)
     assert(chassis_follow.auto_following && !chassis_follow.blockers);
     chassis_command_update(&c->command, &link, &frame, 2, 110, 211);
     assert(!link.fresh && c->command.auto_flag);
-    chassis_step(c, .004f, 15, link.fresh);
+    chassis_step(c, .004f, 15, chassis_command_motion_link(&link));
+    assert(c->motion_link == CHASSIS_MOTION_LINK_UNAVAILABLE);
     assert(chassis_follow.blockers == FOLLOW_BLOCK_LINK && !c->reference.yaw_rate_rad_s);
+    frame.operator_motion_inhibited = 1u;
     chassis_command_update(&c->command, &link, &frame, 3, 212, 212);
+    assert(link.fresh && c->command.auto_flag);
+    chassis_step(c, .004f, 15, chassis_command_motion_link(&link));
+    assert(c->motion_link == CHASSIS_MOTION_LINK_OPERATOR_INHIBITED);
+    assert(c->mode.chassis_mode == ENABLE_CHASSIS);
+    assert(chassis_follow.blockers == FOLLOW_BLOCK_LINK && !c->reference.yaw_rate_rad_s);
+    frame.operator_motion_inhibited = 0u;
+    chassis_command_update(&c->command, &link, &frame, 4, 213, 213);
     assert(link.fresh && !c->command.auto_flag);
     chassis_odometry.yaw_fresh = 0;
     step(c, 15);
@@ -864,7 +877,7 @@ static void test_startup(const char *dump)
     assert(chassis_tuning_status.rejected_mask == TUNING_COM && chassis_feedforward.applied_per_leg_nm == 0);
     tune_com_ff_moment = saved_moment;
 
-    chassis_step(c, .004f, 15, 0u);
+    chassis_step(c, .004f, 15, CHASSIS_MOTION_LINK_UNAVAILABLE);
     assert(c->reference.yaw_owner == REF_MOTION && c->reference.yaw_rate_owner == REF_LINK_HOLD);
     assert(c->reference.speed_owner == REF_LINK_HOLD && !c->chassis_posture_info.foot_speed_set);
     c->command.chassis_mode = CHASSIS_MODE_OFF;
@@ -1100,8 +1113,10 @@ static void test_step_reset(void)
     chassis_tuning_status.rejected_cycles = 1;
     for (int i = 0; i < 2; ++i)
     {
+        c->motion_link = CHASSIS_MOTION_LINK_READY;
         chassis_step_init(c);
         assert(c->mode.chassis_mode == DISABLE_CHASSIS && chassis_recovery_stage() == REC_IDLE);
+        assert(c->motion_link == CHASSIS_MOTION_LINK_UNAVAILABLE);
         assert(chassis_climb_get_state() == CLIMB_IDLE && !chassis_collision.events);
         assert(!chassis_follow.initialized && !chassis_position.locked);
         assert(!c->controllers.left_length.Iout && !c->joint_motor_1.torque_out);

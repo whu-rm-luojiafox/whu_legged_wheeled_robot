@@ -1,6 +1,7 @@
 """Run board-independent regressions. Use --firmware to clean-build both boards too."""
 import argparse
 import csv
+import locale
 import re
 import sys
 import os
@@ -11,6 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 BOARD = ROOT / "src/chassis"
+GIMBAL = ROOT / "src/gimbal"
 COMMON = ROOT / "src/common"
 HOST = ROOT / "tests/host"
 
@@ -57,6 +59,40 @@ def check_module_dependencies():
                 raise RuntimeError(f"Unexpected dependency from {start} to {node}")
             pending.extend(edges.get(node, ()))
     print("PASS: no module include cycles or application headers in chassis modules", flush=True)
+
+
+def check_gimbal_motion_dependencies(flags, sources):
+    """Check the motion modules without application, board or host-stub headers."""
+    shared_headers = [COMMON / "include", COMMON / "protocols", GIMBAL / "config"]
+    headers = [source.with_suffix(".h") for source in sources]
+    motion_headers = {header.resolve() for header in headers}
+    options = [*flags, "-Werror", "-DROBOT_BOARD_GIMBAL",
+               *("-I" + str(path) for path in shared_headers)]
+
+    def check_includes(args, allowed_motion_headers, source=None):
+        # GCC and Clang trace resolved includes, including relative and transitive dependencies.
+        result = subprocess.run([*options, "-fsyntax-only", "-H", *args],
+                                input=source.encode("utf-8") if source is not None else None,
+                                capture_output=True)
+        try:
+            trace = result.stderr.decode("utf-8")
+        except UnicodeDecodeError:
+            encoding = getattr(locale, "getencoding", locale.getpreferredencoding)()
+            trace = result.stderr.decode(encoding, errors="replace")
+        if result.returncode != 0:
+            raise RuntimeError(trace)
+        for include in re.findall(r"^\.+ (.+)$", trace, re.M):
+            path = Path(include.strip()).resolve()
+            if (ROOT in path.parents and path not in allowed_motion_headers and
+                    not any(allowed in path.parents for allowed in shared_headers)):
+                raise RuntimeError(f"Unexpected gimbal motion dependency: {path.relative_to(ROOT)}")
+
+    for source, header in zip(sources, headers):
+        # The link policy is a dependency of the cycle wrapper.
+        allowed = {header.resolve()} if source.stem == "gimbal_motion_link" else motion_headers
+        check_includes([source], allowed)
+        check_includes(["-x", "c", "-"], allowed, f'#include "{header.as_posix()}"\n' * 2)
+    print("PASS: standalone gimbal motion modules without application, MCU, RTOS or host stubs", flush=True)
 
 
 def check_profile(flags, tmp):
@@ -128,6 +164,9 @@ def check_drivers(flags):
                        input=f'#include "{header.as_posix()}"\n' * 2, text=True, check=True)
     subprocess.run([*portable, "-fsyntax-only", *sorted(motors.glob("*.c")),
                     BOARD / "drivers/power/supercap.c"], check=True)
+    remote_port = gimbal / "drivers/remote/gimbal_remote_port.h"
+    subprocess.run([*portable, "-DROBOT_BOARD_GIMBAL", "-I" + str(bsp), "-x", "c", "-fsyntax-only", "-"],
+                   input=f'#include "{remote_port.as_posix()}"\n' * 2, text=True, check=True)
     print("PASS: device codecs and sampling interfaces without MCU or RTOS headers", flush=True)
     routing = [test / "can_test.c", bsp / "bsp_can.c", motors / "dji_motor.c"]
     cases = [
@@ -192,8 +231,15 @@ def run_tests(compiler, foundation_only=False):
     runtime = [BOARD / name for name in (
         "application/runtime/chassis_step.c", "service/motor_cmd.c",
         "application/runtime/chassis_diagnostics.c", "config/chassis_tuning.c")]
+    motion_sources = [GIMBAL / "module" / name for name in ("gimbal_motion_link.c", "gimbal_motion_cycle.c")]
+    check_gimbal_motion_dependencies(common_flags, motion_sources)
+    motion_includes = [COMMON / "include", COMMON / "protocols", GIMBAL / "module", GIMBAL / "config",
+                       BOARD / "config", BOARD / "module/state"]
+    motion_flags = [*common_flags, *("-I" + str(path) for path in motion_includes)]
     cases = (
         ("menu", "GIMBAL", common_flags, [HOST / "menu_input.c"]),
+        ("gimbal_motion", "CHASSIS", motion_flags, [HOST / "gimbal_motion_link.c",
+         *motion_sources, BOARD / "module/state/chassis_command.c"]),
         ("control", "CHASSIS", flags, [HOST / "control.c", *behavior, *controller, *runtime, *support]),
         ("behavior", "CHASSIS", portable, [HOST / "behavior.c", *behavior, *support]),
         ("controller", "CHASSIS", portable, [HOST / "controller.c", *controller, *support]),

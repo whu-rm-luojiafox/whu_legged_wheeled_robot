@@ -3,6 +3,8 @@
 set(board_sources
   "${common_dir}/drivers/motor/dji_motor.c"
   "${board_dir}/module/gimbal_command.c"
+  "${board_dir}/module/gimbal_motion_link.c"
+  "${board_dir}/module/gimbal_motion_cycle.c"
 
   # Board support
   "${common_dir}/bsp/boards/bsp_can.c"
@@ -31,7 +33,9 @@ set(board_sources
   "${board_dir}/application/sensors/ins_task.c"
   "${board_dir}/application/display/referee.c"
   "${board_dir}/application/display/referee_usart_task.c"
-  "${board_dir}/application/communication/remote_control.c"
+  "${board_dir}/drivers/remote/remote_control.c"
+  "${board_dir}/application/communication/gimbal_remote_motion.c"
+  "${board_dir}/application/communication/gimbal_motion_runtime.c"
   "${board_dir}/application/shoot.c"
   "${common_dir}/application/led_flow_task.c"
   "${board_dir}/application/servo_task.c"
@@ -75,6 +79,7 @@ set(board_includes
   "${board_dir}/components/controller"
   "${board_dir}/bsp/boards"
   "${board_dir}/drivers/imu"
+  "${board_dir}/drivers/remote"
   "${board_dir}/components/algorithm"
   "${board_dir}/components/support"
   "${board_dir}/components/ui"

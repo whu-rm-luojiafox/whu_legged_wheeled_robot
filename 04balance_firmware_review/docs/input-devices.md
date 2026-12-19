@@ -2,11 +2,11 @@
 
 [查看单页函数架构图（PDF）](input-architecture.pdf) · [高清图片](input-architecture.png) · [网页版与来源链接](input-architecture.html)
 
-本文面向输入显示、日志和菜单。下面的分层是设计建议。工程仍使用原来的两份解码实现，没有接入新的接收机或修改实车控制指令。
+本文面向输入显示、日志和菜单。云台的 [图传输入驱动](../src/gimbal/drivers/remote/remote_control.c) 负责接收、验帧和解码。[应用层](../src/gimbal/application/communication/gimbal_remote_motion.c) 通过收帧通知记录底盘运动输入的有效性、来包时间和回中状态。
 
 ## 换设备时，哪些部分应该变
 
-[公共头文件](../src/common/include/remote_control.h) 当前把板型与帧长绑定，云台 21 字节、底盘 18 字节。两板分别在 application 下实现接收。公共结构包含固定数量的通道、拨杆和键鼠字段，缺少表示「没有这个控件」的字段。单凭帧长或函数名无法判定实际协议。
+[公共头文件](../src/common/include/remote_control.h) 当前把板型与帧长绑定，云台 21 字节、底盘 18 字节。公共结构包含固定数量的通道、拨杆和键鼠字段，缺少表示「没有这个控件」的字段。云台当前构建的唯一接收实现与 [VT03/VT13 官方手册](https://rm-static.djicdn.com/tem/17348/RoboMaster%E8%A3%81%E5%88%A4%E7%B3%BB%E7%BB%9F%E7%9B%B8%E6%9C%BA%E5%9B%BE%E4%BC%A0%E6%A8%A1%E5%9D%97VT03%26VT13%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=16) 所列图传协议相符。实车设备和对频状态需现场确认。
 
 建议把输入面板依赖的内容限制为只读快照。界面只关心显示名称、控件类型、值、是否存在、有效性、采样时间和样本序号。缺少的控件显示为「不支持」，已经失效的值显示为「无数据」。这两个状态都不能用数值零替代。
 
@@ -29,8 +29,10 @@
 | --- | --- |
 | DT7 | [DR16 官方手册](https://cdn-hz.robomaster.com/documents/ec2c38c044f9b152282301101081539.pdf#page=19) 标注 DBUS |
 | 富斯 i6X | [FS-iA6B 规格](https://www.flysky-cn.com/ia6bcanshu) 列有 PWM、PPM、i.bus、s.bus |
-| 天地飞 ET08、ET08A、ET16S、ET16 | [产品支持](https://www.wflysz.com/cases_14/) 按型号区分。[RF201S 规格](https://www.wflysz.com/products_53/155.html?type=%E6%8A%80%E6%9C%AF%E5%8F%82%E6%95%B0) 标明 W.BUS 兼容 S.BUS |
+| 天地飞 ET08、ET08A、ET16S、ET16 | [ET08A 出厂套装说明](https://device.report/m/78ac300eb404f546fd58e6e649088326cbfbf63f5b528309c0efba8d86855e43.pdf#page=9) 列出 RF206S 接收机，支持 PWM、PPM 与兼容 S.BUS 的 W.BUS |
 
 接收机举例仅用于说明接口差异，不代表队内实际配套型号、已验证组合或赛方指定接收机。[VT13 相机图传接收端](https://www.robomaster.com/zh-CN/products/components/detail/6136) 具有遥控功能，规则将其单列。
+
+ET08A 在制作规范中属于参赛遥控器型号。现有云台固件的接收驱动仍是图传协议，ET08A/RF206S 的数据仅在此记录型号和厂商资料。
 
 每份设备资料建议附发射机全名、接收机全名、固件版本、实际输出格式、厂商文档版本、可用控件、离线样本来源和验证状态。文档核对、样本回放、实物验证应分别记录。

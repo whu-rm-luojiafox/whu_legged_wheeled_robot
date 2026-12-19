@@ -1,17 +1,8 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
   * @file    gimbal_task.h
-  * @brief   gimbal control task, because use the euler angle calculated by
-  *          gyro sensor, range (-pi,pi), angle set-point must be in this
-  *          range.gimbal has two control mode, gyro mode and enconde mode
-  *          gyro mode: use euler angle to control, encond mode: use enconde
-  *          angle to control. and has some special mode:cali mode, motionless
-  *          mode.
-  *
-  *          完成云台控制任务，由于云台使用陀螺仪解算出的角度，其范围在（-pi,pi）
-  *          故而设置目标角度均为范围，存在许多对角度计算的函数。云台主要分为2种
-  *          状态，陀螺仪控制状态是利用板载陀螺仪解算的姿态角进行控制，编码器控制
-  *          状态是通过电机反馈的编码值控制的校准，此外还有校准状态，停止状态等。
+  * @brief   云台周期任务与板间数据接口。
+  *          IMU 姿态与目标角使用度，陀螺仪角速度使用 rad/s。
   *
   * @history
   *  Version    Date            Author          Modification
@@ -70,10 +61,10 @@ typedef struct
     fp32 max_relative_angle; // rad
     fp32 min_relative_angle; // rad
 
-    fp32 relative_angle;     // rad
-    fp32 relative_angle_set; // rad
-    fp32 absolute_angle;     // rad
-    fp32 absolute_angle_set; // rad
+    fp32 relative_angle;     // 本板无偏航编码器反馈，此字段保留供调试。
+    fp32 relative_angle_set;
+    fp32 absolute_angle;     // deg，偏航为累计角。
+    fp32 absolute_angle_set; // deg
     fp32 motor_gyro;         // rad/s
     fp32 motor_gyro_set;
     fp32 motor_speed;
@@ -132,8 +123,8 @@ extern void gimbal_task(void const *pvParameters);
 /**
  * @brief 返回底盘数据指针供CAN_task任务使用
  */
-extern chassis_data_t *get_chassis_data_point();
+extern chassis_data_t *get_chassis_data_point(void);
 
-extern gimbal_control_t *get_gimbal_data();
+extern gimbal_control_t *get_gimbal_data(void);
 
 #endif

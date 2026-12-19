@@ -18,11 +18,17 @@ void chassis_command_update(chassis_command_t *command, chassis_link_status_t *s
     if (sequence != status->sequence)
     {
         status->sequence = sequence;
-        if (valid_motion(frame) && (uint32_t)(now_ms - received_ms) <= CHASSIS_COMMAND_TIMEOUT_MS)
+        const uint8_t inhibited = frame->operator_motion_inhibited != 0u;
+        if ((uint32_t)(now_ms - received_ms) <= CHASSIS_COMMAND_TIMEOUT_MS &&
+            (inhibited || valid_motion(frame)))
         {
-            *command = (chassis_command_t){frame->vx_set,     frame->vy_set,        frame->wz_set,
-                                           frame->high_set,   frame->chassis_mode,  frame->jump_flag,
-                                           frame->climb_flag, frame->recovery_flag, frame->auto_flag};
+            if (!inhibited)
+            {
+                *command = (chassis_command_t){frame->vx_set,     frame->vy_set,     frame->wz_set,
+                                               frame->high_set,   frame->chassis_mode, frame->jump_flag,
+                                               frame->climb_flag, frame->recovery_flag, frame->auto_flag};
+            }
+            status->operator_motion_inhibited = inhibited;
             accepted = 1u;
             status->seen = 1u;
             status->last_valid_ms = received_ms;
@@ -40,12 +46,16 @@ void chassis_command_update(chassis_command_t *command, chassis_link_status_t *s
     if ((accepted || status->fresh) && status->age_ms <= CHASSIS_COMMAND_TIMEOUT_MS)
     {
         status->fresh = 1u;
-        return;
+        if (!status->operator_motion_inhibited)
+            return;
     }
-    if (status->fresh)
-        ++status->timeout_events;
-    status->fresh = 0u;
-    /* 不用通信超时直接切断平衡支撑。丢弃平移、旋转和动作请求，保持原高度。 */
+    else
+    {
+        if (status->fresh)
+            ++status->timeout_events;
+        status->fresh = 0u;
+    }
+    /* 板间中断或遥控不可用时保留平衡支撑和腿高，丢弃运动及动作请求。 */
     *command = (chassis_command_t){
         .high_set = command->high_set, .chassis_mode = command->chassis_mode, .auto_flag = 1u};
 }
