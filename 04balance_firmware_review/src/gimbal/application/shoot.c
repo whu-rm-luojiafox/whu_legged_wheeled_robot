@@ -1,196 +1,177 @@
 #include "shoot.h"
-#include "self_aim.h"
+#include "user_lib.h"
 
 static shoot_control_t shoot_control;
 
-/* 自瞄模式和动作边沿属于射击实例，不再由文件级变量保存。 */
+static const fp32 friction_speed_pid[3] = {FRICTION_SPEED_PID_KP, FRICTION_SPEED_PID_KI,
+                                            FRICTION_SPEED_PID_KD};
+static const fp32 friction_current_pid[3] = {FRICTION_CURRENT_PID_KP, FRICTION_CURRENT_PID_KI,
+                                              FRICTION_CURRENT_PID_KD};
 
-static const fp32 friction_speed_pid[3]={FRICTION_SPEED_PID_KP ,FRICTION_SPEED_PID_KI,FRICTION_SPEED_PID_KD};
-static const fp32 friction_current_pid[3]={FRICTION_CURRENT_PID_KP ,FRICTION_CURRENT_PID_KI,FRICTION_CURRENT_PID_KD};
-
-void shoot_feedback_update(const remote_input_t *remote);
-void shoot_speed_filter(void);
-void shoot_set_mode(uint8_t auto_aim_enabled);
-void friction_control_set(void);
-
-
-
-void shoot_Init()
+static void shoot_update_input(const gimbal_operator_input_t *input)
 {
+    shoot_control.last_fire_left = shoot_control.fire_left;
+    shoot_control.last_fire_trigger = shoot_control.fire_trigger;
+    shoot_control.last_friction_switch = shoot_control.friction_switch;
+    shoot_control.last_key_friction_toggle = shoot_control.key_friction_toggle;
+    shoot_control.last_friction_speed_down = shoot_control.friction_speed_down;
+    shoot_control.last_friction_speed_up = shoot_control.friction_speed_up;
 
-	PID_init(&shoot_control.friction_left_motor_speed_pid,PID_POSITION,friction_speed_pid,FRICTION_SPEED_PID_MAX_OUT,FRICTION_SPEED_PID_MAX_IOUT);
-	PID_init(&shoot_control.friction_right_motor_speed_pid,PID_POSITION,friction_speed_pid,FRICTION_SPEED_PID_MAX_OUT,FRICTION_SPEED_PID_MAX_IOUT);
-	PID_init(&shoot_control.friction_left_motor_current_pid,PID_POSITION,friction_current_pid,FRICTION_CURRENT_PID_MAX_OUT,FRICTION_CURRENT_PID_MAX_IOUT);
-	PID_init(&shoot_control.friction_right_motor_current_pid,PID_POSITION,friction_current_pid,FRICTION_CURRENT_PID_MAX_OUT,FRICTION_CURRENT_PID_MAX_IOUT);
-
-	//射击模式初始化
-	shoot_control.shoot_mode = SHOOT_STOP;
-	shoot_control.shoot_rc = NULL;
-	shoot_control.friction_motor_measure[0]=get_chassis_motor_measure_point(0);
-	shoot_control.friction_motor_measure[1]=get_chassis_motor_measure_point(1);
-	shoot_control.self_aim_input = get_selfaim_data();
-	shoot_control.time_cnt = 0;
-	shoot_control.continue_flag = 0;
-	shoot_control.friction_speed_set_state = 0;
-	shoot_control.fric_flag = 0;
+    shoot_control.fire_left = input->mouse_left;
+    shoot_control.fire_trigger = input->fire_trigger;
+    shoot_control.friction_switch = input->friction_switch;
+    shoot_control.key_friction_toggle = input->key_friction_toggle;
+    shoot_control.friction_speed_down = input->key_friction_speed_down;
+    shoot_control.friction_speed_up = input->key_friction_speed_up;
 }
 
-
-
-void shoot_feedback_update(const remote_input_t *remote)
+static void shoot_filter_speed(void)
 {
-	//当前值记录
-	shoot_control.last_press_l = shoot_control.press_l;
-	shoot_control.last_press_fric = shoot_control.press_fric;
-	shoot_control.last_keyboard = shoot_control.keyboard;
-	shoot_control.last_press_shoot = shoot_control.press_shoot;
-	//更新值
-	shoot_control.press_l = remote->mouse.press_l;
-	shoot_control.keyboard = remote->key.v;
-	shoot_control.press_fric = (remote->switch_mask & (1u << 3)) ? remote->rc.s[3] : 0u;
-	shoot_control.press_shoot = (remote->switch_mask & (1u << 4)) ? remote->rc.s[4] : 0u;
+    shoot_control.friction_left_last_speed = shoot_control.friction_left_speed;
+    shoot_control.friction_right_last_speed = shoot_control.friction_right_speed;
+    shoot_control.friction_left_speed =
+        0.5f * shoot_control.friction_motor_measure[0]->speed_rpm +
+        0.5f * shoot_control.friction_left_last_speed;
+    shoot_control.friction_right_speed =
+        0.5f * shoot_control.friction_motor_measure[1]->speed_rpm +
+        0.5f * shoot_control.friction_right_last_speed;
+    shoot_control.friction_left_speed =
+        fp32_constrain(shoot_control.friction_left_speed, -10000, 10000);
+    shoot_control.friction_right_speed =
+        fp32_constrain(shoot_control.friction_right_speed, -10000, 10000);
 }
 
-void shoot_speed_filter()
+static void shoot_update_mode(const gimbal_operator_input_t *input, uint8_t self_aim_mode)
 {
+    const uint8_t friction_toggle =
+        (shoot_control.friction_switch && !shoot_control.last_friction_switch) ||
+        (shoot_control.key_friction_toggle && !shoot_control.last_key_friction_toggle);
+    if (friction_toggle)
+    {
+        shoot_control.fric_flag = !shoot_control.fric_flag;
+        shoot_control.continue_flag = 0;
+        shoot_control.shoot_mode = shoot_control.fric_flag ? SHOOT_READY_FRIC : SHOOT_STOP;
+    }
 
-	shoot_control.friction_left_last_speed=shoot_control.friction_left_speed;
-	shoot_control.friction_right_last_speed=shoot_control.friction_right_speed;
+    if (!shoot_control.fric_flag)
+        return;
 
-	//所谓一阶低通滤波
-	shoot_control.friction_left_speed=0.5f*shoot_control.friction_motor_measure[0]->speed_rpm+0.5f*shoot_control.friction_left_last_speed;
-	shoot_control.friction_right_speed=0.5f*shoot_control.friction_motor_measure[1]->speed_rpm+0.5f*shoot_control.friction_right_last_speed;
+    if (shoot_control.fire_trigger || (shoot_control.fire_left && shoot_control.last_fire_left))
+        shoot_control.shoot_mode = SHOOT_SINGLE;
 
-	//速度限幅
-	shoot_control.friction_left_speed = fp32_constrain(shoot_control.friction_left_speed,-10000,10000);
-	shoot_control.friction_right_speed = fp32_constrain(shoot_control.friction_right_speed,-10000,10000);
-}
-void shoot_set_mode(uint8_t auto_aim_enabled)
-{
-	if((shoot_control.press_fric==1&&shoot_control.last_press_fric==0)
-	||((shoot_control.keyboard & KEY_PRESSED_OFFSET_B) && !(shoot_control.last_keyboard& KEY_PRESSED_OFFSET_B)))	//右上角自定义按键
-	{
-		shoot_control.fric_flag = !shoot_control.fric_flag;		//1 -> 开启摩擦轮  0 -> 关闭摩擦轮
-		shoot_control.continue_flag = 0;
-		if(shoot_control.fric_flag == 1)		{shoot_control.shoot_mode=SHOOT_READY_FRIC;}
-		else if(shoot_control.fric_flag == 0)	{shoot_control.shoot_mode=SHOOT_STOP;}
-	}
+    if (shoot_control.fire_trigger ||
+        (shoot_control.fire_left && shoot_control.last_fire_left && shoot_control.continue_flag == 0))
+    {
+        ++shoot_control.time_cnt;
+        if (shoot_control.time_cnt > 23)
+        {
+            shoot_control.continue_flag = 1;
+            shoot_control.time_cnt = 0;
+        }
+    }
+    else
+    {
+        shoot_control.time_cnt = 0;
+    }
 
-	if(shoot_control.fric_flag == 1)
-	{
-		if( shoot_control.press_shoot==1||(shoot_control.press_l&&shoot_control.last_press_l))	//扳机按下
-		{
-			shoot_control.shoot_mode=SHOOT_SINGLE;
-		}
+    if (shoot_control.continue_flag == 1)
+        shoot_control.shoot_mode = SHOOT_CONTINUE;
 
-		if(shoot_control.press_shoot==1||
-		   (shoot_control.press_l&&shoot_control.last_press_l&&shoot_control.continue_flag == 0))
-		{
-			shoot_control.time_cnt++;
-			if(shoot_control.time_cnt>23)
-			{
-				shoot_control.continue_flag=1;
-				shoot_control.time_cnt=0;
-			}
-		}
-		else {shoot_control.time_cnt = 0;}
+    if ((shoot_control.last_fire_trigger && !shoot_control.fire_trigger) ||
+        (!shoot_control.fire_left && shoot_control.last_fire_left))
+    {
+        shoot_control.shoot_mode = SHOOT_READY_FRIC;
+        shoot_control.continue_flag = 0;
+    }
 
-		if(shoot_control.continue_flag==1)
-		{
-			shoot_control.shoot_mode = SHOOT_CONTINUE;
-		}
-
-		if((shoot_control.last_press_shoot&&!shoot_control.press_shoot)||
-		(!shoot_control.press_l&&shoot_control.last_press_l))
-		{
-			shoot_control.shoot_mode=SHOOT_READY_FRIC;
-			shoot_control.continue_flag = 0;
-		}
-		//关于自瞄的开播弹盘
-		if(auto_aim_enabled == 1)
-		{
-			const InputData *aim = shoot_control.self_aim_input;
-			if(aim != NULL && aim->mode == 2)
-			{
-				// shoot_control.continue_flag=0;
-				if( shoot_control.press_shoot==1||(shoot_control.press_l&&shoot_control.last_press_l))	//扳机按下
-				{
-					shoot_control.shoot_mode=SHOOT_SINGLE;
-				}
-			}
-			else
-			{
-				shoot_control.continue_flag=0;
-				shoot_control.shoot_mode=SHOOT_STOP;
-			}
-		}
-	}
-	else if(shoot_control.fric_flag == 0)
-	{
-
-	}
+    if (input->auto_aim_enabled)
+    {
+        if (self_aim_mode == 2)
+        {
+            if (shoot_control.fire_trigger || (shoot_control.fire_left && shoot_control.last_fire_left))
+                shoot_control.shoot_mode = SHOOT_SINGLE;
+        }
+        else
+        {
+            shoot_control.continue_flag = 0;
+            shoot_control.shoot_mode = SHOOT_STOP;
+        }
+    }
 }
 
-void friction_control_set()
+static void shoot_update_friction(void)
 {
-	if(shoot_control.fric_flag == 1)
-	{
-		if(shoot_control.friction_speed_set_state == 0)
-		{
-			shoot_control.friction_left_speed_set-=50;
-			shoot_control.friction_right_speed_set+=50;
-			if(shoot_control.friction_left_speed_set <= -5900 && shoot_control.friction_right_speed_set >= 5900)
-			{shoot_control.friction_speed_set_state = 1;}
-		}
-		else if(shoot_control.friction_speed_set_state == 1)
-		{
-			if((shoot_control.keyboard & KEY_PRESSED_OFFSET_Q) && !(shoot_control.last_keyboard& KEY_PRESSED_OFFSET_Q))
-			{
-				shoot_control.friction_right_speed_set -= 100;
-				shoot_control.friction_left_speed_set += 100;
-			}
-			if((shoot_control.keyboard & KEY_PRESSED_OFFSET_E) && !(shoot_control.last_keyboard& KEY_PRESSED_OFFSET_E))
-			{
-				shoot_control.friction_right_speed_set += 100;
-				shoot_control.friction_left_speed_set -= 100;
-			}
-			fp32_constrain(shoot_control.friction_right_speed_set,-6500,6500);
-			fp32_constrain(shoot_control.friction_left_speed_set,-6500,6500);
-		}
-	}
-	else if (shoot_control.fric_flag == 0)
-	{
-		shoot_control.friction_left_speed_set=0;
-		shoot_control.friction_right_speed_set=0;
-		shoot_control.friction_speed_set_state = 0;
-		// laser_off();
-	}
+    if (!shoot_control.fric_flag)
+    {
+        shoot_control.friction_left_speed_set = 0.0f;
+        shoot_control.friction_right_speed_set = 0.0f;
+        shoot_control.friction_speed_set_state = 0;
+        return;
+    }
+
+    if (shoot_control.friction_speed_set_state == 0)
+    {
+        shoot_control.friction_left_speed_set -= 50;
+        shoot_control.friction_right_speed_set += 50;
+        if (shoot_control.friction_left_speed_set <= -5900 &&
+            shoot_control.friction_right_speed_set >= 5900)
+            shoot_control.friction_speed_set_state = 1;
+        return;
+    }
+
+    if (shoot_control.friction_speed_down && !shoot_control.last_friction_speed_down)
+    {
+        shoot_control.friction_right_speed_set -= 100;
+        shoot_control.friction_left_speed_set += 100;
+    }
+    if (shoot_control.friction_speed_up && !shoot_control.last_friction_speed_up)
+    {
+        shoot_control.friction_right_speed_set += 100;
+        shoot_control.friction_left_speed_set -= 100;
+    }
+    shoot_control.friction_right_speed_set =
+        fp32_constrain(shoot_control.friction_right_speed_set, -6500, 6500);
+    shoot_control.friction_left_speed_set =
+        fp32_constrain(shoot_control.friction_left_speed_set, -6500, 6500);
 }
 
-
-const shoot_control_t *shoot_control_loop(const remote_input_t *remote, uint8_t auto_aim_enabled)
+void shoot_init(void)
 {
-	shoot_control.shoot_rc = remote;
-	//更新遥控和按键数据
-	shoot_feedback_update(remote);
+    shoot_control = (shoot_control_t){0};
+    PID_init(&shoot_control.friction_left_motor_speed_pid, PID_POSITION, friction_speed_pid,
+             FRICTION_SPEED_PID_MAX_OUT, FRICTION_SPEED_PID_MAX_IOUT);
+    PID_init(&shoot_control.friction_right_motor_speed_pid, PID_POSITION, friction_speed_pid,
+             FRICTION_SPEED_PID_MAX_OUT, FRICTION_SPEED_PID_MAX_IOUT);
+    PID_init(&shoot_control.friction_left_motor_current_pid, PID_POSITION, friction_current_pid,
+             FRICTION_CURRENT_PID_MAX_OUT, FRICTION_CURRENT_PID_MAX_IOUT);
+    PID_init(&shoot_control.friction_right_motor_current_pid, PID_POSITION, friction_current_pid,
+             FRICTION_CURRENT_PID_MAX_OUT, FRICTION_CURRENT_PID_MAX_IOUT);
+    shoot_control.shoot_mode = SHOOT_STOP;
+    shoot_control.friction_motor_measure[0] = get_chassis_motor_measure_point(0);
+    shoot_control.friction_motor_measure[1] = get_chassis_motor_measure_point(1);
+}
 
-	//速度赋值与滤波
-	shoot_speed_filter();
+const shoot_control_t *shoot_step(const gimbal_operator_input_t *input, uint8_t self_aim_mode)
+{
+    if (input == NULL)
+        return &shoot_control;
 
-	//射击模式设置，最终发到底盘
-	shoot_set_mode(auto_aim_enabled);
+    shoot_update_input(input);
+    shoot_filter_speed();
+    shoot_update_mode(input, self_aim_mode);
+    shoot_update_friction();
 
-	//速度值设置
-	friction_control_set();
-
-	PID_calc(&shoot_control.friction_left_motor_speed_pid, shoot_control.friction_left_speed, shoot_control.friction_left_speed_set);
-	PID_calc(&shoot_control.friction_right_motor_speed_pid, shoot_control.friction_right_speed, shoot_control.friction_right_speed_set);
-
-	PID_calc(&shoot_control.friction_left_motor_current_pid, shoot_control.friction_motor_measure[0]->given_current,shoot_control.friction_left_motor_speed_pid.out);
-	PID_calc(&shoot_control.friction_right_motor_current_pid, shoot_control.friction_motor_measure[1]->given_current,shoot_control.friction_right_motor_speed_pid.out);
-
-	shoot_control.shoot_left_given_current = shoot_control.friction_left_motor_current_pid.out;
-	shoot_control.shoot_right_given_current= shoot_control.friction_right_motor_current_pid.out;
-
-	return &shoot_control;
+    PID_calc(&shoot_control.friction_left_motor_speed_pid, shoot_control.friction_left_speed,
+             shoot_control.friction_left_speed_set);
+    PID_calc(&shoot_control.friction_right_motor_speed_pid, shoot_control.friction_right_speed,
+             shoot_control.friction_right_speed_set);
+    PID_calc(&shoot_control.friction_left_motor_current_pid,
+             shoot_control.friction_motor_measure[0]->given_current,
+             shoot_control.friction_left_motor_speed_pid.out);
+    PID_calc(&shoot_control.friction_right_motor_current_pid,
+             shoot_control.friction_motor_measure[1]->given_current,
+             shoot_control.friction_right_motor_speed_pid.out);
+    shoot_control.shoot_left_given_current = shoot_control.friction_left_motor_current_pid.out;
+    shoot_control.shoot_right_given_current = shoot_control.friction_right_motor_current_pid.out;
+    return &shoot_control;
 }

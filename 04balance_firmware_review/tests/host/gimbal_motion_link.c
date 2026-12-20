@@ -104,9 +104,11 @@ static void test_motion_policy(void)
 
 static void receive_frame(robot_link_rx_t *rx, robot_rx_frame_t *received, const robot_command_frame_t *sent)
 {
-    const uint8_t *bytes = (const uint8_t *)sent;
-    for (size_t i = 0; i < sizeof(*sent); ++i)
-        assert(!!robot_link_rx_push(rx, bytes[i], received) == (i + 1u == sizeof(*sent)));
+    robot_command_frame_t sealed = *sent;
+    robot_link_command_frame_seal(&sealed);
+    const uint8_t *bytes = (const uint8_t *)&sealed;
+    for (size_t i = 0; i < sizeof sealed; ++i)
+        assert(!!robot_link_rx_push(rx, bytes[i], received) == (i + 1u == sizeof sealed));
 }
 
 static void test_motion_cycle(void)

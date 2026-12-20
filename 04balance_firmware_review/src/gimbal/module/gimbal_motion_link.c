@@ -16,7 +16,7 @@ gimbal_motion_input_t gimbal_motion_observe(gimbal_motion_input_t previous, uint
     return previous;
 }
 
-static uint8_t input_blockers(gimbal_motion_input_t input, uint32_t now_ms)
+uint8_t gimbal_motion_input_blockers(gimbal_motion_input_t input, uint32_t now_ms)
 {
     if (!input.seen)
         return GIMBAL_MOTION_NO_INPUT;
@@ -35,7 +35,7 @@ static uint8_t command_valid(const chassis_data_t *command)
 gimbal_motion_snapshot_t gimbal_motion_update(gimbal_motion_guard_t *guard, const chassis_data_t *command,
                                               gimbal_motion_input_t input, uint32_t now_ms)
 {
-    uint8_t blockers = input_blockers(input, now_ms);
+    uint8_t blockers = gimbal_motion_input_blockers(input, now_ms);
     if (!command_valid(command))
         blockers |= GIMBAL_MOTION_COMMAND_INVALID;
     if (blockers || input.fault_sequence != guard->fault_sequence)
@@ -75,7 +75,7 @@ gimbal_motion_snapshot_t gimbal_motion_update(gimbal_motion_guard_t *guard, cons
 uint8_t gimbal_motion_apply(chassis_data_t *frame, const gimbal_motion_snapshot_t *motion,
                             gimbal_motion_input_t input, uint32_t now_ms)
 {
-    uint8_t blockers = motion->blockers | input_blockers(input, now_ms);
+    uint8_t blockers = motion->blockers | gimbal_motion_input_blockers(input, now_ms);
     if (motion->input_seen && now_ms - motion->input_ms > GIMBAL_MOTION_INPUT_TIMEOUT_MS)
         blockers |= GIMBAL_MOTION_SNAPSHOT_STALE;
     if (motion->input_seen && input.fault_sequence != motion->fault_sequence)

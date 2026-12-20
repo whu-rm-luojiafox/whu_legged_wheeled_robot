@@ -68,7 +68,7 @@ summary b{margin-left:auto}
   <div><div class="label">04BALANCE_FIRMWARE_REVIEW　/　STM32F407</div><h1>双板固件工程一览</h1></div>
   <div><a href="#groups" class="label">底盘目录与源码索引 ↓</a><p>双板目录 · 设备驱动与板级接口</p></div>
 </header>
-<div class="root"><a href="../src/"><code>src/</code>　287 个文件</a></div>
+<div class="root"><a href="../src/"><code>src/</code>　289 个文件</a></div>
 <div class="branch"></div>
 <div class="grid">
 <article>
@@ -99,11 +99,11 @@ summary b{margin-left:auto}
   <footer><a href="../src/common/protocols/robot_link_types.h"><code>robot_link_types.h</code> ↗</a></footer>
 </article>
 <article>
-  <h3 class="row"><a href="../src/gimbal/"><code>gimbal/</code>　云台</a><b>88</b></h3>
+  <h3 class="row"><a href="../src/gimbal/"><code>gimbal/</code>　云台</a><b>90</b></h3>
   <div class="list">
     <a class="hot" href="#board-index"><code>application</code><span>板上任务</span><b>23</b></a>
     <a href="../src/gimbal/config/"><code>config</code><span>板级配置</span><b>1</b></a>
-    <a href="../src/gimbal/module/"><code>module</code><span>指令、模式与运动</span><b>9</b></a>
+    <a href="../src/gimbal/module/"><code>module</code><span>输入、指令与运动</span><b>11</b></a>
     <a href="../src/gimbal/components/"><code>components</code><span>算法与组件</span><b>26</b></a>
     <a href="../src/gimbal/bsp/"><code>bsp</code><span>板级接口</span><b>15</b></a>
     <a href="../src/gimbal/IMPORT.json"><code>IMPORT.json</code><span>导入记录</span><b>1</b></a>
@@ -114,7 +114,7 @@ summary b{margin-left:auto}
   <footer><a href="../cmake/GimbalSources.cmake"><code>GimbalSources.cmake</code> ↗</a></footer>
 </article>
 </div>
-<div class="groups" style="margin-top:18px"><code>application/</code><a href="#application-runtime">runtime/</a><a href="#application-communication">communication/</a><a href="#application-sensors">sensors/</a><a href="#application-display">display/</a><a href="#application-power">power/</a><span>云台根目录另有 10 个板级文件</span></div>
+<div class="groups" style="margin-top:18px"><code>application/</code><a href="#application-runtime">runtime/</a><a href="#application-communication">communication/</a><a href="#application-sensors">sensors/</a><a href="#application-display">display/</a><a href="#application-power">power/</a><span>云台根目录另有 12 个板级文件</span></div>
 <div class="groups"><code>module/</code><a href="#module-state">state/</a><a href="#module-estimation">estimation/</a><a href="#module-motion">motion/</a><a href="#module-behavior">behavior/</a><a href="#module-control">control/</a></div>
 <div class="row line"><h2>底盘单周期主流程</h2><small>数字含子目录内所有文件　·　箭头表示主要执行顺序</small></div>
 <div class="flow">
@@ -147,7 +147,7 @@ summary b{margin-left:auto}
 <a href="../src/gimbal/drivers/remote/remote_control.c">云台遥控接收</a>
 <a href="../src/gimbal/drivers/remote/remote_input_codec.c">云台输入协议解码</a>
 </div></details>
-<details><summary><code>communication/</code><span>通信与输入</span><b>8</b></summary><div class="files">
+<details><summary><code>communication/</code><span>通信与输入</span><b>6</b></summary><div class="files">
 <a href="../src/gimbal/application/communication/">src/gimbal/application/communication/</a>
 <a href="../src/gimbal/application/communication/uart_task.c">uart_task.c</a>
 <a href="../src/gimbal/application/communication/uart_task.h">uart_task.h</a>
@@ -155,16 +155,16 @@ summary b{margin-left:auto}
 <a href="../src/gimbal/application/communication/gimbal_link_tx.h">gimbal_link_tx.h</a>
 <a href="../src/gimbal/application/communication/gimbal_remote_motion.c">gimbal_remote_motion.c</a>
 <a href="../src/gimbal/application/communication/gimbal_remote_motion.h">gimbal_remote_motion.h</a>
-<a href="../src/gimbal/application/communication/gimbal_motion_runtime.c">gimbal_motion_runtime.c</a>
-<a href="../src/gimbal/application/communication/gimbal_motion_runtime.h">gimbal_motion_runtime.h</a>
 </div></details>
-<details><summary><code>module/</code><span>云台模式、指令与运动通信</span><b>9</b></summary><div class="files">
+<details><summary><code>module/</code><span>云台输入、指令与运动通信</span><b>11</b></summary><div class="files">
 <a href="../src/gimbal/module/">src/gimbal/module/</a>
-<a href="../src/gimbal/module/gimbal_mode.c">gimbal_mode.c</a>
-<a href="../src/gimbal/module/gimbal_mode.h">gimbal_mode.h</a>
+<a href="../src/gimbal/module/gimbal_operator.c">gimbal_operator.c</a>
+<a href="../src/gimbal/module/gimbal_operator.h">gimbal_operator.h</a>
 <a href="../src/gimbal/module/gimbal_command.c">gimbal_command.c</a>
 <a href="../src/gimbal/module/gimbal_command.h">gimbal_command.h</a>
-<a href="../src/gimbal/module/gimbal_fwd.h">gimbal_fwd.h</a>
+<a href="../src/gimbal/module/gimbal_state.h">gimbal_state.h</a>
+<a href="../src/gimbal/module/gimbal_mode.c">gimbal_mode.c</a>
+<a href="../src/gimbal/module/gimbal_mode.h">gimbal_mode.h</a>
 <a href="../src/gimbal/module/gimbal_motion_link.c">gimbal_motion_link.c</a>
 <a href="../src/gimbal/module/gimbal_motion_link.h">gimbal_motion_link.h</a>
 <a href="../src/gimbal/module/gimbal_motion_cycle.c">gimbal_motion_cycle.c</a>

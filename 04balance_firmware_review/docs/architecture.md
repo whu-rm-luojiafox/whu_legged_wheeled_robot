@@ -62,7 +62,7 @@ flowchart TD
 
 [状态接口](../src/chassis/module/state/chassis_io.h) 定义 PID 状态、摆腿请求和本拍输出。[恢复模块](../src/chassis/module/behavior/chassis_recovery.c#L356) 消费上一拍平衡角。[单周期入口](../src/chassis/application/runtime/chassis_step.c) 在恢复更新后构造策略，再执行控制计算、恢复交接与输出映射。控制算法通过 `chassis_output_t` 返回结果，由任务侧写回设备缓存。观测模块仍持有硬件绑定和完整的 `chassis_move_t`。
 
-本轮底盘核心样本包含 17 个 C 文件，共 132 个函数，最长 77 行。计数从定义名到闭合花括号，含空行与注释，不含头文件内联函数。图中 `src/` 的 287 个文件包含库与元数据。
+本轮底盘核心样本包含 17 个 C 文件，共 132 个函数，最长 77 行。计数从定义名到闭合花括号，含空行与注释，不含头文件内联函数。图中 `src/` 的 289 个文件包含库与元数据。
 
 - [攀爬](../src/chassis/module/behavior/chassis_climb.c#L292) 与[退离](../src/chassis/module/behavior/chassis_collision.c#L126) 的阶段逻辑保留在行为目录。跟随、锁位和退离的持久状态由 `chassis_motion_state_t` 传入。
 - [现车配置](../src/chassis/config/profiles/balance_04.h) 统一维护跨模块使用的底盘标定。其他车型需单独准备参数和验证记录。
@@ -91,7 +91,7 @@ flowchart TD
 
 [云台与公共组件索引](architecture.html#board-index) 可以逐组展开。云台板的 `application/communication`、`application/display`、`application/sensors` 依次收纳通信、显示和传感器任务。板级配置位于 `config`。`drivers/imu` 仅保留设备驱动和标定文件，通用滤波算法进入 `components/algorithm`，控制器组件进入 `components/controller`。`IMPORT.json` 记录原始导入位置，当前构建路径以 [CMake 清单](../cmake/GimbalSources.cmake) 为准。
 
-云台任务入口 [gimbal_task.c](../src/gimbal/application/gimbal_task.c) 只负责调度；[gimbal_cycle.c](../src/gimbal/application/gimbal_cycle.c) 串联输入、指令、运动保护、模式、反馈、俯仰控制和 CAN 输出。[gimbal_mode.c](../src/gimbal/module/gimbal_mode.c) 持有初始化计时，[整帧发布器](../src/gimbal/application/communication/gimbal_link_tx.c) 与只读状态快照替代了可写全局指针。接收协议由 `GIMBAL_REMOTE_DEVICE` 选择，解码结果统一为 `remote_input_t`。架构页当前记录云台 88 个文件，其中 `module` 9 个。
+云台任务入口 [gimbal_task.c](../src/gimbal/application/gimbal_task.c) 只负责调度；[gimbal_runtime.c](../src/gimbal/application/gimbal_runtime.c) 读写设备并连接射击和 CAN；[gimbal_cycle.c](../src/gimbal/application/gimbal_cycle.c) 只接收显式状态、样本和时间，完成模式、反馈、俯仰控制与拍末统一帧组合。[gimbal_operator.c](../src/gimbal/module/gimbal_operator.c) 把通道、拨杆和键鼠转换为命名动作，[gimbal_command.c](../src/gimbal/module/gimbal_command.c) 只消费这些逻辑输入。[整帧发布器](../src/gimbal/application/communication/gimbal_link_tx.c) 发布同一个发送帧，UART 只做门控；板间帧载荷带 CRC16。接收协议由 `GIMBAL_REMOTE_DEVICE` 选择，解码结果统一为 `remote_input_t`。架构页当前记录云台 90 个文件，其中 `module` 11 个。
 
 [云台基础组件与依赖](gimbal-foundation.md) 说明界面数据、内存池、声音队列、云台周期、状态交接和独立测试入口。输入设备选择及 ET08A 的未验证项见[输入设备说明](input-devices.md)。
 

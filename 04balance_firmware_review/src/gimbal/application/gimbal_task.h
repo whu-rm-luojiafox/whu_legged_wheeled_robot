@@ -1,8 +1,7 @@
 /**
   ****************************(C) COPYRIGHT 2019 DJI****************************
   * @file    gimbal_task.h
-  * @brief   云台周期任务与只读状态接口。
-  *          IMU 姿态与目标角使用度，陀螺仪角速度使用 rad/s。
+  * @brief   云台任务入口与只读状态接口。
   *
   * @history
   *  Version    Date            Author          Modification
@@ -16,102 +15,9 @@
 #define GIMBAL_TASK_H
 
 #include "firmware_types.h"
-#include "can_receive.h"
-#include "pid.h"
-#include "remote_control.h"
-#include "shoot.h"
-#include "ins_task.h"
-#include "gimbal_fwd.h"
-#include "gimbal_mode.h"
+#include "gimbal_state.h"
 
-struct InputData;
-
-typedef struct
-{
-    fp32 kp;
-    fp32 ki;
-    fp32 kd;
-
-    fp32 set;
-    fp32 get;
-    fp32 err;
-
-    fp32 max_out;
-    fp32 max_iout;
-
-    fp32 Pout;
-    fp32 Iout;
-    fp32 Dout;
-
-    fp32 out;
-} gimbal_PID_t;
-
-typedef struct
-{
-    motor_measure_t *gimbal_motor_measure;
-    pid_type_def gimbal_motor_angle_pid;
-    pid_type_def gimbal_motor_gyro_pid;
-    gimbal_motor_mode_e gimbal_motor_mode;
-    gimbal_motor_mode_e last_gimbal_motor_mode;
-    fp32 max_relative_angle; // rad
-    fp32 min_relative_angle; // rad
-
-    fp32 relative_angle;     // 本板无偏航编码器反馈，此字段保留供调试。
-    fp32 relative_angle_set;
-    fp32 absolute_angle;     // deg，偏航为累计角。
-    fp32 absolute_angle_set; // deg
-    fp32 motor_gyro;         // rad/s
-    fp32 motor_gyro_set;
-    fp32 motor_speed;
-    fp32 raw_cmd_current;
-    fp32 current_set;
-    int16_t given_current;
-    float self_aim_pitch_angle;
-    float last_self_aim_pitch_angle;
-    float self_aim_yaw_angle;
-    float last_self_aim_yaw_angle;
-} gimbal_motor_t;
-
-/* 任务持久运行状态。由云台周期写入，其他模块只通过只读状态接口观察。 */
-typedef struct
-{
-    gimbal_mode_state_t mode;
-    uint8_t auto_aim_enabled;
-    uint8_t command_enabled;
-} gimbal_run_state_t;
-
-struct gimbal_control
-{
-    remote_input_t remote;
-    const struct InputData *self_aim_input;
-    const fp32 *gimbal_INT_angle_point;
-    const fp32 *gimbal_INT_gyro_point;
-    const INS_t *INS;
-    gimbal_motor_t gimbal_pitch_motor;
-    gimbal_motor_t gimbal_yaw_motor;
-    const shoot_control_t *shoot;
-    gimbal_run_state_t run;
-    bool_t press_l;
-    bool_t last_press_l;
-    bool_t last_press_r;
-    bool_t press_r;
-    uint16_t keyboard;
-    uint16_t lastkeyboard;
-    uint8_t aim_press, aim_last_press;
-
-    float vx_set;
-};
-
-/* 供显示/自瞄任务读取的只读快照。 */
-typedef struct
-{
-    float yaw_angle_deg;
-    float pitch_angle_deg;
-    gimbal_motor_mode_e pitch_mode;
-    uint8_t auto_aim_enabled;
-    uint32_t sequence;
-} gimbal_public_state_t;
-
+/* 供显示、自瞄等任务读取的临界区快照。 */
 void gimbal_state_snapshot(gimbal_public_state_t *state);
 
 /**

@@ -61,15 +61,18 @@ def check_module_dependencies():
     print("PASS: no module include cycles or application headers in chassis modules", flush=True)
 
 
-def check_gimbal_motion_dependencies(flags, sources):
-    """Check the motion modules without application, board or host-stub headers."""
-    shared_headers = [COMMON / "include", COMMON / "protocols", GIMBAL / "config"]
+def check_gimbal_module_dependencies(flags, sources):
+    """Check pure gimbal modules without task, board/device or host-stub headers."""
+    shared_headers = [COMMON / "include", COMMON / "protocols", COMMON / "components/controller",
+                      GIMBAL / "config"]
     headers = [source.with_suffix(".h") for source in sources]
-    motion_headers = {header.resolve() for header in headers}
+    module_headers = {header.resolve() for header in headers}
+    module_headers |= {header.resolve() for header in (GIMBAL / "module").glob("*.h")}
+    source_dirs = sorted({source.parent for source in sources})
     options = [*flags, "-Werror", "-DROBOT_BOARD_GIMBAL",
-               *("-I" + str(path) for path in shared_headers)]
+               *("-I" + str(path) for path in [*shared_headers, *source_dirs])]
 
-    def check_includes(args, allowed_motion_headers, source=None):
+    def check_includes(args, allowed_module_headers, source=None):
         # GCC and Clang trace resolved includes, including relative and transitive dependencies.
         result = subprocess.run([*options, "-fsyntax-only", "-H", *args],
                                 input=source.encode("utf-8") if source is not None else None,
@@ -83,16 +86,17 @@ def check_gimbal_motion_dependencies(flags, sources):
             raise RuntimeError(trace)
         for include in re.findall(r"^\.+ (.+)$", trace, re.M):
             path = Path(include.strip()).resolve()
-            if (ROOT in path.parents and path not in allowed_motion_headers and
+            if (ROOT in path.parents and path not in allowed_module_headers and
                     not any(allowed in path.parents for allowed in shared_headers)):
-                raise RuntimeError(f"Unexpected gimbal motion dependency: {path.relative_to(ROOT)}")
+                raise RuntimeError(f"Unexpected gimbal module dependency: {path.relative_to(ROOT)}")
 
     for source, header in zip(sources, headers):
         # The link policy is a dependency of the cycle wrapper.
-        allowed = {header.resolve()} if source.stem == "gimbal_motion_link" else motion_headers
+        allowed = {header.resolve()} if source.stem == "gimbal_motion_link" else module_headers
         check_includes([source], allowed)
         check_includes(["-x", "c", "-"], allowed, f'#include "{header.as_posix()}"\n' * 2)
-    print("PASS: standalone gimbal motion modules without application, MCU, RTOS or host stubs", flush=True)
+    print("PASS: standalone gimbal control modules without task, board/device, RTOS or host stubs",
+          flush=True)
 
 
 def check_profile(flags, tmp):
@@ -232,8 +236,10 @@ def run_tests(compiler, foundation_only=False):
         "application/runtime/chassis_step.c", "service/motor_cmd.c",
         "application/runtime/chassis_diagnostics.c", "config/chassis_tuning.c")]
     motion_sources = [GIMBAL / "module" / name for name in (
-        "gimbal_mode.c", "gimbal_motion_link.c", "gimbal_motion_cycle.c")]
-    check_gimbal_motion_dependencies(common_flags, motion_sources)
+        "gimbal_mode.c", "gimbal_operator.c", "gimbal_motion_link.c", "gimbal_motion_cycle.c")]
+    pure_control_sources = [*motion_sources, GIMBAL / "module/gimbal_command.c",
+                            GIMBAL / "application/gimbal_cycle.c"]
+    check_gimbal_module_dependencies(common_flags, pure_control_sources)
     motion_includes = [COMMON / "include", COMMON / "protocols", GIMBAL / "module", GIMBAL / "config",
                        BOARD / "config", BOARD / "module/state"]
     motion_flags = [*common_flags, *("-I" + str(path) for path in motion_includes)]
@@ -241,36 +247,43 @@ def run_tests(compiler, foundation_only=False):
                        COMMON / "components/algorithm", HOST]
     remote_flags = [*common_flags, *("-I" + str(path) for path in remote_includes)]
     link_tx_includes = [HOST / "drivers", HOST, GIMBAL / "application/communication",
-                        COMMON / "include", COMMON / "protocols"]
+                        GIMBAL / "application", GIMBAL / "module", GIMBAL / "config",
+                        COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     link_tx_flags = [*common_flags, *("-I" + str(path) for path in link_tx_includes)]
     isr_includes = [HOST / "remote", GIMBAL / "drivers/remote", GIMBAL / "config",
                     COMMON / "include", COMMON / "bsp/boards", COMMON / "components/algorithm"]
     isr_flags = [*common_flags, *("-I" + str(path) for path in isr_includes)]
-    cycle_includes = [HOST / "gimbal_cycle", HOST, GIMBAL / "application",
-                      GIMBAL / "application/communication", GIMBAL / "application/sensors",
-                      GIMBAL / "module", GIMBAL / "config", GIMBAL / "service/can_service",
-                      GIMBAL / "components/algorithm", COMMON / "include", COMMON / "protocols",
-                      COMMON / "components/controller"]
+    cycle_includes = [HOST, GIMBAL / "application", GIMBAL / "module", GIMBAL / "config",
+                      COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     cycle_flags = [*common_flags, *("-I" + str(path) for path in cycle_includes)]
-    shoot_includes = [HOST, GIMBAL / "application", GIMBAL / "application/sensors",
-                      GIMBAL / "module", GIMBAL / "config", GIMBAL / "service/can_service",
-                      GIMBAL / "components/algorithm", COMMON / "include", COMMON / "protocols",
-                      COMMON / "components/controller"]
+    shoot_includes = [HOST, GIMBAL / "application", GIMBAL / "module", GIMBAL / "config",
+                      GIMBAL / "service/can_service", GIMBAL / "components/algorithm",
+                      COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     shoot_flags = [*common_flags, *("-I" + str(path) for path in shoot_includes)]
+    command_includes = [GIMBAL / "module", GIMBAL / "config", COMMON / "include", COMMON / "protocols"]
+    command_flags = [*common_flags, *("-I" + str(path) for path in command_includes)]
+    operator_includes = [GIMBAL / "module", GIMBAL / "config", COMMON / "include"]
+    operator_flags = [*common_flags, *("-I" + str(path) for path in operator_includes)]
     cases = (
         ("menu", "GIMBAL", common_flags, [HOST / "menu_input.c"]),
         ("gimbal_remote_input", "GIMBAL", remote_flags, [HOST / "gimbal_remote_input.c",
          GIMBAL / "drivers/remote/remote_input_codec.c", COMMON / "components/algorithm/crc8_crc16.c"]),
         ("gimbal_mode", "GIMBAL", motion_flags, [HOST / "gimbal_mode.c", GIMBAL / "module/gimbal_mode.c"]),
+        ("gimbal_operator", "GIMBAL", operator_flags, [HOST / "gimbal_operator.c",
+         GIMBAL / "module/gimbal_operator.c"]),
+        ("gimbal_command", "GIMBAL", command_flags, [HOST / "gimbal_command.c",
+         GIMBAL / "module/gimbal_command.c"]),
         ("gimbal_shoot", "GIMBAL", shoot_flags, [HOST / "gimbal_shoot.c",
          GIMBAL / "application/shoot.c", COMMON / "components/controller/pid.c",
          GIMBAL / "components/algorithm/user_lib.c"]),
         ("gimbal_cycle", "GIMBAL", cycle_flags, [HOST / "gimbal_cycle.c",
          GIMBAL / "application/gimbal_cycle.c", GIMBAL / "module/gimbal_command.c",
-         GIMBAL / "module/gimbal_mode.c", GIMBAL / "application/communication/gimbal_link_tx.c",
+         GIMBAL / "module/gimbal_mode.c", GIMBAL / "module/gimbal_operator.c",
+         GIMBAL / "module/gimbal_motion_link.c", GIMBAL / "module/gimbal_motion_cycle.c",
          COMMON / "components/controller/pid.c"]),
         ("gimbal_link_tx", "GIMBAL", link_tx_flags, [HOST / "gimbal_link_tx.c",
-         GIMBAL / "application/communication/gimbal_link_tx.c"]),
+         GIMBAL / "application/communication/gimbal_link_tx.c",
+         GIMBAL / "module/gimbal_motion_link.c", GIMBAL / "module/gimbal_motion_cycle.c"]),
         ("gimbal_remote_isr", "GIMBAL", isr_flags,
          [HOST / "remote/gimbal_remote_isr.c", GIMBAL / "drivers/remote/remote_control.c",
           GIMBAL / "drivers/remote/remote_input_codec.c",

@@ -2,7 +2,7 @@
 
 [源码索引](architecture.html#board-index) · [组件清单](../cmake/GimbalSources.cmake) · [公共声音](sound.md)
 
-本文前半部分的客户端显示类型、通用内存池和两板声音模块保持不变。本轮继续拆分云台周期与状态，补上遥控输入设备选择、整帧交接和对应主机验证；控制参数和主要控制顺序未改。
+本文前半部分的客户端显示类型、通用内存池和两板声音模块保持不变。本轮继续拆分云台周期、输入和控制指令，统一发送帧，给板间帧增加载荷校验，并同步主机测试与文档。控制参数和主要运动计算顺序保持；运动保护改在拍末与整帧一起组合，发送前只做门控。
 
 ## 修改入口
 
@@ -33,33 +33,35 @@
 
 本轮另用改动前源码做了一次新旧对照。两种 CRC 分别对照 65,792 组长度和初值组合，双板播放器共对照 500,000 个时间点，结果一致。这些对照使用本次修改前的临时副本，不属于日常测试命令。主机测试无法验证实机时序、硬件音量或整机行为。
 
-## 云台周期、状态与整帧交接
+## 云台周期、输入与统一发送帧
 
-- [gimbal_task.c](../src/gimbal/application/gimbal_task.c) 只保留 RTOS 入口、初始化、输入快照读取和周期延时。[gimbal_cycle.c](../src/gimbal/application/gimbal_cycle.c) 负责一拍中的射击调用、指令生成、运动保护、模式更新、反馈刷新、俯仰参考与控制计算以及 CAN 输出。主机可注入输入、传感器、射击和 CAN 回调后回放这一周期。
-- 初始化计时移到 [gimbal_mode_state_t](../src/gimbal/module/gimbal_mode.h)，自动瞄准和键控使能位于 `gimbal_run_state_t`。射击计时、连发和摩擦轮状态移入 `shoot_control_t`；射击状态不再以公开可写全局变量或文件级零散变量保存。`gimbal_control` 和 `chassis_data` 仍保留为调试符号，但不再提供可写指针接口。
-- 其他任务读取云台状态时使用 `gimbal_state_snapshot`。窗口只包含累计偏航、俯仰、模式、自瞄使能和发布序号，读取在临界区完成。`get_gimbal_data` 和 `get_chassis_data_point` 已移除。
-- [整帧发布器](../src/gimbal/application/communication/gimbal_link_tx.c) 在每拍末尾保存一份完整的 48 字节 `chassis_data_t`。`uart_task` 在一个临界区中取得整帧，再调用运动保护写入发送前的运动覆盖。非运动字段不再从多个时刻拼接；运动字段仍可能被发送前的失效保护有意替换。
-- 遥控输入改为 `remote_input_t`：16 个通道、8 个拨杆、能力位、有效性和样本序号。公共头文件不再依赖 BSP 或板型。云台用 `GIMBAL_REMOTE_DEVICE` 在 VT03 和 ET08A 解码器之间切换，细节和未验证项见[输入设备说明](input-devices.md)。
+- [gimbal_task.c](../src/gimbal/application/gimbal_task.c) 只保留 RTOS 调度。[gimbal_runtime.c](../src/gimbal/application/gimbal_runtime.c) 读取遥控、IMU、自瞄和驱动时间，运行射击，调用周期核心，再发送 CAN、发布链路帧和只读状态。[gimbal_cycle.c](../src/gimbal/application/gimbal_cycle.c) 不包含 HAL、FreeRTOS、全局控制对象或通信模块，只接收显式状态、输入样本和时间，返回俯仰电流和统一发送帧。
+- 周期状态位于 `gimbal_cycle_state_t`：`gimbal_state.h` 只保存俯仰电机、PID 和偏航反馈数值，`gimbal_mode_state_t` 保存初始化计时，`gimbal_operator_state_t` 保存键控使能和自瞄锁存，运动模块保留自己的守护状态。`gimbal_cycle_init_state`、`gimbal_cycle_step`、`gimbal_cycle_finalize` 分别负责初始化、本拍控制和拍末运动组合，复位不再依赖函数内静态量。
+- 其他任务读取云台状态时使用 `gimbal_state_snapshot`，窗口只包含累计偏航、俯仰、模式、自瞄使能和发布序号，读取在临界区完成。`get_gimbal_data` 和 `get_chassis_data_point` 已移除；调试状态从 `gimbal_cycle_state` 查看。
+- 输入先由 [gimbal_operator.c](../src/gimbal/module/gimbal_operator.c) 从 `remote_input_t` 映射为有名字的轴、键、鼠标和拨杆动作，再交给 [gimbal_command.c](../src/gimbal/module/gimbal_command.c) 和 [shoot.c](../src/gimbal/application/shoot.c)。控制与射击不再直接检查键位常量；能力位或拨杆掩码缺失时不会因为零值产生假动作。`command_enabled` 和 `auto_aim_enabled` 在操作者模块中按边沿锁存。
+- [gimbal_cycle_finalize](../src/gimbal/application/gimbal_cycle.c) 把控制帧、当拍运动快照、诊断和序号组合为同一个 `gimbal_tx_frame_t`。[gimbal_link_tx.c](../src/gimbal/application/communication/gimbal_link_tx.c) 只发布这一对象；UART 先复制整帧，再做发送门控，不再读取另一套运动发布或改写已经组合好的字段。有效运动帧还要求发送时最新遥控样本有效、未过期且故障序号与快照一致；已抑制帧只需帧本身新鲜即可发出。
+- 板间命令帧和裁判帧在原有对齐空隙中增加 CRC16-CCITT，仍分别为 52 字节和 8 字节。接收器在收齐整帧后校验载荷，失败时不更新输入。该字段占用了旧固件写零的填充位，因此**两板必须同时升级**，旧帧会被校验拒绝。
+- 遥控输入仍为 16 个通道、8 个拨杆、能力位、有效性和样本序号。公共头文件不依赖 BSP 或板型。云台用 `GIMBAL_REMOTE_DEVICE` 在 VT03 和 ET08A 解码器之间切换，细节和未验证项见[输入设备说明](input-devices.md)。
 
 ## 底盘运动指令的遥控失效保护
 
-云台会独立记录带校验的遥控帧是否到达、底盘运动通道是否有效，以及帧间是否断流超过 100 ms。[运动周期模块](../src/gimbal/module/gimbal_motion_cycle.c) 接收一次指令计算前后的遥控样本序号。序号变化时保留上一份完整运动快照，并回退本拍对工作腿高的修改。UART 发送前复查当前遥控状态、发布周期时效和生成快照时的样本时效。遥控掉线期间，板间链路仍发送帧，底盘保留最近有效的平衡支撑模式和腿高，清除平移、旋转、跳跃、攀爬和自救请求，并暂停自动跟随和新的启动。进行中的行为沿用底盘各自的退出条件。
+云台会独立记录带校验的遥控帧是否到达、底盘运动通道是否有效，以及帧间是否断流超过 100 ms。[运动周期模块](../src/gimbal/module/gimbal_motion_cycle.c) 接收一次指令计算前后的遥控样本序号。序号变化时保留上一份完整运动快照，并对当拍统一发送帧显式写入抑制状态。拍末组合完成后再由 UART 做门控；UART 不修改控制帧中的运动字段。遥控掉线期间，板间链路仍发送抑制帧，底盘保留最近有效的平衡支撑模式和腿高，清除平移、旋转、跳跃、攀爬和自救请求，并暂停自动跟随和新的启动。进行中的行为沿用底盘各自的退出条件。
 
 恢复通信后须检测到摇杆回中、底盘动作键释放，才恢复传递运动指令。底盘冷启动的失能档确认仍按原有使能流程处理。100 ms 门限来自现有底盘板间超时值，尚未用实车测量遥控间隔或停稳时间。
 
-调试器中 `gimbal_motion_tx_blockers` 记录最近一次提交尝试。位值 1、2、4 分别表示未收到样本、遥控超时、样本无效。位值 8、16、32、64、128 分别表示等待回中、运动指令无效、快照或其输入样本已过期、快照生成后遥控故障序号发生变化、尚无运动发布。位值可叠加。
+调试器中 `gimbal_motion_tx_blockers` 记录最近一次发送检查的合成位：低 3 位表示未收到样本、遥控超时、样本无效；位 8、16 表示等待回中、运动指令无效；位 32、64、128 表示快照或其输入样本过期、样本换拍、尚无运动发布。位值可叠加。发送门控为零时帧被提交，但合成位仍可能非零，表示该帧已经是抑制帧。
 
-`gimbal_motion_tx_diagnostics` 分别记录最近一次提交尝试和最近一次被 UART 驱动接受的提交，包含发布序号、遥控样本年龄、发布年龄和抑制位。年龄为 `UINT32_MAX` 表示没有对应样本。驱动接受提交只表示启动了 DMA 发送，链路是否收到应查看底盘端。 `gimbal_motion_cycle.discarded_cycles` 统计指令计算跨过不同遥控样本而丢弃的周期。
+`gimbal_motion_tx_diagnostics` 记录最近一次发送检查和最近一次被 UART 驱动接受的提交，包含发布序号、遥控样本年龄、发布年龄和抑制位。年龄为 `UINT32_MAX` 表示没有对应样本。驱动接受提交只表示启动了 DMA 发送，链路是否收到应查看底盘端。`gimbal_cycle_state.motion_cycle.discarded_cycles` 统计指令计算跨过不同遥控样本而丢弃的周期。
 
 底盘的 `chassis_link_status.fresh` 表示近期收到可接受的板间帧，包括抑制运动的帧。`operator_motion_inhibited` 保留最近一次有效帧的抑制位，当前原因以每拍更新的 `chassis_move.motion_link` 为准。
 
-发送使用原 52 字节帧，遥控抑制状态复用原 `sit_flag` 保留字节。旧云台发送的零值与新版底盘兼容。旧底盘只能读到清零后的运动指令，识别遥控失效状态需要两板升级。每拍发布的是完整底盘指令帧；UART 先取得整帧，再在发送前按运动保护覆盖运动字段。回传姿态、显示状态等非运动字段来自同一拍，运动字段的安全覆盖是独立的一次判断。
+发送使用 52 字节命令帧，遥控抑制状态复用原 `sit_flag` 保留字节。CRC 字段占用帧头后的 2 字节对齐空隙，帧长不变，但旧固件的零填充帧会被新版接收器拒绝，**必须同步升级云台和底盘**。每拍发布的是完整命令帧、运动快照和诊断的统一副本；UART 只按门控决定是否提交，不再把第二套运动对象叠加到该帧上。回传姿态、显示状态等非运动字段和最终运动字段都来自同一个周期发布。
 
 `python tests/run.py` 现已包含：
 
-- [周期回放](../tests/host/gimbal_cycle.c)：用假输入、IMU、射击和 CAN 回调检查模式迁移、重置、周期顺序和完整帧发布。
-- [运动通信测试](../tests/host/gimbal_motion_link.c)：继续覆盖冷启动、时钟回绕、指令计算跨样本、旧快照拦截、重连回中和 UART 拒绝提交。
-- [模式状态测试](../tests/host/gimbal_mode.c)、[射击状态测试](../tests/host/gimbal_shoot.c)、[整帧交接测试](../tests/host/gimbal_link_tx.c)、[协议样本测试](../tests/host/gimbal_remote_input.c)和 [USART6 中断测试](../tests/host/remote/gimbal_remote_isr.c)。
-- 接收中断测试在默认 VT03 和 ET08A 两种编译下运行，但使用假 DMA 寄存器；周期测试也使用显式输入和外部回调。
+- [周期测试](../tests/host/gimbal_cycle.c)：只编译周期核心，用显式状态、显式 IMU/自瞄/操作者输入、运动样本和时间检查模式迁移、重置、运动抑制与统一帧发布；不链接 RTOS、CAN、射击或板级驱动。
+- [运动通信测试](../tests/host/gimbal_motion_link.c)：覆盖冷启动、时钟回绕、指令计算跨样本、旧快照拦截、重连回中和 UART 拒绝提交。
+- [操作者输入测试](../tests/host/gimbal_operator.c)、[指令测试](../tests/host/gimbal_command.c)、[射击状态测试](../tests/host/gimbal_shoot.c)、[模式状态测试](../tests/host/gimbal_mode.c)、[顺序快照和发送门控测试](../tests/host/gimbal_link_tx.c)、[协议样本测试](../tests/host/gimbal_remote_input.c)、[USART6 中断测试](../tests/host/remote/gimbal_remote_isr.c)以及双板 [串口帧测试](../tests/host/uart.c)。
+- 顺序快照测试使用模拟临界区，只验证顺序 publish/snapshot、门控和锁状态，没有注入真实任务抢占；USART6 中断测试使用假 DMA 寄存器。接收中断测试同时编译 VT03 和 ET08A 两种配置。
 
 这些测试不能证明真实 USART6 中断优先级、FreeRTOS 抢占、长期运行、实际板间延迟或 ET08A 射频链路。驱动接受提交也只表示启动了 DMA，对端是否收到仍需查看底盘记录或总线波形。

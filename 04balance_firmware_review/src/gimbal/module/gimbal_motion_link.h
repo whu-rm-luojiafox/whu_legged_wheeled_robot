@@ -39,6 +39,8 @@ typedef struct
 
 gimbal_motion_input_t gimbal_motion_observe(gimbal_motion_input_t previous, uint8_t valid, uint8_t neutral,
                                            uint32_t now_ms);
+/* 仅根据输入样本本身判断未收到、过期或无效。 */
+uint8_t gimbal_motion_input_blockers(gimbal_motion_input_t input, uint32_t now_ms);
 gimbal_motion_snapshot_t gimbal_motion_update(gimbal_motion_guard_t *guard, const chassis_data_t *command,
                                               gimbal_motion_input_t input, uint32_t now_ms);
 /* Apply only the locomotion fields of the existing wire frame. */

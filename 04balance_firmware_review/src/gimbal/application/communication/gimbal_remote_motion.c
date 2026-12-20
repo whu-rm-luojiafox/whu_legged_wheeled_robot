@@ -47,10 +47,12 @@ static void observe_motion_channels(const remote_input_t *input, uint32_t now_ms
         KEY_PRESSED_OFFSET_Q | KEY_PRESSED_OFFSET_E | KEY_PRESSED_OFFSET_CTRL | KEY_PRESSED_OFFSET_G |
         KEY_PRESSED_OFFSET_F | KEY_PRESSED_OFFSET_R | KEY_PRESSED_OFFSET_Z | KEY_PRESSED_OFFSET_X |
         KEY_PRESSED_OFFSET_C;
+    const uint16_t keys =
+        (input->capabilities & REMOTE_INPUT_CAP_KEYBOARD) != 0u ? input->key.v : 0u;
     const uint8_t neutral = motion_channel_in_range(x, CHASSIS_RC_DEADLINE) &&
                             motion_channel_in_range(y, CHASSIS_RC_DEADLINE) &&
                             motion_channel_in_range(wz, CHASSIS_RC_DEADLINE) &&
-                            !input->rc.s[GIMBAL_RC_LEFT_BUTTON] && !(input->key.v & motion_keys);
+                            !input->rc.s[GIMBAL_RC_LEFT_BUTTON] && !(keys & motion_keys);
     remote_motion = gimbal_motion_observe(remote_motion, valid, neutral, now_ms);
 }
 

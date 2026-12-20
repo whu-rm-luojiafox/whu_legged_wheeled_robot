@@ -1,11 +1,9 @@
 #include "shoot.h"
-#include "self_aim.h"
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
 
 static motor_measure_t friction[2];
-static InputData aim_data;
 
 const motor_measure_t *get_chassis_motor_measure_point(uint8_t i)
 {
@@ -13,48 +11,45 @@ const motor_measure_t *get_chassis_motor_measure_point(uint8_t i)
     return &friction[i];
 }
 
-InputData *get_selfaim_data(void)
-{
-    return &aim_data;
-}
-
-static remote_input_t base_remote(void)
-{
-    remote_input_t remote = {0};
-    remote.capabilities = REMOTE_INPUT_CAP_CHANNELS | REMOTE_INPUT_CAP_SWITCHES |
-                          REMOTE_INPUT_CAP_MOUSE | REMOTE_INPUT_CAP_KEYBOARD;
-    remote.channel_mask = 0x1Fu;
-    remote.switch_mask = 0x1Fu;
-    remote.valid = 1u;
-    remote.online = 1u;
-    remote.rc.s[3] = 1u;
-    remote.rc.s[4] = 1u;
-    return remote;
-}
-
 int main(void)
 {
-    remote_input_t remote = base_remote();
+    gimbal_operator_input_t input = {0};
     const shoot_control_t *control;
 
     memset(&friction, 0, sizeof friction);
-    memset(&aim_data, 0, sizeof aim_data);
-    shoot_Init();
+    shoot_init();
 
-    control = shoot_control_loop(&remote, 0u);
-    assert(control->press_fric == 1u && control->press_shoot == 1u);
+    input.friction_switch = 1u;
+    control = shoot_step(&input, 0u);
+    assert(control->fric_flag == 1u && control->shoot_mode == SHOOT_READY_FRIC);
+
+    input.fire_trigger = 1u;
+    control = shoot_step(&input, 0u);
+    assert(control->shoot_mode == SHOOT_SINGLE);
+
+    input.fire_trigger = 0u;
+    control = shoot_step(&input, 0u);
+    assert(control->shoot_mode == SHOOT_READY_FRIC);
+
+    input.friction_switch = 0u;
+    input.key_friction_toggle = 1u;
+    control = shoot_step(&input, 0u);
+    assert(control->fric_flag == 0u && control->shoot_mode == SHOOT_STOP);
+    /* 同一周期的第二次射击调用不能再次消费同一个按下沿。 */
+    control = shoot_step(&input, 0u);
+    assert(control->fric_flag == 0u && control->shoot_mode == SHOOT_STOP);
+
+    input.key_friction_toggle = 0u;
+    input.friction_switch = 1u;
+    control = shoot_step(&input, 0u);
     assert(control->fric_flag == 1u);
 
-    /* ET08A 只有 4 个拨杆：s[3] 存在但 s[4] 不存在，不能用 0 值伪造射击按下。 */
-    shoot_Init();
-    remote = base_remote();
-    remote.switch_mask = 0x0Fu;
-    remote.rc.s[3] = 1u;
-    remote.rc.s[4] = 1u;
-    control = shoot_control_loop(&remote, 0u);
-    assert(control->press_fric == 1u && control->press_shoot == 0u);
-    assert(control->fric_flag == 0u);
+    input.auto_aim_enabled = 1u;
+    control = shoot_step(&input, 0u);
+    assert(control->shoot_mode == SHOOT_STOP);
+    control = shoot_step(&input, 2u);
+    assert(control->shoot_mode == SHOOT_STOP);
 
-    puts("PASS shoot input masks and persistent friction state");
+    puts("PASS shoot action edges, friction latch and self-aim gating");
     return 0;
 }

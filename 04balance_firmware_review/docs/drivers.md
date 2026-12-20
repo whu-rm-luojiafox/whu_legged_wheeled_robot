@@ -10,7 +10,7 @@
 | 反馈路由、确认、统计 | [底盘服务](../src/chassis/service/can_service/) · [云台服务](../src/gimbal/service/can_service/) | 按总线分发、维护反馈、关联离线检测、记录入队失败。达妙模式与重试在 joint_drive.c |
 | 关节协同 | [motor_cmd.c](../src/chassis/service/motor_cmd.c) | 保留四关节确认、清错、使能和分组发送顺序。先发 1、3，再等 1 tick，发 2、4 和轮毂 |
 | IMU | [底盘采集](../src/chassis/drivers/imu/imu_acquisition.h) · [云台采样](../src/gimbal/drivers/imu/gimbal_imu.h) | 底盘由数据就绪中断触发 DMA，云台使用同步采样与自己的标定。寄存器定义与 IST8310 在[公共目录](../src/common/drivers/imu/) |
-| 板间串口 | [bsp_link_uart.h](../src/common/bsp/boards/bsp_link_uart.h) · [收帧器](../src/common/protocols/robot_link_rx.h) | USART1 逐字节接收，错误时清理半帧。云台 DMA 复制发送，忙时拒绝覆盖。保留 52 和 8 字节帧 |
+| 板间串口 | [bsp_link_uart.h](../src/common/bsp/boards/bsp_link_uart.h) · [收帧器](../src/common/protocols/robot_link_rx.h) | USART1 逐字节接收，错误时清理半帧。云台 DMA 复制发送，忙时拒绝覆盖。命令和裁判帧保留 52/8 字节，载荷使用 CRC16，旧零填充帧不兼容 |
 | 电源与显示 | [超级电容](../src/chassis/drivers/power/) · [OLED](../src/chassis/drivers/display/) | 超级电容报文转换，显示器驱动与字库 |
 
 ## 底盘一拍数据

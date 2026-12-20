@@ -6,7 +6,7 @@
 
 ## 换设备时，哪些部分应该变
 
-[公共头文件](../src/common/include/remote_control.h) 已不再包含 BSP、板型或帧长定义。它提供 `remote_input_t`，容纳 16 个通道和 8 个拨杆；`capabilities`、`channel_mask` 和 `switch_mask` 明确表示哪些控件存在，`valid` 与 `online` 区分本帧可用性和是否曾经收到过帧。读取通过 `remote_input_read` 复制，不暴露接收中断正在写入的对象。
+[公共头文件](../src/common/include/remote_control.h) 已不再包含 BSP、板型或帧长定义。它提供 `remote_input_t`，容纳 16 个通道和 8 个拨杆；`capabilities`、`channel_mask` 和 `switch_mask` 明确表示哪些控件存在，`valid` 与 `online` 区分本帧可用性和是否曾经收到过帧。读取通过 `remote_input_read` 复制，不暴露接收中断正在写入的对象。云台应用再由 [gimbal_operator.c](../src/gimbal/module/gimbal_operator.c) 将其转换为有名字的轴、键、鼠标和拨杆动作，并锁存键控使能与自瞄状态；指令和射击模块不直接检查原始键位。
 
 帧长和 USART 配置留在云台接收驱动内部：[remote_input_codec.h](../src/gimbal/drivers/remote/remote_input_codec.h) 按设备选择帧长，[gimbal_config.h](../src/gimbal/config/gimbal_config.h) 的 `GIMBAL_REMOTE_DEVICE` 是编译期切换入口。默认的 VT03/VT13 路径使用 21 字节帧、`0xA9 0x53` 帧头和 CRC16，与 [VT03/VT13 官方手册](https://rm-static.djicdn.com/tem/17348/RoboMaster%E8%A3%81%E5%88%A4%E7%B3%BB%E7%BB%9F%E7%9B%B8%E6%9C%BA%E5%9B%BE%E4%BC%A0%E6%A8%A1%E5%9D%97VT03%26VT13%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=16) 所列图传协议相符。实车设备和对频状态仍需现场确认。
 
@@ -37,10 +37,19 @@
 
 ET08A 在制作规范中属于参赛遥控器型号。云台现在可以通过 `GIMBAL_REMOTE_DEVICE_ET08A` 选择 25 字节 S.BUS 解码：通道索引 4～7 映射为 4 个拨杆（模式、暂停、左键和辅助），通道索引 0～7 标记为可用，鼠标和键盘能力位为空。ET08A 是 8 通道设备，原 VT03 的第 5 个拨杆 `s[4]` 无法提供；射击代码会用 `switch_mask` 忽略缺失的射击开关，不会把零值误当成新按下。该路径还不是已验证配置：RF206S 的 W.BUS 电平反相、实际波特率与校验位、通道顺序和三位拨杆阈值都需要实机对频确认。代码中的 100000 8E2、通道映射、992 中位值和阈值只是可检查的起始假设，不能替代示波器、接收机手册样本或实车记录。`remote_control_init` 会按选择结果重配 USART6，但电平反相仍取决于外部电路。中位值由 `GIMBAL_ET08A_CHANNEL_CENTER` 集中定义，换接收机输出格式时应先核对原始通道样本再调整。
 
+| ET08A 检查项 | 当前证据 |
+| --- | --- |
+| 25 字节帧、通道位域、能力位和失控标志 | 主机样本测试通过 |
+| USART6 参数重配代码路径 | 固件编译通过；未上板 |
+| W.BUS 电平反相、实际波特率和校验位 | 未测 |
+| 真实通道顺序、992 中位值和拨杆阈值 | 未测 |
+| 真实中断时序、任务抢占、长期运行和板间延迟 | 未测 |
+
 每份设备资料建议附发射机全名、接收机全名、固件版本、实际输出格式、厂商文档版本、可用控件、离线样本来源和验证状态。文档核对、样本回放、实物验证应分别记录。
 
 ## 当前离线验证
 
 - [协议样本测试](../tests/host/gimbal_remote_input.c) 分别构造 VT03 和 ET08A 帧，检查通道、拨杆、能力位、CRC/帧头拒绝和失控标志。
+- [操作者输入测试](../tests/host/gimbal_operator.c) 检查键鼠/拨杆到命名动作的映射、命令使能和自瞄锁存、缺失能力位和失控/无效样本。
 - [接收中断测试](../tests/host/remote/gimbal_remote_isr.c) 用假 DMA 寄存器和真实 `USART6_IRQHandler` 检查两块缓冲切换，并在默认 VT03 与 `-DGIMBAL_REMOTE_DEVICE=2` 两种编译下确认只操作 USART6 的 DMA 句柄，不触碰 DMA1 Stream1。
 - 这些测试不能替代真实 USART6 中断优先级、FreeRTOS 抢占、RF206S 电平和实车通信延迟。ET08A 仍需独立的对频与线束验证记录。

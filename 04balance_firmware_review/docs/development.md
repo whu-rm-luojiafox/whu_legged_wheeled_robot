@@ -70,5 +70,5 @@ python tests/run.py --firmware
 第一条运行主机回归。第二条包含主机回归并全量构建两板。主机编译器可用 `--cc`、`CC` 或 `build/host-cc.txt` 指定。复查变更时执行 `git diff --check`，对手写 C 文件运行 `clang-format --dry-run --Werror --style=file`。
 
 - [行为测试](../tests/host/behavior.c) 独立链接行为模块，检查运动实例互不影响、恢复复位、攀爬与退离。 [控制器测试](../tests/host/controller.c) 独立链接控制算法并检查输出清空及 PID 初始化。两个程序均不提供另一侧的实现。
-- [单周期回放](../tests/host/control.c) 验证参数、来源、阶段交接、时钟、同步与重复初始化。[串口测试](../tests/host/uart.c) 覆盖两种板间帧宽。
+- [单周期回放](../tests/host/control.c) 验证参数、来源、阶段交接、时钟、同步与重复初始化。[串口测试](../tests/host/uart.c) 覆盖两种板间帧宽、载荷 CRC、坏帧拒绝和帧头重同步。
 - 修改结构体后核对 ELF 类型布局和关键符号，记录旧字段的兼容方式。主机回放无法验证任务栈余量、实际通信间隔及机械响应。验证数据见[本轮构建结果](chassis-startup.md#本轮构建结果)。

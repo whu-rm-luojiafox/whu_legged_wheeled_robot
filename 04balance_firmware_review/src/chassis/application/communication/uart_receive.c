@@ -52,6 +52,7 @@ void uart_start_task(void const *pvParameters)
     while (1)
     {
         get_shoot_speed(&referee_data.shoot_speed);
+        robot_link_referee_frame_seal(&referee_data);
         if (!bsp_link_write((uint8_t *)&referee_data, sizeof referee_data, 100))
             ++chassis_uart_tx_errors;
         osDelay(100);

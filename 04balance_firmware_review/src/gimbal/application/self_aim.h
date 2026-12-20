@@ -2,7 +2,6 @@
 #define SELF_AIM_H
 
 #include "firmware_types.h"
-#include "gimbal_task.h"
 
 typedef struct {
     uint8_t     mode;

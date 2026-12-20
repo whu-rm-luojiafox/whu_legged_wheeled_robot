@@ -4,6 +4,7 @@ set(board_sources
   "${common_dir}/drivers/motor/dji_motor.c"
   "${board_dir}/module/gimbal_command.c"
   "${board_dir}/module/gimbal_mode.c"
+  "${board_dir}/module/gimbal_operator.c"
   "${board_dir}/module/gimbal_motion_link.c"
   "${board_dir}/module/gimbal_motion_cycle.c"
 
@@ -30,6 +31,7 @@ set(board_sources
   "${board_dir}/service/can_service/can_receive.c"
   "${common_dir}/application/detect_task.c"
   "${board_dir}/application/gimbal_task.c"
+  "${board_dir}/application/gimbal_runtime.c"
   "${board_dir}/application/gimbal_cycle.c"
   "${common_dir}/application/calibrate_task.c"
   "${board_dir}/application/sensors/ins_task.c"
@@ -38,7 +40,6 @@ set(board_sources
   "${board_dir}/drivers/remote/remote_control.c"
   "${board_dir}/drivers/remote/remote_input_codec.c"
   "${board_dir}/application/communication/gimbal_remote_motion.c"
-  "${board_dir}/application/communication/gimbal_motion_runtime.c"
   "${board_dir}/application/communication/gimbal_link_tx.c"
   "${board_dir}/application/shoot.c"
   "${common_dir}/application/led_flow_task.c"

@@ -1,7 +1,7 @@
 /**
   ****************************(C) WHU_BALANCE_GIMBAL****************************
   * @file    gimbal_task.c
-  * @brief   云台 RTOS 任务入口；周期逻辑位于 gimbal_cycle.c。
+  * @brief   云台 RTOS 任务入口；设备读写位于 gimbal_runtime.c。
   *
   * @history
   *  Version    Date            Author          Modification
@@ -13,9 +13,8 @@
   */
 
 #include "gimbal_task.h"
-#include "gimbal_cycle.h"
+#include "gimbal_runtime.h"
 #include "gimbal_config.h"
-#include "remote_control.h"
 #include "cmsis_os.h"
 
 void gimbal_task(void const *pvParameters)
@@ -23,12 +22,10 @@ void gimbal_task(void const *pvParameters)
     (void)pvParameters;
     vTaskDelay(GIMBAL_TASK_INIT_TIME);
 
-    gimbal_cycle_init();
+    gimbal_runtime_init();
     while (1)
     {
-        remote_input_t remote;
-        remote_input_read(&remote);
-        gimbal_cycle_step(&remote);
+        gimbal_runtime_step();
         vTaskDelay(GIMBAL_CONTROL_TIME);
     }
 }

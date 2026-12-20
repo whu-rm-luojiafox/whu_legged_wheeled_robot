@@ -1,5 +1,6 @@
 /* Both boards compile this file with the same short-enum ABI. Do not pack the
- * legacy UART payload: its existing padding is part of the on-wire layout. */
+ * UART payload: its natural alignment and the CRC slot at offset 2 are part of
+ * the on-wire layout. */
 #include <stddef.h>
 #include "robot_link_frames.h"
 #include "remote_control.h"
@@ -17,8 +18,10 @@ _Static_assert(CHASSIS_MODE_OFF == 0 && CHASSIS_MOVE_ON == 1 &&
                CHASSIS_MODE_DEBUG == 2 && CHASSIS_MODE_INIT == 3,
                "board mode values changed");
 _Static_assert(sizeof(uart_data_t) == 52, "command frame size changed");
+_Static_assert(offsetof(uart_data_t, checksum) == 2, "command checksum offset changed");
 _Static_assert(offsetof(uart_data_t, command) == 4, "command frame padding changed");
 _Static_assert(sizeof(referee_data_t) == 8, "referee frame size changed");
+_Static_assert(offsetof(referee_data_t, checksum) == 2, "referee checksum offset changed");
 _Static_assert(offsetof(referee_data_t, shoot_speed) == 4, "shoot speed padding changed");
 _Static_assert(sizeof(((remote_input_t *)0)->rc.ch) == REMOTE_INPUT_CHANNEL_COUNT * sizeof(int16_t),
                "remote input channel capacity changed");

@@ -96,20 +96,28 @@
 | 旧名称或旧入口 | 当前入口 | 说明 |
 | --- | --- | --- |
 | `get_gimbal_data` | `gimbal_state_snapshot` | 不再返回可写对象指针；快照含偏航、俯仰、模式、自瞄使能和序号。 |
-| `get_chassis_data_point` | `gimbal_link_tx_snapshot` | UART 任务取得整拍底盘指令帧副本。 |
+| `get_chassis_data_point` | `gimbal_link_tx_snapshot` | UART 任务取得控制帧、运动快照和诊断的统一副本。 |
 | `get_remote_control_point` | `remote_input_read` | 公共输入改为 `remote_input_t` 快照；读取在临界区完成。 |
 | `RC_data_is_error` | `remote_control_is_error` | 保留异常值回退逻辑，接口名统一为云台输入模块。 |
 | `slove_RC_lost`、`slove_data_error` | `remote_control_restart` | 拼写和重复入口合并。 |
 | `RC_restart`、`RC_unable`（公共调用） | `remote_control_restart`、`remote_control_disable` | 公共头文件不再暴露 BSP 调用。 |
-| `gimbal_command_enabled` | `gimbal_control_t.run.command_enabled` | 模式判断直接读取显式运行状态。 |
-| `gimbal_command_auto_aim_enabled` | `gimbal_control_t.run.auto_aim_enabled` | 射击循环也改为传入参数，不再读取隐藏全局。 |
-| `gimbal_control_t.gimbal_rc_ctrl` | `gimbal_control_t.remote` | 每拍保存一份输入样本。 |
-| `shoot_control`（公开全局） | `shoot_control_loop` 返回只读指针 | 定义改为文件内静态，持久计时和模式状态移入结构体。 |
+| `gimbal_command_enabled` | `gimbal_operator_input_t.command_enabled` | 键控使能由 `gimbal_operator_state_t` 锁存，周期只消费显式输入。 |
+| `gimbal_command_auto_aim_enabled` | `gimbal_operator_input_t.auto_aim_enabled` | 自瞄锁存由操作者输入模块产生，射击和指令不再读隐藏全局。 |
+| `gimbal_control_t.gimbal_rc_ctrl` | `gimbal_operator_state_t` / `gimbal_operator_input_t` | 接收样本先转为命名动作和锁存状态，控制状态不再持有遥控指针。 |
+| `gimbal_control_t.gimbal_yaw_motor` | `gimbal_control_t.gimbal_yaw_feedback` | 云台板只驱动俯仰，偏航只保留角度、角速度和自瞄反馈，不再携带未使用的 PID 和模式。 |
+| `gimbal_motor_t` | `gimbal_pitch_motor_t` | 仅俯仰电机需要 PID、模式和角度设定。 |
+| `gimbal_control` 中未使用的相对角、角速度设定和上一拍自瞄字段 | 删除 | 当前控制只用绝对角、角速度反馈和当拍自瞄；避免状态中保留没有消费者的数据。 |
+| `gimbal_apply_keyboard`、`gimbal_apply_remote_motion` | `gimbal_operator_update`、`gimbal_command_*` | 键位到动作的映射与动作到控制指令的映射分开。 |
+| `shoot_control_loop` | `shoot_step` | 返回只读状态；输入改为 `gimbal_operator_input_t`。 |
+| `shoot_Init` | `shoot_init` | 统一小写下划线命名，并清零持久边沿状态。 |
+| `shoot_control`（公开全局） | `shoot_step` 返回只读指针 | 定义保留为文件内静态，计时、连发、摩擦轮和边沿状态移入结构体。 |
+| `gimbal_cycle_init`、`gimbal_cycle_step(remote)` | `gimbal_cycle_init_state`、`gimbal_cycle_step(state, input, output)`、`gimbal_cycle_finalize` | 状态、输入、时间、运动样本和输出全部显式传入；周期不再包含全局对象或设备访问。 |
 | `gimbal_task` 内 `init_time`、`init_stop_time` 静态量 | `gimbal_mode_state_t` | 通过复位接口恢复。 |
 | `gimbal_task` 内 `pitch_channel` 静态量 | 函数局部变量 | 每拍从输入重新计算，不需要保存。 |
+| `gimbal_motion_runtime_*` | `gimbal_link_tx_*`、`gimbal_cycle_state.motion_cycle` | 删除独立运动发布模块，发送帧与运动快照合并为一次发布。 |
 | `RC_ctrl_t` 的 26 字节 packed 布局 | `remote_input_t` | 容量为 16 通道、8 拨杆并带能力位和样本序号；不再是协议线格式，外部调试脚本需更新。 |
 
-`gimbal_control`、`chassis_data`、`gimbal_motion_cycle` 等调试符号仍保留，但不再由公共头文件提供可写访问入口。`gimbal_link_tx.c` 保存完整 48 字节命令帧；运动字段在 UART 发送前仍会由运动保护逻辑覆盖。
+`gimbal_control`、`chassis_data`、`gimbal_motion_cycle` 等旧调试符号不再作为独立全局对象保留；任务状态位于 `gimbal_cycle_state`，调试器可查看其中的 `control`、`command`、`motion_cycle` 等字段。`gimbal_link_tx.c` 保存完整发送帧；UART 发送前只做门控，不修改帧内运动字段。板间命令帧和裁判帧在帧头后增加 CRC16，帧长保持 52 和 8 字节；旧固件的零填充帧不能与新版混用。
 
 ## 底盘字段迁移
 
