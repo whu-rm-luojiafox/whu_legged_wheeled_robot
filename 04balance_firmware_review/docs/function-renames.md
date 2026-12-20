@@ -96,7 +96,7 @@
 | 旧名称或旧入口 | 当前入口 | 说明 |
 | --- | --- | --- |
 | `get_gimbal_data` | `gimbal_state_snapshot` | 不再返回可写对象指针；快照含偏航、俯仰、模式、自瞄使能和序号。 |
-| `get_chassis_data_point` | `gimbal_link_tx_snapshot` | UART 任务取得控制帧、运动快照和诊断的统一副本。 |
+| `get_chassis_data_point` | `gimbal_link_tx_snapshot` | UART 任务取得控制帧、运动快照和诊断的统一副本；返回是否有效，序号在帧内，零是可回绕的正常值。 |
 | `get_remote_control_point` | `remote_input_read` | 公共输入改为 `remote_input_t` 快照；读取在临界区完成。 |
 | `RC_data_is_error` | `remote_control_is_error` | 保留异常值回退逻辑，接口名统一为云台输入模块。 |
 | `slove_RC_lost`、`slove_data_error` | `remote_control_restart` | 拼写和重复入口合并。 |
@@ -117,7 +117,7 @@
 | `gimbal_motion_runtime_*` | `gimbal_link_tx_*`、`gimbal_cycle_state.motion_cycle` | 删除独立运动发布模块，发送帧与运动快照合并为一次发布。 |
 | `RC_ctrl_t` 的 26 字节 packed 布局 | `remote_input_t` | 容量为 16 通道、8 拨杆并带能力位和样本序号；不再是协议线格式，外部调试脚本需更新。 |
 
-`gimbal_control`、`chassis_data`、`gimbal_motion_cycle` 等旧调试符号不再作为独立全局对象保留；任务状态位于 `gimbal_cycle_state`，调试器可查看其中的 `control`、`command`、`motion_cycle` 等字段。`gimbal_link_tx.c` 保存完整发送帧；UART 发送前只做门控，不修改帧内运动字段。板间命令帧和裁判帧在帧头后增加 CRC16，帧长保持 52 和 8 字节；旧固件的零填充帧不能与新版混用。
+`gimbal_control`、`chassis_data`、`gimbal_motion_cycle` 等旧调试符号不再作为独立全局对象保留；任务状态位于 `gimbal_cycle_state`，调试器可查看其中的 `control`、`command`、`motion_cycle` 等字段。`gimbal_link_tx.c` 保存完整发送帧；UART 发送前只做门控，不修改帧内运动字段。板间命令帧和裁判帧在帧头后增加 CRC16，帧长保持 52 和 8 字节；旧固件的零填充帧不能与新版混用。`gimbal_remote_snapshot` 成对读取遥控输入和运动状态；`gimbal_link_diagnostics_snapshot` 汇总 UART 接收错误、DMA 提交错误、CRC 错误和运动发送诊断。原有底层计数符号继续保留。
 
 ## 底盘字段迁移
 

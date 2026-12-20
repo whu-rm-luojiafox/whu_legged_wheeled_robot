@@ -26,6 +26,20 @@ void board_link_byte(uint8_t rx_byte)
     robot_link_rx_push(&link_rx, rx_byte, &referee_data);
 }
 
+void gimbal_link_diagnostics_snapshot(gimbal_link_diagnostics_t *diagnostics)
+{
+    if (diagnostics == 0)
+        return;
+
+    taskENTER_CRITICAL();
+    diagnostics->uart_rx_errors = gimbal_uart_rx_errors;
+    diagnostics->uart_tx_errors = gimbal_uart_tx_errors;
+    diagnostics->checksum_errors = link_rx.checksum_errors;
+    gimbal_link_tx_diagnostics_snapshot(&diagnostics->motion_tx,
+                                        &diagnostics->motion_tx_blockers);
+    taskEXIT_CRITICAL();
+}
+
 void uart_task(void const *pvParameters)
 {
     uart_data.header.sof1 = ROBOT_LINK_SOF1;

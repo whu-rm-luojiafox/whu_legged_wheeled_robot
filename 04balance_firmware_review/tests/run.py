@@ -253,6 +253,15 @@ def run_tests(compiler, foundation_only=False):
     isr_includes = [HOST / "remote", GIMBAL / "drivers/remote", GIMBAL / "config",
                     COMMON / "include", COMMON / "bsp/boards", COMMON / "components/algorithm"]
     isr_flags = [*common_flags, *("-I" + str(path) for path in isr_includes)]
+    remote_snapshot_includes = [HOST / "drivers", GIMBAL / "application/communication",
+                                GIMBAL / "drivers/remote", GIMBAL / "module", GIMBAL / "config",
+                                COMMON / "include", COMMON / "protocols"]
+    remote_snapshot_flags = [*common_flags, *("-I" + str(path) for path in remote_snapshot_includes)]
+    diagnostics_includes = [HOST / "drivers", GIMBAL / "application/communication",
+                            GIMBAL / "application", GIMBAL / "module", GIMBAL / "config",
+                            COMMON / "include", COMMON / "protocols",
+                            COMMON / "components/controller", COMMON / "bsp/boards"]
+    diagnostics_flags = [*common_flags, *("-I" + str(path) for path in diagnostics_includes)]
     cycle_includes = [HOST, GIMBAL / "application", GIMBAL / "module", GIMBAL / "config",
                       COMMON / "include", COMMON / "protocols", COMMON / "components/controller"]
     cycle_flags = [*common_flags, *("-I" + str(path) for path in cycle_includes)]
@@ -284,6 +293,15 @@ def run_tests(compiler, foundation_only=False):
         ("gimbal_link_tx", "GIMBAL", link_tx_flags, [HOST / "gimbal_link_tx.c",
          GIMBAL / "application/communication/gimbal_link_tx.c",
          GIMBAL / "module/gimbal_motion_link.c", GIMBAL / "module/gimbal_motion_cycle.c"]),
+        ("gimbal_remote_snapshot", "GIMBAL", remote_snapshot_flags,
+         [HOST / "gimbal_remote_snapshot.c",
+          GIMBAL / "application/communication/gimbal_remote_motion.c",
+          GIMBAL / "module/gimbal_motion_link.c"]),
+        ("gimbal_link_diagnostics", "GIMBAL", diagnostics_flags,
+         [HOST / "gimbal_link_diagnostics.c",
+          GIMBAL / "application/communication/uart_task.c",
+          GIMBAL / "application/communication/gimbal_link_tx.c",
+          GIMBAL / "module/gimbal_motion_link.c", GIMBAL / "module/gimbal_motion_cycle.c"]),
         ("gimbal_remote_isr", "GIMBAL", isr_flags,
          [HOST / "remote/gimbal_remote_isr.c", GIMBAL / "drivers/remote/remote_control.c",
           GIMBAL / "drivers/remote/remote_input_codec.c",

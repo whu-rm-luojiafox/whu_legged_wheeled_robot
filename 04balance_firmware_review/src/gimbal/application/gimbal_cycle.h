@@ -53,6 +53,7 @@ typedef struct
     gimbal_motion_tx_report_t report;
     uint32_t cycle_ms;
     uint32_t sequence;
+    uint8_t valid;
 } gimbal_tx_frame_t;
 
 void gimbal_cycle_init_state(gimbal_cycle_state_t *state, const gimbal_imu_sample_t *imu,

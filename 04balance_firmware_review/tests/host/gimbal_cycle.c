@@ -75,13 +75,18 @@ int main(void)
     assert(tx.report.blockers == 0u);
     assert(tx.command.operator_motion_inhibited == 0u);
     assert(tx.command.chassis_mode == CHASSIS_MOVE_ON);
-    assert(tx.sequence == state.tx_sequence);
+    assert(tx.valid && tx.sequence == state.tx_sequence);
 
     gimbal_motion_input_t next = gimbal_motion_observe(motion, 1u, 1u, 501u);
     gimbal_cycle_finalize(&state, motion, next, 501u, &tx);
     assert(tx.command.operator_motion_inhibited == 1u);
     assert(tx.report.blockers & GIMBAL_MOTION_INPUT_CHANGED);
     assert(tx.cycle_ms == 501u);
+
+    /* 发布序号可以回绕到零；有效标志独立于序号。 */
+    state.tx_sequence = UINT32_MAX;
+    gimbal_cycle_finalize(&state, motion, motion, 502u, &tx);
+    assert(tx.valid && tx.sequence == 0u && state.tx_sequence == 0u);
 
     /* 重新初始化不依赖旧状态或旧计时。 */
     imu.yaw_total_angle_deg = 30.0f;

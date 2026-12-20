@@ -7,14 +7,13 @@
 #include "detect_task.h"
 #include "ins_task.h"
 #include "main.h"
-#include "remote_control.h"
 #include "self_aim.h"
 #include "shoot.h"
 
 /* 任务边界保留可观察符号；周期核心只通过显式参数访问这些状态。 */
 gimbal_cycle_state_t gimbal_cycle_state;
 static gimbal_public_state_t published_state;
-static remote_input_t runtime_remote;
+static gimbal_remote_snapshot_t runtime_remote;
 static gimbal_cycle_input_t cycle_input;
 static gimbal_cycle_output_t cycle_output;
 static gimbal_tx_frame_t tx_frame;
@@ -66,17 +65,18 @@ void gimbal_runtime_init(void)
 
 void gimbal_runtime_step(void)
 {
-    remote_input_read(&runtime_remote);
+    gimbal_remote_snapshot(&runtime_remote);
 
     gimbal_runtime_read_sensors(&cycle_input.imu, &cycle_input.aim);
-    gimbal_operator_update(&gimbal_cycle_state.operator, &runtime_remote, &cycle_input.operator_input);
+    gimbal_operator_update(&gimbal_cycle_state.operator, &runtime_remote.input,
+                           &cycle_input.operator_input);
     cycle_input.remote_error = toe_is_error(DBUS_TOE);
 
     const shoot_control_t *shoot = shoot_step(&cycle_input.operator_input, cycle_input.aim.mode);
     cycle_input.shoot.mode = shoot->shoot_mode;
     cycle_input.shoot.friction_speed_set = shoot->friction_right_speed_set;
 
-    const gimbal_motion_input_t motion_before = gimbal_remote_motion_sample();
+    const gimbal_motion_input_t motion_before = runtime_remote.motion;
     gimbal_cycle_step(&gimbal_cycle_state, &cycle_input, &cycle_output);
     const gimbal_motion_input_t motion_after = gimbal_remote_motion_sample();
     const uint32_t now_ms = HAL_GetTick();

@@ -185,5 +185,6 @@ void gimbal_cycle_finalize(gimbal_cycle_state_t *state, gimbal_motion_input_t mo
         .motion = active,
         .report = report,
         .cycle_ms = now_ms,
-        .sequence = ++state->tx_sequence};
+        .sequence = ++state->tx_sequence,
+        .valid = 1u};
 }

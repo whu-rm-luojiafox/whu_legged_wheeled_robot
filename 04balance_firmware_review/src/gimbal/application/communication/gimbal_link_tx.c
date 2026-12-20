@@ -12,14 +12,14 @@ void gimbal_link_tx_init(void)
 {
     taskENTER_CRITICAL();
     published_frame = (gimbal_tx_frame_t){0};
-    taskEXIT_CRITICAL();
     gimbal_motion_tx_diagnostics = (gimbal_motion_tx_diagnostics_t){0};
     gimbal_motion_tx_blockers = GIMBAL_MOTION_NO_PUBLICATION;
+    taskEXIT_CRITICAL();
 }
 
 void gimbal_link_tx_publish(const gimbal_tx_frame_t *frame)
 {
-    if (frame == 0)
+    if (frame == 0 || !frame->valid)
         return;
 
     taskENTER_CRITICAL();
@@ -27,16 +27,16 @@ void gimbal_link_tx_publish(const gimbal_tx_frame_t *frame)
     taskEXIT_CRITICAL();
 }
 
-uint32_t gimbal_link_tx_snapshot(gimbal_tx_frame_t *out)
+uint8_t gimbal_link_tx_snapshot(gimbal_tx_frame_t *out)
 {
     if (out == 0)
         return 0u;
 
     taskENTER_CRITICAL();
     *out = published_frame;
-    const uint32_t sequence = out->sequence;
+    const uint8_t valid = out->valid;
     taskEXIT_CRITICAL();
-    return sequence;
+    return valid;
 }
 
 uint8_t gimbal_link_tx_check(const gimbal_tx_frame_t *frame, gimbal_motion_input_t latest,
@@ -45,14 +45,18 @@ uint8_t gimbal_link_tx_check(const gimbal_tx_frame_t *frame, gimbal_motion_input
     if (frame == 0 || report == 0)
         return 0u;
 
+    /* 三组年龄都换算到本次发送检查时刻，不混入帧生成时的旧年龄。 */
     *report = frame->report;
     report->input_age_ms = latest.seen ? now_ms - latest.received_ms : UINT32_MAX;
     report->publication_sequence = frame->motion.sequence;
     report->publication_age_ms =
         frame->motion.seen ? now_ms - frame->motion.published_ms : UINT32_MAX;
+    report->source_age_ms = frame->motion.motion.input_seen
+                                ? now_ms - frame->motion.motion.input_ms
+                                : UINT32_MAX;
 
     uint8_t blockers = 0u;
-    if (frame->sequence == 0u)
+    if (!frame->valid)
     {
         blockers |= GIMBAL_MOTION_NO_PUBLICATION;
     }
@@ -82,6 +86,19 @@ uint8_t gimbal_link_tx_check(const gimbal_tx_frame_t *frame, gimbal_motion_input
 
 void gimbal_link_tx_record_tx(gimbal_motion_tx_report_t report, uint8_t accepted)
 {
+    taskENTER_CRITICAL();
     gimbal_motion_tx_blockers = report.blockers;
     gimbal_motion_cycle_record_tx(&gimbal_motion_tx_diagnostics, report, accepted);
+    taskEXIT_CRITICAL();
+}
+
+void gimbal_link_tx_diagnostics_snapshot(gimbal_motion_tx_diagnostics_t *diagnostics,
+                                         uint8_t *blockers)
+{
+    taskENTER_CRITICAL();
+    if (diagnostics != 0)
+        *diagnostics = gimbal_motion_tx_diagnostics;
+    if (blockers != 0)
+        *blockers = gimbal_motion_tx_blockers;
+    taskEXIT_CRITICAL();
 }

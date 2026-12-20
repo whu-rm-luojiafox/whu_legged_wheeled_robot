@@ -2,9 +2,8 @@
 #include "gimbal_remote_port.h"
 #include "detect_task.h"
 #include "gimbal_config.h"
+#include "cmsis_os.h"
 #include "main.h"
-#include "FreeRTOS.h"
-#include "task.h"
 
 #define MOTION_CHANNEL_LIMIT 700
 
@@ -17,6 +16,18 @@ gimbal_motion_input_t gimbal_remote_motion_sample(void)
     const gimbal_motion_input_t sample = remote_motion;
     taskEXIT_CRITICAL();
     return sample;
+}
+
+void gimbal_remote_snapshot(gimbal_remote_snapshot_t *snapshot)
+{
+    if (snapshot == 0)
+        return;
+
+    /* 接收回调先写 rc_ctrl，再更新 remote_motion；必须在同一个临界区读取两者。 */
+    taskENTER_CRITICAL();
+    remote_input_read(&snapshot->input);
+    snapshot->motion = remote_motion;
+    taskEXIT_CRITICAL();
 }
 
 static uint8_t motion_channel_in_range(int16_t channel, int16_t limit)
