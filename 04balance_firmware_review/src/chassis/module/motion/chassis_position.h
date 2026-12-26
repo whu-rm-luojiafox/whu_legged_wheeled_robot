@@ -12,6 +12,7 @@ typedef struct
     float creep_time_s;   /* 门限附近的连续低速时长，超出慢行范围立即重置。 */
     float creep_start_m;  /* 本次连续低速段的起点，锁定时不追着滑行终点走。 */
     float reference_m;    /* 输出给 LQR 的位置目标，单位 m */
+    float missing_s;      /* 暂存锁点的时长，缺测时禁止位置反馈 */
 } chassis_position_t;
 
 typedef struct

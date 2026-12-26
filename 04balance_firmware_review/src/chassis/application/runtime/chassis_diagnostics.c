@@ -4,6 +4,7 @@
 #include "chassis_types.h"
 #include "chassis_recovery.h"
 #include "chassis_observer.h"
+#include "chassis_motion.h"
 #include "main.h"
 
 volatile chassis_timing_t chassis_timing;
@@ -11,6 +12,10 @@ static uint32_t start_cycles, send_cycles, cycles_per_us;
 static uint8_t have_period;
 static chassis_recovery_stage_e previous_stage;
 static uint32_t last_ms, entry_ms;
+volatile chassis_motion_trace_t chassis_motion_trace;
+static uint32_t last_motion_ms, last_trips;
+static uint8_t previous_faults, previous_collision;
+_Static_assert(sizeof(motion_sample_t) == 124u, "Update motion_csv.py with the trace layout");
 
 void chassis_timing_init(void)
 {
@@ -19,6 +24,8 @@ void chassis_timing_init(void)
     previous_stage = REC_IDLE;
     last_ms = entry_ms = 0u;
     chassis_startup_trace.count = chassis_startup_trace.next = 0u;
+    chassis_motion_trace.next = chassis_motion_trace.count = chassis_motion_trace.freeze = 0u;
+    last_motion_ms = last_trips = previous_faults = previous_collision = 0u;
     /* 不清零 CYCCNT，调试器及其他任务可能也在读。控制 dt 仍来自 RTOS。 */
     CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
@@ -40,7 +47,13 @@ void chassis_timing_begin(void)
         if (us > chassis_timing.max_us)
             chassis_timing.max_us = us;
         if (us > CHASSIS_PERIOD_BUDGET_US)
+        {
             ++chassis_timing.over_budget;
+            if (++chassis_timing.over_run > chassis_timing.longest_over_run)
+                chassis_timing.longest_over_run = chassis_timing.over_run;
+        }
+        else
+            chassis_timing.over_run = 0u;
         const uint32_t bounds[] = {3000, 4000, 5000, 6000, 10000};
         unsigned bin = 0;
         while (bin < 5 && us > bounds[bin])
@@ -113,6 +126,57 @@ static void record_recovery(const chassis_move_t *chassis, uint8_t mit_mask)
     last_ms = chassis->cycle_ms;
 }
 
+/* 与起立记录分开。关键故障时保留此前轨迹，调试器可写 freeze=0 继续。 */
+static void record_motion(const chassis_move_t *c, uint8_t mit_mask)
+{
+    const uint8_t trip = c->health.trips != last_trips;
+    last_trips = c->health.trips;
+    if (chassis_motion_trace.freeze || (!trip && (c->mode.chassis_mode != ENABLE_CHASSIS ||
+        c->mode.chassis_balancing_mode != BALANCING_READY || chassis_recovery_is_active())))
+        return;
+    if (!trip && c->cycle_ms - last_motion_ms < 10u && previous_faults == c->health.faults &&
+        previous_collision == chassis_collision.state)
+        return;
+    last_motion_ms = c->cycle_ms;
+    previous_faults = c->health.faults;
+    previous_collision = chassis_collision.state;
+    const chassis_posture_info_t *p = &c->chassis_posture_info;
+    const torque_info_t *t = &c->torque_info;
+    const chassis_odometry_t *o = &chassis_odometry;
+    const uint8_t flags = o->sample_valid | (o->fusion_valid << 1) | (c->reference.lock << 2) |
+                          (chassis_follow.manual_turning << 3) | (chassis_follow.manual_stopping << 4) |
+                          (c->reference.roll_travel_limited << 5) | (c->health.wait_neutral << 6) |
+                          (trip << 7);
+    chassis_motion_trace.samples[chassis_motion_trace.next] = (motion_sample_t){
+        .ms = c->cycle_ms, .period_us = chassis_timing.period_us,
+        .can_rejected = chassis_can_stats.tx_rejected[0] + chassis_can_stats.tx_rejected[1],
+        .vx = c->command.vx_set, .vy = c->command.vy_set, .wz = c->command.wz_set,
+        .speed_ref = c->reference.speed_m_s, .yaw_rate_ref = c->reference.yaw_rate_rad_s,
+        .speed = o->speed_m_s, .position_error = c->reference.distance_m - o->distance_m,
+        .pitch = p->pitch_angle, .roll = p->roll_angle, .yaw_rate = p->yaw_gyro,
+        .wheel_speed = {c->foot_motor_L.speed, c->foot_motor_R.speed},
+        .length = {p->chassis_posture_L.leg_length, p->chassis_posture_R.leg_length},
+        .support = {t->supportive_force_L, t->supportive_force_R},
+        .balance_nm = {t->foot_balancing_torque_L, t->foot_balancing_torque_R},
+        .motion_nm = {t->foot_moving_torque_L, t->foot_moving_torque_R},
+        .output_nm = {c->foot_motor_L.torque_out, c->foot_motor_R.torque_out},
+        .radial_error_n = {t->radial_error_n[0], t->radial_error_n[1]},
+        .current = {o->left_current, o->right_current},
+        .drive_states = chassis_joint_status.state[0] | (chassis_joint_status.state[1] << 4) |
+                        (chassis_joint_status.state[2] << 8) | (chassis_joint_status.state[3] << 12),
+        .ground_mask = (c->flag_info.suspend_flag_L == ON_GROUND) |
+                       ((c->flag_info.suspend_flag_R == ON_GROUND) << 1),
+        .mode = c->mode.sport_mode,
+        .faults = c->health.faults, .fresh_mask = chassis_joint_status.fresh_mask, .mit_mask = mit_mask,
+        .wheel_limit_mask = t->wheel_limit_mask, .flags = flags, .collision = previous_collision,
+        .speed_owner = c->reference.speed_owner, .motion_link = c->motion_link};
+    chassis_motion_trace.next = (chassis_motion_trace.next + 1u) % MOTION_TRACE_CAPACITY;
+    if (chassis_motion_trace.count < MOTION_TRACE_CAPACITY)
+        ++chassis_motion_trace.count;
+    if (trip)
+        chassis_motion_trace.freeze = 1u;
+}
+
 static void update_send_duration(void)
 {
     if (!chassis_timing.clock_enabled)
@@ -127,4 +191,5 @@ void chassis_diagnostics_finish(const chassis_move_t *chassis, uint8_t mit_mask)
 {
     update_send_duration();
     record_recovery(chassis, mit_mask);
+    record_motion(chassis, mit_mask);
 }

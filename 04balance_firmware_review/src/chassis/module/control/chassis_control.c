@@ -204,10 +204,6 @@ static void apply_wheel_feedback_and_limits(const chassis_control_frame_t *chass
         // 离地状态统一处理
         apply_airborne_torque(chassis);
     }
-    chassis->torque->foot_moving_torque_L =
-        fp32_constrain(chassis->torque->foot_moving_torque_L, -WHEEL_MOTION_LIMIT_NM, WHEEL_MOTION_LIMIT_NM);
-    chassis->torque->foot_moving_torque_R =
-        fp32_constrain(chassis->torque->foot_moving_torque_R, -WHEEL_MOTION_LIMIT_NM, WHEEL_MOTION_LIMIT_NM);
     chassis->torque->joint_moving_torque_L =
         fp32_constrain(chassis->torque->joint_moving_torque_L, -JOINT_MOTION_LIMIT_NM, JOINT_MOTION_LIMIT_NM);
     chassis->torque->joint_moving_torque_R =
@@ -275,6 +271,20 @@ static void record_joint_torque_components(torque_info_t *record, const chassis_
     record->joint_horizontal_torque_temp2_R = right->balance_second_nm;
 }
 
+/* 先保留平衡项，运动项只能使用同向剩余力矩。反向运动仍可减小总请求。 */
+static float wheel_output(float balance, float motion, unsigned side, uint8_t *limits)
+{
+    const float room = motion * balance > 0.0f ? fmaxf(0.0f, WHEEL_OUTPUT_LIMIT_NM - fabsf(balance))
+                                              : WHEEL_OUTPUT_LIMIT_NM;
+    const float bound = fminf(room, WHEEL_MOTION_LIMIT_NM);
+    if (fabsf(motion) > bound)
+        *limits |= 1u << side;
+    const float total = balance + fp32_constrain(motion, -bound, bound);
+    if (fabsf(total) >= WHEEL_OUTPUT_LIMIT_NM)
+        *limits |= 4u << side;
+    return fp32_constrain(total, -WHEEL_OUTPUT_LIMIT_NM, WHEEL_OUTPUT_LIMIT_NM);
+}
+
 static void compose_wheel_and_leg_torques(const chassis_control_frame_t *chassis, uint8_t climb_length_only)
 {
     chassis->torque->foot_horizontal_torque_L =
@@ -282,12 +292,11 @@ static void compose_wheel_and_leg_torques(const chassis_control_frame_t *chassis
     chassis->torque->foot_horizontal_torque_R =
         chassis->torque->foot_balancing_torque_R + chassis->torque->foot_moving_torque_R; // 足端轮子水平力矩
 
-    chassis->output->left_wheel_nm = chassis->torque->foot_horizontal_torque_L;
-    chassis->output->right_wheel_nm = chassis->torque->foot_horizontal_torque_R;
+    torque_info_t *t = chassis->torque;
     chassis->output->left_wheel_nm =
-        fp32_constrain(chassis->output->left_wheel_nm, -WHEEL_OUTPUT_LIMIT_NM, WHEEL_OUTPUT_LIMIT_NM);
+        wheel_output(t->foot_balancing_torque_L, t->foot_moving_torque_L, 0u, &t->wheel_limit_mask);
     chassis->output->right_wheel_nm =
-        fp32_constrain(chassis->output->right_wheel_nm, -WHEEL_OUTPUT_LIMIT_NM, WHEEL_OUTPUT_LIMIT_NM);
+        wheel_output(t->foot_balancing_torque_R, t->foot_moving_torque_R, 1u, &t->wheel_limit_mask);
     /* 只控腿长时同步切掉固定前馈，防止再次引入摆腿力矩。 */
     const fp32 forward_torque =
         climb_length_only || chassis->swing->active || chassis->mode->chassis_mode != ENABLE_CHASSIS
@@ -346,6 +355,7 @@ void chassis_control_map(const chassis_control_frame_t *chassis, float dt_s)
         startup_torque_ramp = 1u;
     chassis_output_t *out = chassis->output;
     *out = (chassis_output_t){0};
+    chassis->torque->wheel_limit_mask = 0u;
     const uint8_t climb_length_only = chassis->policy.length_only;
     out->velocity_mode =
         chassis->swing->active && !climb_length_only && chassis->mode->chassis_mode == ENABLE_CHASSIS;

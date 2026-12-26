@@ -12,7 +12,8 @@ static const fp32 wheel_mass_kg = CHASSIS_WHEEL_MASS_KG;
 
 static void calculate_wheel_vertical_acceleration(chassis_posture_info_t *posture)
 {
-    posture->chassis_accel = posture->z_accel - gravity_m_s2 * cos(posture->pitch_angle);
+    posture->chassis_accel = posture->z_accel -
+        gravity_m_s2 * cosf(posture->pitch_angle) * cosf(posture->roll_angle);
 
     posture->foot_accel_L = posture->chassis_accel - posture->chassis_posture_L.leg_ddlength *
                                                          cos(posture->chassis_posture_L.leg_angle);

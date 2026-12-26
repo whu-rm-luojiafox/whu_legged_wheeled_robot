@@ -47,15 +47,18 @@ int main(void)
     input.key_boost = 0u;
     input.key_height_reset = 1u;
     gimbal_command_update(&input, &feedback, &shoot, &command);
-    assert(command.high_set == 0.15f);
+    assert(command.high_set == 0.19f);
     input.key_height_reset = 0u;
     input.key_height_up = 1u;
     gimbal_command_update(&input, &feedback, &shoot, &command);
-    assert(fabsf(command.high_set - 0.15015f) < 1e-6f);
+    assert(fabsf(command.high_set - 0.19015f) < 1e-6f);
     input.key_height_up = 0u;
     input.key_height_down = 1u;
     gimbal_command_update(&input, &feedback, &shoot, &command);
-    assert(fabsf(command.high_set - 0.15f) < 1e-6f);
+    assert(fabsf(command.high_set - 0.19f) < 1e-6f);
+    command.high_set = .17f;
+    gimbal_command_update(&input, &feedback, &shoot, &command);
+    assert(command.high_set == .17f);
 
     input.key_height_down = 0u;
     input.key_jump = 1u;

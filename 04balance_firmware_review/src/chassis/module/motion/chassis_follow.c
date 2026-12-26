@@ -49,17 +49,10 @@ static uint8_t input_valid(const chassis_follow_input_t *input)
 }
 
 /* 手动转向优先；进入和退出使用不同阈值，避免摇杆边缘反复切换。 */
-static void update_manual_mode(chassis_follow_t *state, float manual_rate_rad_s)
+uint8_t chassis_manual_turn_requested(const chassis_follow_t *state, float rate_rad_s)
 {
-    if (state->manual_turning)
-    {
-        if (fabsf(manual_rate_rad_s) <= FOLLOW_MANUAL_EXIT_RAD_S)
-            state->manual_turning = 0u;
-    }
-    else if (fabsf(manual_rate_rad_s) >= FOLLOW_MANUAL_ENTER_RAD_S)
-    {
-        state->manual_turning = 1u;
-    }
+    return state->manual_turning ? fabsf(rate_rad_s) > FOLLOW_MANUAL_EXIT_RAD_S
+                                 : fabsf(rate_rad_s) >= FOLLOW_MANUAL_ENTER_RAD_S;
 }
 
 /* 云台绝对转动 = 底盘转动 + 编码器相对转动。
@@ -190,7 +183,7 @@ void chassis_follow_step(chassis_follow_t *state, const chassis_follow_input_t *
     const float raw_error_deg = wrap_deg(input->zero_deg - input->move_deg - input->relative_deg);
     const uint8_t was_manual = state->manual_turning;
     float desired_rate_rad_s = 0.0f;
-    update_manual_mode(state, input->manual_rate_rad_s);
+    state->manual_turning = chassis_manual_turn_requested(state, input->manual_rate_rad_s);
 
     if (state->manual_turning)
     {
@@ -223,7 +216,8 @@ void chassis_follow_step(chassis_follow_t *state, const chassis_follow_input_t *
     /* 3. 限制自动转速变化，再生成交给 LQR 的角速度和航向参考。 */
     if (state->manual_turning)
     {
-        state->rate_ref_rad_s = desired_rate_rad_s;
+        const float step = FOLLOW_MANUAL_ACCEL_RAD_S2 * input->dt_s;
+        state->rate_ref_rad_s += clamp(desired_rate_rad_s - state->rate_ref_rad_s, -step, step);
     }
     else if (!state->manual_stopping)
     {

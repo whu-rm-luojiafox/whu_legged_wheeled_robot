@@ -25,9 +25,9 @@
 #define ROLL_PID_NOMINAL_DT_S 0.004f
 
 /* 轮腿控制限幅与支撑前馈。 */
-#define WHEEL_MOTION_LIMIT_NM 13000.0f
+#define WHEEL_MOTION_LIMIT_NM 5.0f /* 普通运动最多占 5 N·m，留出同向平衡余量。 */
 #define JOINT_MOTION_LIMIT_NM 18.0f
-#define WHEEL_OUTPUT_LIMIT_NM 6.3
+#define WHEEL_OUTPUT_LIMIT_NM 6.3f
 #define LEG_SUPPORT_FEEDFORWARD_N 0.0f
 #define LEG_FORWARD_TORQUE_NM (-2.5f)
 

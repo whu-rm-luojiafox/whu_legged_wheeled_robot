@@ -4,8 +4,9 @@
 /* 本车既有标定。车型有明确差异时才覆盖同一平台的默认控制参数。 */
 #define CHASSIS_PROFILE_NAME "balance_04"
 #define CHASSIS_GIMBAL_FORWARD_DEG (155.71f)
-#define CHASSIS_MIN_HEIGHT_M 0.17f
-#define CHASSIS_MAX_HEIGHT_M 0.34f
+#include "chassis_height.h"
+#define CHASSIS_MIN_HEIGHT_M CHASSIS_DRIVE_MIN_M
+#define CHASSIS_MAX_HEIGHT_M CHASSIS_DRIVE_MAX_M
 #define CHASSIS_ROLL_LEVER_M 0.24f
 #define CHASSIS_WHEEL_RADIUS_M 0.068f
 #define CHASSIS_WHEEL_REDUCTION (268.0f / 17.0f)

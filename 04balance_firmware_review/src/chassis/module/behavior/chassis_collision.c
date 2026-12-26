@@ -126,11 +126,25 @@ static void advance_retreat(chassis_collision_t *s, const chassis_odometry_t *od
 void chassis_collision_update(chassis_collision_t *s, const chassis_behavior_input_t *input,
                               chassis_reference_t *ref)
 {
-    /* 跳跃、攀爬与起立期间放弃退离，保留累计次数。 */
-    if (!input->balancing || fabsf(input->command->wz_set) >= 0.1f)
+    /* 失能清状态。失联、转向和暂时丢失接地只能终止退离，不能替代松杆确认。 */
+    if (input->mode->chassis_mode != ENABLE_CHASSIS)
     {
         const uint32_t events = s->events;
         *s = (chassis_collision_t){.events = events};
+        return;
+    }
+    if (!input->balancing || input->manual_turn || !input->link_fresh)
+    {
+        if (s->state == COLLISION_IDLE)
+            *s = (chassis_collision_t){.events = s->events};
+        else
+        {
+            hold(s);
+            s->observer_valid = 0u;
+            s->heading_rad = input->posture->yaw_angle_total;
+            chassis_set_speed(ref, 0.0f, REF_COLLISION);
+            chassis_set_position(ref, input->odometry->distance_m, 0u, REF_COLLISION);
+        }
         return;
     }
     const float requested = ref->speed_m_s;
@@ -138,7 +152,8 @@ void chassis_collision_update(chassis_collision_t *s, const chassis_behavior_inp
     if (s->state == COLLISION_IDLE)
         return;
     if (s->observer_valid)
-        advance_retreat(s, input->odometry, requested, input->dt_s);
+        advance_retreat(s, input->odometry, hypotf(input->command->vx_set, input->command->vy_set),
+                        input->dt_s);
 
     chassis_set_speed(ref, s->speed_ref_m_s, REF_COLLISION);
     /* 检测当拍即释放旧的停车点。 */

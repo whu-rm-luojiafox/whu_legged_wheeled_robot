@@ -136,6 +136,7 @@ typedef struct
     fp32 foot_balancing_torque_L, foot_balancing_torque_R;
     fp32 foot_moving_torque_L, foot_moving_torque_R;
     fp32 foot_horizontal_torque_L, foot_horizontal_torque_R;
+    uint8_t wheel_limit_mask; /* 位 0/1 为左右运动限幅，位 2/3 为左右总力矩限幅 */
 
     fp32 joint_balancing_torque_L, joint_balancing_torque_R;
     fp32 joint_moving_torque_L, joint_moving_torque_R;
@@ -173,6 +174,7 @@ typedef struct
         fp32 forque_R;
     };
     fp32 supportive_force_L, supportive_force_R, last_supportive_force_L, last_supportive_force_R;
+    fp32 radial_error_n[2]; /* 关节反馈反算径向力减上一拍请求。仅供诊断。 */
     fp32 balance_force_L, balance_force_R;
 } torque_info_t;
 

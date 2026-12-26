@@ -2,6 +2,7 @@
 #include "chassis_climb.h"
 #include "chassis_collision.h"
 #include "chassis_motion.h"
+#include "chassis_position_config.h"
 #include "chassis_recovery.h"
 #include <assert.h>
 #include <math.h>
@@ -121,8 +122,8 @@ static void test_motion_instances(void)
     chassis_follow_t follow[2] = {0};
     chassis_position_t position[2] = {0};
     chassis_collision_t collision[2] = {0};
-    const chassis_motion_state_t a = {follow, position, collision};
-    const chassis_motion_state_t b = {follow + 1, position + 1, collision + 1};
+    chassis_motion_state_t a = {.follow = follow, .position = position, .collision = collision};
+    chassis_motion_state_t b = {.follow = follow + 1, .position = position + 1, .collision = collision + 1};
     chassis_reference_t ref = {0};
     const chassis_motion_params_t params = {
         .move_scale = 1, .translation_scale = 1, .yaw_scale = 1, .accel_rad_s2 = 1, .rate_limit_rad_s = 1};
@@ -145,6 +146,88 @@ static void test_motion_instances(void)
     assert(!follow[0].initialized && collision[1].events == 2);
     chassis_motion_reset(&b);
     assert(!collision[1].events);
+}
+
+static void test_drive_edges(void)
+{
+    chassis_follow_t follow;
+    chassis_position_t pos;
+    chassis_collision_t col;
+    chassis_motion_state_t state = {.follow = &follow, .position = &pos, .collision = &col};
+    chassis_reference_t ref = {0};
+    const chassis_motion_params_t params = {
+        .move_scale = 1, .translation_scale = 1, .yaw_scale = 1, .accel_rad_s2 = 4.5f,
+        .rate_limit_rad_s = 1.5f, .follow_kp = .1f, .filter_s = .02f};
+    chassis_motion_reset(&state);
+    input.allow_hold = input.any_ground = input.both_ground = input.link_fresh = input.balancing = 1;
+    posture = (chassis_posture_info_t){0};
+    odom = (chassis_odometry_t){.sample_valid = 1, .fusion_valid = 1, .yaw_fresh = 1};
+    command = (chassis_command_t){.vx_set = .4f, .wz_set = .48f, .high_set = .19f};
+    for (unsigned i = 0; i < 60; ++i)
+        chassis_motion_update(&state, &input, &params, &ref);
+    assert(ref.speed_m_s == .4f && !follow.manual_turning);
+    for (unsigned i = 0; i < 60; ++i)
+    {
+        command.wz_set = i % 2 ? .48f : .52f;
+        const float previous = ref.speed_m_s;
+        chassis_motion_update(&state, &input, &params, &ref);
+        assert(follow.manual_turning && ref.speed_m_s <= previous);
+        assert(previous - ref.speed_m_s <= MOTION_BRAKE_M_S2 * input.dt_s + 1e-6f);
+    }
+    assert(!ref.speed_m_s);
+    command.wz_set = .4f;
+    chassis_motion_update(&state, &input, &params, &ref);
+    assert(!follow.manual_turning && follow.manual_stopping && !ref.speed_m_s);
+
+    chassis_motion_reset(&state);
+    command.wz_set = 0;
+    command.vx_set = 0;
+    command.vy_set = 1;
+    for (unsigned i = 0; i < 120; ++i)
+        chassis_motion_update(&state, &input, &params, &ref);
+    command.vx_set = -.22f;
+    chassis_motion_update(&state, &input, &params, &ref);
+    assert(ref.speed_m_s > 0.0f && state.move_deg > 90.f && state.move_deg < 105.f);
+    command.vx_set = -1;
+    command.vy_set = 0;
+    while (ref.speed_m_s > 0.0f)
+    {
+        const float previous = ref.speed_m_s;
+        chassis_motion_update(&state, &input, &params, &ref);
+        assert(ref.speed_m_s >= 0.0f && ref.speed_m_s < previous);
+    }
+    chassis_motion_update(&state, &input, &params, &ref);
+    assert(ref.speed_m_s < 0.0f);
+
+    chassis_motion_reset(&state);
+    col.state = COLLISION_HOLD;
+    command.vx_set = .4f;
+    for (int i = 0; i < 160; ++i)
+    {
+        command.wz_set = i < 60 ? .12f : i < 90 ? .6f : 0.0f;
+        chassis_motion_update(&state, &input, &params, &ref);
+        assert(col.state == COLLISION_HOLD && !ref.speed_m_s);
+    }
+    command.vx_set = 0;
+    input.link_fresh = 0;
+    for (int i = 0; i < 60; ++i)
+        chassis_motion_update(&state, &input, &params, &ref);
+    assert(col.state == COLLISION_HOLD);
+    input.link_fresh = 1;
+    for (int i = 0; i < 100; ++i)
+        chassis_motion_update(&state, &input, &params, &ref);
+    assert(col.state == COLLISION_IDLE && pos.locked);
+    odom.sample_valid = 0;
+    chassis_motion_update(&state, &input, &params, &ref);
+    assert(pos.locked && !ref.lock);
+    odom.sample_valid = 1;
+    chassis_motion_update(&state, &input, &params, &ref);
+    assert(ref.lock);
+    odom.sample_valid = 0;
+    for (int i = 0; i < 6; ++i)
+        chassis_motion_update(&state, &input, &params, &ref);
+    assert(!pos.locked && !ref.lock);
+    puts("PASS manual hysteresis, side crossing, collision latch, link loss and short sample gaps");
 }
 
 static void test_recovery_reset(void)
@@ -176,6 +259,7 @@ int main(void)
     test_climb();
     test_collision();
     test_motion_instances();
+    test_drive_edges();
     test_recovery_reset();
     puts("PASS independent motion instances");
     puts("PASS climb, abort, cancel, impact, brake, retreat and release");

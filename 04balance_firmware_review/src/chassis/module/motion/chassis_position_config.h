@@ -8,5 +8,11 @@
 #define POSITION_CREEP_SPEED_M_S 0.18f
 #define POSITION_CREEP_TIME_S 0.40f
 #define POSITION_BRAKE_ERROR_LIMIT_M 0.06f
+#define POSITION_MISSING_LIMIT_S 0.020f
+
+/* 普通驾驶参考的初值，特殊动作和故障停车不经过该斜坡。 */
+#define MOTION_ACCEL_M_S2 2.5f
+#define MOTION_BRAKE_M_S2 4.0f
+#define MOTION_REVERSE_RATIO 0.25f
 
 #endif

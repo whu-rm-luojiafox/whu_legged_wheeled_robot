@@ -114,7 +114,9 @@ void chassis_motor_send(chassis_move_t *chassis)
     if (drive.clear_pending && CAN_clear_dm_error())
         drive.clear_pending = 0u;
     const uint8_t target = chassis->swing_velocity_active ? DM_CONTROL_SPEED : DM_CONTROL_MIT;
-    const uint8_t all_ready = mode_ready_mask(target) == 0x0fu;
+    const uint8_t all_ready = mode_ready_mask(target) == 0x0fu &&
+                              chassis_joint_status.fresh_mask == 0x0fu &&
+                              !(chassis->health.faults & ~FEEDBACK_WHEEL);
     /* 实车依赖此分组及 1 tick 间隔；不在切换或错误路径跳过等待。 */
     send_joint(&chassis->joint_motor_1, 0x01, all_ready);
     send_joint(&chassis->joint_motor_3, 0x03, all_ready);

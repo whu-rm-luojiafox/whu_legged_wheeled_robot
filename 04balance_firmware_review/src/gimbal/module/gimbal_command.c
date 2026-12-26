@@ -1,5 +1,6 @@
 #include "gimbal_command.h"
 #include "gimbal_config.h"
+#include "chassis_height.h"
 #include <stddef.h>
 
 static inline float gimbal_command_constrain(float value, float min_value, float max_value)
@@ -82,11 +83,13 @@ static void gimbal_command_apply_keyboard_height(const gimbal_operator_input_t *
                                                   chassis_data_t *command)
 {
     if (input->key_height_reset)
-        command->high_set = 0.15f;
+        command->high_set = CHASSIS_DRIVE_RESET_M;
     if (input->key_height_up)
         command->high_set += 0.00015f;
     else if (input->key_height_down)
         command->high_set -= 0.00015f;
+    command->high_set = gimbal_command_constrain(command->high_set, CHASSIS_DRIVE_MIN_M,
+                                                  CHASSIS_DRIVE_MAX_M);
 }
 #endif
 
@@ -139,10 +142,10 @@ static void gimbal_command_update_yaw_reference(const gimbal_operator_input_t *i
     if (command->chassis_mode == CHASSIS_MODE_OFF)
     {
         command->yaw_angle_set = command->yaw_angle;
-        command->high_set = 0.19f;
+        command->high_set = CHASSIS_DRIVE_RESET_M;
     }
     if (command->chassis_mode == CHASSIS_MODE_DEBUG)
-        command->high_set = 0.19f;
+        command->high_set = CHASSIS_DRIVE_RESET_M;
 #if GIMBAL_RC_INPUT_ENABLED
     yaw_channel = gimbal_command_deadband(input->yaw_channel, RC_DEADBAND);
 #endif
@@ -173,7 +176,7 @@ static void gimbal_command_update_yaw_reference(const gimbal_operator_input_t *i
 void gimbal_command_init(chassis_data_t *command)
 {
     if (command != NULL)
-        command->high_set = 0.19f;
+        command->high_set = CHASSIS_DRIVE_RESET_M;
 }
 
 void gimbal_command_update(const gimbal_operator_input_t *input,

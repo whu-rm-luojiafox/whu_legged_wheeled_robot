@@ -17,6 +17,23 @@
 #include "chassis_state.h"
 #include "chassis_actuators.h"
 
+enum
+{
+    FEEDBACK_IMU = 1u,
+    FEEDBACK_JOINT = 2u,
+    FEEDBACK_WHEEL = 4u,
+    FEEDBACK_PERIOD = 8u,
+    FEEDBACK_DRIVE = 16u
+};
+
+typedef struct
+{
+    uint8_t faults, last_trip; /* 本拍故障、最近一次强制退出原因 */
+    uint8_t wait_neutral;      /* 轮速恢复后不得沿用故障前的运动请求 */
+    float neutral_s;
+    uint32_t trips;
+} chassis_health_t;
+
 struct chassis_move
 {
     /* 模式、反馈和力矩映射 */
@@ -72,6 +89,7 @@ struct chassis_move
     float neutral_s; /* 失能且反馈稳定、摇杆回中的连续时长。 */
     uint8_t arm_blockers; /* 1 板间链路，2 传感器，4 指令，8 失能确认，16 遥控抑制。 */
     chassis_motion_link_e motion_link;
+    chassis_health_t health;
     chassis_command_t command;
     chassis_reference_t reference;
 };

@@ -10,7 +10,8 @@ typedef enum
     REF_JUMP,
     REF_CLIMB,
     REF_RECOVERY,
-    REF_LINK_HOLD
+    REF_LINK_HOLD,
+    REF_SENSOR_HOLD
 } chassis_owner_e;
 typedef struct
 {
@@ -18,6 +19,7 @@ typedef struct
     float yaw_rad, yaw_rate_rad_s, roll_rad;
     float height_m, left_m, right_m, left_rad, right_rad;
     uint8_t lock, lock_state, yaw_lock;
+    uint8_t roll_travel_limited;
     chassis_owner_e speed_owner, length_owner;
     chassis_owner_e yaw_owner, yaw_rate_owner, angle_owner, position_owner;
     chassis_owner_e roll_owner, height_owner;

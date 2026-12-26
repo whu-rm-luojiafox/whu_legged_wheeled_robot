@@ -45,7 +45,7 @@ typedef struct
     float dt_s;              /* 实测调用间隔，超过 50 ms 则重置 */
     float relative_deg;      /* 云台相对底盘的编码器角度 */
     float zero_deg;          /* 云台与底盘对齐时的编码器角度 */
-    float move_deg;          /* 平移方向折算到 +/-90 度；松杆后为 0，恢复朝向云台 */
+    float move_deg;          /* 平移方向，侧移换向滞回区可略超过 +/-90 度 */
     float yaw_rad;           /* 连续底盘航向，不要求归一化到 +/-pi */
     float manual_rate_rad_s; /* 操作者的转向指令 */
     float kp_rad_s_per_deg;  /* 自动外环 P，单位 (rad/s)/deg */
@@ -54,6 +54,7 @@ typedef struct
     float filter_s;          /* 连续自动跟随时的角差滤波时间常数 */
 } chassis_follow_input_t;
 
+uint8_t chassis_manual_turn_requested(const chassis_follow_t *state, float rate_rad_s);
 void chassis_follow_step(chassis_follow_t *state, const chassis_follow_input_t *input);
 
 #endif

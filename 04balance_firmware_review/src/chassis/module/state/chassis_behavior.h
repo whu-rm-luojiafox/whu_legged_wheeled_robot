@@ -16,6 +16,7 @@ typedef struct
     uint8_t both_ground, any_ground;
     uint8_t balancing, allow_hold;
     uint8_t link_fresh;
+    uint8_t manual_turn; /* 包含松杆制动，普通平移与退离共用这次判定。 */
 } chassis_behavior_input_t;
 
 #endif

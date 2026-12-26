@@ -70,7 +70,8 @@ static uint32_t sample_motion(chassis_motion_params_t *motion)
 {
     uint32_t errors = 0u;
     const float move = normal_move_scale, translation = Plimit, yaw = Wlimit;
-    if (isfinite(move) && isfinite(translation) && isfinite(yaw))
+    if (isfinite(move) && move >= 0.0f && translation >= 0.0f && translation <= 1.0f &&
+        yaw >= 0.0f && yaw <= 1.0f)
     {
         motion->move_scale = move;
         motion->translation_scale = translation;

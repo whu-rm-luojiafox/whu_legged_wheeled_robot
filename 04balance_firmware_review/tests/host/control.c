@@ -6,6 +6,7 @@
 #include "chassis_mode.h"
 #include "chassis_recovery.h"
 #include "chassis_control.h"
+#include "chassis_control_config.h"
 #include "chassis_balance.h"
 #include "chassis_climb.h"
 #include "chassis_observer.h"
@@ -143,6 +144,11 @@ static void test_timing(void)
     assert(chassis_timing.compute_us == 300 && chassis_timing.send_us == 1000);
     assert(chassis_timing.over_budget == 1 && chassis_timing.histogram[1] == 1 &&
            chassis_timing.histogram[3] == 1);
+    test_clock.CYCCNT += 168 * 6000;
+    chassis_timing_begin();
+    test_clock.CYCCNT += 168 * 4000;
+    chassis_timing_begin();
+    assert(chassis_timing.longest_over_run == 2 && !chassis_timing.over_run);
 }
 
 static void test_position(void)
@@ -610,8 +616,16 @@ static void test_follow_and_stop(void)
     step(c, 15);
     assert(chassis_follow.manual_turning && !chassis_follow.auto_following);
     assert(chassis_follow.blockers == FOLLOW_BLOCK_MANUAL);
-    c->command.wz_set = .46f; /* Below the chassis deadband, including after a manual turn. */
+    c->command.wz_set = .46f;
     c->command.vx_set = 1;
+    for (int i = 0; i < 20; ++i)
+    {
+        step(c, 15);
+        assert(chassis_follow.manual_turning && !c->reference.speed_m_s);
+    }
+    c->command.wz_set = .39f;
+    step(c, 15);
+    assert(chassis_follow.manual_stopping && !c->reference.speed_m_s);
     for (int i = 0; i < 80; ++i)
         step(c, 15);
     assert(chassis_follow.auto_following && c->reference.yaw_rate_rad_s < 0);
@@ -622,9 +636,12 @@ static void test_follow_and_stop(void)
     for (int i = 0; i < 100; ++i)
     {
         chassis_odometry.distance_m += .002f;
+        const float previous = c->reference.speed_m_s;
         step(c, 15);
-        assert(!c->reference.speed_m_s && !chassis_position.locked);
+        assert(!chassis_position.locked && c->reference.speed_m_s >= 0.0f);
+        assert(fabsf(c->reference.speed_m_s - fmaxf(0.0f, previous - MOTION_BRAKE_M_S2 * .004f)) < 1e-6f);
     }
+    assert(!c->reference.speed_m_s);
     chassis_odometry.speed_m_s = POSITION_CREEP_SPEED_M_S - .01f;
     for (int i = 0; i < 105; ++i)
     {
@@ -645,6 +662,111 @@ static void test_follow_and_stop(void)
     assert(!chassis_position.locked && c->reference.distance_m == chassis_odometry.distance_m);
     chassis_odometry = (chassis_odometry_t){0};
     puts("PASS yaw follows at rest and moving, manual priority, inhibition, restart and bounded coast hold");
+}
+
+static void test_feedback_loss(const char *dump)
+{
+    chassis_move_t *c = &chassis_move;
+    const float saved = Plimit;
+    Plimit = 1.0f;
+    chassis_timing_init();
+    start_upright(c, .2f, .2f, .18f);
+    chassis_odometry.sample_valid = 1;
+    c->command.vx_set = .4f;
+    for (int i = 0; i < 520; ++i)
+        step(c, 15);
+    assert(chassis_motion_trace.count == MOTION_TRACE_CAPACITY && c->reference.speed_m_s == .4f);
+    chassis_odometry.imu_fresh = 0;
+    step(c, 15);
+    assert_zero();
+    assert(c->health.last_trip == FEEDBACK_IMU && c->health.trips == 1 &&
+           c->mode.chassis_mode == DISABLE_CHASSIS && chassis_motion_trace.freeze);
+    const unsigned next = chassis_motion_trace.next;
+    const unsigned last = (next + MOTION_TRACE_CAPACITY - 1u) % MOTION_TRACE_CAPACITY;
+    assert(chassis_motion_trace.samples[last].faults == FEEDBACK_IMU);
+    if (dump)
+    {
+        FILE *f = fopen(dump, "wb");
+        assert(f && fwrite((const void *)&chassis_motion_trace, sizeof chassis_motion_trace, 1, f) == 1);
+        assert(fclose(f) == 0);
+    }
+    /* 传感器恢复且操作手回中，仍须确认 OFF。 */
+    chassis_odometry.imu_fresh = 1;
+    c->command.vx_set = 0;
+    for (int i = 0; i < 50; ++i)
+    {
+        step(c, 15);
+        assert_zero();
+        assert(c->mode.chassis_mode == DISABLE_CHASSIS);
+    }
+    confirm_off(c);
+    c->command.chassis_mode = CHASSIS_MOVE_ON;
+    step(c, 15);
+    new_samples();
+    step(c, 15);
+    assert(c->mode.chassis_balancing_mode == BALANCING_READY);
+    step(c, 14);
+    assert_zero();
+    assert(c->health.trips == 2 && (c->health.last_trip & FEEDBACK_JOINT));
+    assert(chassis_motion_trace.next == next);
+
+    start_upright(c, .2f, .2f, .18f);
+    c->command.vx_set = .4f;
+    step(c, 15);
+    chassis_odometry.sample_valid = chassis_odometry.wheels_fresh = 0;
+    c->command.jump_flag = 1;
+    step(c, 15);
+    assert(c->health.wait_neutral && c->mode.chassis_mode == ENABLE_CHASSIS);
+    assert(c->reference.speed_owner == REF_SENSOR_HOLD);
+    assert(!c->reference.speed_m_s && c->mode.sport_mode != JUMPING_MODE && !chassis_position.locked);
+    chassis_odometry.sample_valid = chassis_odometry.wheels_fresh = 1;
+    c->command.jump_flag = 0;
+    for (int i = 0; i < 50; ++i)
+    {
+        step(c, 15);
+        assert(c->health.wait_neutral && !c->reference.speed_m_s);
+    }
+    c->command.vx_set = 0;
+    for (int i = 0; i < 40; ++i)
+        step(c, 15);
+    assert(!c->health.wait_neutral);
+    c->command.vx_set = .4f;
+    step(c, 15);
+    assert(c->reference.speed_m_s > 0.0f);
+    chassis_step(c, .051f, 15, CHASSIS_MOTION_LINK_READY);
+    transmit(c);
+    assert_zero();
+    assert(c->health.last_trip == FEEDBACK_PERIOD);
+    Plimit = saved;
+    chassis_odometry = (chassis_odometry_t){0};
+    puts("PASS running IMU/joint/period interlocks, frozen drive history and wheel neutral recovery");
+}
+
+static void test_drive_limits(void)
+{
+    chassis_move_t *c = &chassis_move;
+    start_upright(c, .2f, .2f, .18f);
+    chassis_odometry.sample_valid = 1u;
+    const float saved = Plimit;
+    Plimit = 1.f;
+    step(c, 15);
+    Plimit = 1.4f;
+    c->command.vx_set = 2.2f;
+    for (int i = 0; i < 260; ++i)
+    {
+        step(c, 15);
+        assert(c->reference.speed_m_s <= CHASSIS_SPEED_LIMIT_M_S);
+        assert(fabsf(c->foot_motor_L.torque_out) <= WHEEL_OUTPUT_LIMIT_NM);
+        assert(fabsf(c->foot_motor_R.torque_out) <= WHEEL_OUTPUT_LIMIT_NM);
+    }
+    assert(c->reference.speed_m_s == CHASSIS_SPEED_LIMIT_M_S);
+    assert(chassis_tuning_status.rejected_mask & TUNING_TRANSLATION);
+    assert((c->torque_info.wheel_limit_mask & 3u) == 3u);
+    assert(fabsf(c->foot_motor_L.torque_out - c->torque_info.foot_balancing_torque_L) <=
+           WHEEL_MOTION_LIMIT_NM + 1e-5f);
+    Plimit = saved;
+    chassis_odometry = (chassis_odometry_t){0};
+    puts("PASS sustained speed limit, tuning rejection and balance priority");
 }
 
 static void test_front_recovery_to_startup(void)
@@ -735,6 +857,7 @@ static void test_fallen_stops(void)
 static void test_drive_switch(void)
 {
     chassis_move_t c = {0};
+    chassis_joint_status.fresh_mask = 15;
     c.mode.chassis_mode = c.mode.last_chassis_mode = ENABLE_CHASSIS;
     joint_motor_t *joints[] = {&c.joint_motor_1, &c.joint_motor_2, &c.joint_motor_3, &c.joint_motor_4};
     for (int i = 0; i < 4; ++i)
@@ -758,6 +881,10 @@ static void test_drive_switch(void)
     new_samples();
     transmit(&c);
     assert(drive[1] == -.8f && drive[1] == drive[2] && drive[1] == -drive[3] && drive[3] == drive[4]);
+    chassis_joint_status.fresh_mask = 14;
+    transmit(&c);
+    assert_zero();
+    chassis_joint_status.fresh_mask = 15;
 
     c.swing_velocity_active = 0;
     for (int i = 0; i < 4; ++i)
@@ -859,6 +986,9 @@ static void test_startup(const char *dump)
     Plimit = .5f;
     c->command.vx_set = 1.0f;
     step(c, 15);
+    assert(fabsf(c->reference.speed_m_s - MOTION_ACCEL_M_S2 * .004f) < 1e-6f);
+    for (int i = 0; i < 52; ++i)
+        step(c, 15);
     assert(c->reference.speed_owner == REF_MOTION && c->chassis_posture_info.foot_speed_set == .5f);
     test_control_inputs(c);
     /* 主动关闭保留斜率限制。无效的质心力矩必须立刻清空残留输出。 */
@@ -1139,7 +1269,7 @@ int main(int argc, char **argv)
     test_link();
     test_timing();
     test_position();
-    assert(argc == 2);
+    assert(argc == 2 || argc == 3);
     test_drive_switch();
     test_upright_swing();
     test_startup(argv[1]);
@@ -1149,6 +1279,8 @@ int main(int argc, char **argv)
     test_follow_and_stop();
     test_fallen_stops();
     test_interlock();
+    test_feedback_loss(argc == 3 ? argv[2] : NULL);
+    test_drive_limits();
     test_step_reset();
     puts("PASS link, period, position, grouped TX, staggered ACK, retry, sync, retract, blend, timeout");
 }

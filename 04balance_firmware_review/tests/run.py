@@ -314,6 +314,8 @@ def run_tests(compiler, foundation_only=False):
          *motion_sources, BOARD / "module/state/chassis_command.c"]),
         ("control", "CHASSIS", flags, [HOST / "control.c", *behavior, *controller, *runtime, *support]),
         ("behavior", "CHASSIS", portable, [HOST / "behavior.c", *behavior, *support]),
+        ("observer", "CHASSIS", flags, [HOST / "observer.c", BOARD / "module/estimation/chassis_observer.c",
+                                        BOARD / "components/algorithm/chassis_leg_math.c", *behavior, *support]),
         ("controller", "CHASSIS", portable, [HOST / "controller.c", *controller, *support]),
         ("uart52", "CHASSIS", flags, [HOST / "uart.c"]),
         ("uart8", "GIMBAL", flags, [HOST / "uart.c"]),
@@ -325,7 +327,16 @@ def run_tests(compiler, foundation_only=False):
             subprocess.run([*options, "-DROBOT_BOARD_" + board, *files, "-lm", "-o", exe], check=True)
             if name == "control":
                 dump, output = Path(tmp) / "startup.bin", Path(tmp) / "startup.csv"
-                subprocess.run([exe, dump], check=True, timeout=15)
+                motion_dump, motion_csv = Path(tmp) / "motion.bin", Path(tmp) / "motion.csv"
+                subprocess.run([exe, dump, motion_dump], check=True, timeout=15)
+                subprocess.run([sys.executable, ROOT / "tools/chassis/motion_csv.py",
+                                motion_dump, motion_csv], check=True)
+                with motion_csv.open(encoding="utf-8", newline="") as file:
+                    motion_rows = list(csv.DictReader(file))
+                times = [int(row["elapsed_ms"]) for row in motion_rows]
+                if (len(times) != 160 or times != sorted(set(times)) or motion_rows[-1]["trip"] != "1"
+                        or motion_rows[-1]["faults"] != "1" or float(motion_rows[-1]["output_l_nm"]) != 0):
+                    raise RuntimeError("Invalid drive trace order or missing IMU trip")
                 subprocess.run([sys.executable, ROOT / "tools/chassis/startup_csv.py", dump, output], check=True)
                 with output.open(encoding="utf-8-sig") as stream:
                     rows = list(csv.DictReader(stream))
