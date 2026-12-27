@@ -1,0 +1,27 @@
+{
+  "status": "simulation-only",
+  "centre": "crown",
+  "righting": "righting10",
+  "allowed_loads": [],
+  "drive": {
+    "path": "runs/terrain10_g2/combo_60.onnx",
+    "sha256": "776693a0120f3c53425908ed2d0add9546dafa3dd60971e2b78de206ab1cf60d"
+  },
+  "climb": {
+    "path": "runs/climb9c/policy.npz",
+    "sha256": "f331644918535478e540d1aeba500ba4e80b93b2284c57cd3e1d87ee11790bb8"
+  },
+  "curb": {
+    "path": "runs/curb9_b/iter_23.json",
+    "sha256": "7dadf00cde33288101483670ba4b4c8050da9731a0c5741eb87aaa37da85d1ef"
+  },
+  "reference": {
+    "path": "runs/terrain9_a/combo_100.onnx",
+    "sha256": "2ec593dffd5fee766dbbda193c036db7e0557fbbd4b561f0f7dd1d534676e8c4"
+  },
+  "rollers": {
+    "path": "rl/rollers10.json",
+    "sha256": "39257ebe6ad7c443a250c7383fd7ae4d207717351d19f0c5b284572c4d1e6459"
+  },
+  "geometry": "guides"
+}

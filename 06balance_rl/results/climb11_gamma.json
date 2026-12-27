@@ -1,0 +1,7322 @@
+{
+  "args": {
+    "models": [
+      "v10",
+      "base",
+      "runs/climb11b/iter_10.json"
+    ],
+    "sets": [
+      "single",
+      "double",
+      "field"
+    ],
+    "n": 12,
+    "tag": "gamma",
+    "seed": 759001,
+    "workers": 2
+  },
+  "sets": {
+    "single": {
+      "v10": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.5691074312019293,
+              1.5933026691110088,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                102,
+                "policy"
+              ]
+            ],
+            "idx": 230,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 83,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.586626075407517,
+            "z": 0.19996763231569697,
+            "low_and_controlled": false,
+            "v": 2.0541937513774404,
+            "tilt": 0.690909655619181,
+            "legs": 0.32436223625135613,
+            "h": 0.3199999928474426,
+            "support": 0.8875,
+            "roller_N": 1062.3533173132948,
+            "other_N": 0.0,
+            "guide_ms": 191.25,
+            "body_ms": 0.0,
+            "roller_Ns": 45.51763558970482,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              2.1895125411407053,
+              -4.1303994789487835,
+              0.9878331176552138,
+              99.87850184866497,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                99,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                118,
+                "policy"
+              ]
+            ],
+            "idx": 246,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 99,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.56847288285966,
+            "z": 0.1998881480629957,
+            "low_and_controlled": false,
+            "v": 2.0474526450760595,
+            "tilt": 0.6494569245241689,
+            "legs": 0.32448576204569707,
+            "h": 0.3199999928474426,
+            "support": 0.9,
+            "roller_N": 1561.820484443252,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 42.66239104907814,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              2.132235633297994,
+              1.4560917691026622,
+              1.0562239459803757,
+              101.28741061967072,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                98,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                117,
+                "policy"
+              ]
+            ],
+            "idx": 245,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 98,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.609879078906568,
+            "z": 0.19991367306441105,
+            "low_and_controlled": false,
+            "v": 2.0500124603338987,
+            "tilt": 0.6679836082205723,
+            "legs": 0.3240454546669198,
+            "h": 0.3199999928474426,
+            "support": 0.8916666666666667,
+            "roller_N": 1758.9034075187742,
+            "other_N": 0.0,
+            "guide_ms": 188.75,
+            "body_ms": 0.0,
+            "roller_Ns": 39.82651219769208,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              2.880159138672736,
+              2.4048426459398042,
+              0.9647350499575195,
+              103.90674403249032,
+              true,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                133,
+                "policy"
+              ]
+            ],
+            "idx": 260,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 6.172996312539663,
+            "z": 0.19988915657328787,
+            "low_and_controlled": false,
+            "v": 2.249796793817671,
+            "tilt": 0.6859594970628152,
+            "legs": 0.3242387316547589,
+            "h": 0.3199999928474426,
+            "support": 0.8666666666666667,
+            "roller_N": 2894.340595249805,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 44.62458571083056,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              2.803570002034008,
+              -1.1580582232160719,
+              0.9465562120405188,
+              99.36822184981943,
+              false,
+              true,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                132,
+                "policy"
+              ]
+            ],
+            "idx": 260,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.618104468574317,
+            "z": 0.19997241283860745,
+            "low_and_controlled": false,
+            "v": 2.0544762360368005,
+            "tilt": 0.6853425220892015,
+            "legs": 0.3243514166952294,
+            "h": 0.3199999928474426,
+            "support": 0.875,
+            "roller_N": 1345.2623345248876,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 42.75512492234454,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              2.009568242003917,
+              -1.6985469153399526,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                95,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                114,
+                "policy"
+              ]
+            ],
+            "idx": 242,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 95,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.499541105538256,
+            "z": 0.1999359882914568,
+            "low_and_controlled": false,
+            "v": 2.0487585847857206,
+            "tilt": 0.6575085696657602,
+            "legs": 0.3244973136189132,
+            "h": 0.3199999928474426,
+            "support": 0.8916666666666667,
+            "roller_N": 1459.0394901704574,
+            "other_N": 0.0,
+            "guide_ms": 210.0,
+            "body_ms": 0.0,
+            "roller_Ns": 46.349167749029036,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              2.9009890954488924,
+              1.041265524422431,
+              0.9743225963206464,
+              103.82208865714193,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                116,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                136,
+                "policy"
+              ]
+            ],
+            "idx": 263,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 116,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.66269146115823,
+            "z": 0.1998747876631008,
+            "low_and_controlled": false,
+            "v": 2.041778227627606,
+            "tilt": 0.6362595824726341,
+            "legs": 0.3241923129252767,
+            "h": 0.3199999928474426,
+            "support": 0.8791666666666667,
+            "roller_N": 3165.4610689804217,
+            "other_N": 0.0,
+            "guide_ms": 200.0,
+            "body_ms": 0.0,
+            "roller_Ns": 46.54333264906673,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              3.446774432592234,
+              2.633691014760351,
+              0.9516586555221676,
+              100.97047705294472,
+              false,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                130,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                149,
+                "policy"
+              ]
+            ],
+            "idx": 277,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 130,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.598226538378853,
+            "z": 0.1999056960535312,
+            "low_and_controlled": false,
+            "v": 2.0361205459646374,
+            "tilt": 0.5969262930487107,
+            "legs": 0.3243397893556976,
+            "h": 0.3199999928474426,
+            "support": 0.9375,
+            "roller_N": 3067.695808374349,
+            "other_N": 0.0,
+            "guide_ms": 188.75,
+            "body_ms": 0.0,
+            "roller_Ns": 41.89432523578062,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              2.3714621680579517,
+              1.888649489135715,
+              1.0502341214204676,
+              100.91809159328034,
+              true,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                101,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                121,
+                "policy"
+              ]
+            ],
+            "idx": 248,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 101,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 6.086856827431306,
+            "z": 0.19995004013724715,
+            "low_and_controlled": false,
+            "v": 2.248238326736745,
+            "tilt": 0.7090670720287391,
+            "legs": 0.32424221899384426,
+            "h": 0.3199999928474426,
+            "support": 0.8958333333333334,
+            "roller_N": 1288.655857931983,
+            "other_N": 0.0,
+            "guide_ms": 192.5,
+            "body_ms": 0.0,
+            "roller_Ns": 45.836893513906766,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              3.3578050443131495,
+              -3.9378667461017325,
+              0.9978392075791779,
+              100.43530077867125,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                127,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                146,
+                "policy"
+              ]
+            ],
+            "idx": 274,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 127,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.511011995257931,
+            "z": 0.19990820021985695,
+            "low_and_controlled": false,
+            "v": 2.0416538341180024,
+            "tilt": 0.6779910818676708,
+            "legs": 0.3235283696438732,
+            "h": 0.3199999928474426,
+            "support": 0.8791666666666667,
+            "roller_N": 978.3952077557078,
+            "other_N": 0.0,
+            "guide_ms": 212.5,
+            "body_ms": 0.0,
+            "roller_Ns": 44.79163716773808,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              3.071134353989137,
+              -2.7074825720245546,
+              0.9317875382268219,
+              99.93537105810216,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                120,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                139,
+                "policy"
+              ]
+            ],
+            "idx": 267,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 120,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.708678349135159,
+            "z": 0.19997545669501388,
+            "low_and_controlled": false,
+            "v": 2.0461558726988214,
+            "tilt": 0.6707062918953663,
+            "legs": 0.3242606332416592,
+            "h": 0.3199999928474426,
+            "support": 0.8708333333333333,
+            "roller_N": 1762.3976251564668,
+            "other_N": 0.0,
+            "guide_ms": 170.0,
+            "body_ms": 0.0,
+            "roller_Ns": 41.84365851647188,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              3.5101501018948045,
+              -0.7772753717741594,
+              0.9959447133877901,
+              102.89859208474006,
+              false,
+              true,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                132,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                151,
+                "policy"
+              ]
+            ],
+            "idx": 279,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 132,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.56292767769466,
+            "z": 0.19991005709855691,
+            "low_and_controlled": false,
+            "v": 2.055790002246006,
+            "tilt": 0.7037697532313252,
+            "legs": 0.32330808287862584,
+            "h": 0.3199999928474426,
+            "support": 0.8958333333333334,
+            "roller_N": 823.0511738963396,
+            "other_N": 0.0,
+            "guide_ms": 191.25,
+            "body_ms": 0.0,
+            "roller_Ns": 43.394430922910246,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 12,
+          "crossed": 12,
+          "controlled": 12,
+          "guard": 0,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 0,
+          "clean": 0,
+          "two": 0,
+          "guide_max": 3165.4610689804217,
+          "other_max": 0.0,
+          "guide_ms_mean": 192.91666666666666,
+          "guide_Ns_mean": 43.83664126871279
+        }
+      },
+      "base": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.5691074312019293,
+              1.5933026691110088,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                103,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                127,
+                "settled"
+              ]
+            ],
+            "idx": 230,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 83,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.542841089898248,
+            "z": 0.1998922904414202,
+            "low_and_controlled": true,
+            "v": 1.9766456288725671,
+            "tilt": 0.3374365308533043,
+            "legs": 0.21986469503972217,
+            "h": 0.2199999988079071,
+            "support": 0.8875,
+            "roller_N": 1235.0114144528056,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 45.91523536870661,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              2.1895125411407053,
+              -4.1303994789487835,
+              0.9878331176552138,
+              99.87850184866497,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                99,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                117,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                129,
+                "descent"
+              ]
+            ],
+            "idx": 246,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 99,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.5351246361657545,
+            "z": 0.19990146368157297,
+            "low_and_controlled": true,
+            "v": 1.9728002656851038,
+            "tilt": 0.3508502770100012,
+            "legs": 0.21973911065471316,
+            "h": 0.2199999988079071,
+            "support": 0.8875,
+            "roller_N": 1168.1599183009378,
+            "other_N": 0.0,
+            "guide_ms": 186.25,
+            "body_ms": 0.0,
+            "roller_Ns": 40.79377875024673,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              2.132235633297994,
+              1.4560917691026622,
+              1.0562239459803757,
+              101.28741061967072,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                98,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                117,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                141,
+                "settled"
+              ]
+            ],
+            "idx": 245,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 98,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.592700984757535,
+            "z": 0.19986803616692195,
+            "low_and_controlled": true,
+            "v": 1.9915606944099795,
+            "tilt": 0.4912108875005286,
+            "legs": 0.22047185002075176,
+            "h": 0.2199999988079071,
+            "support": 0.9,
+            "roller_N": 1409.1752805411597,
+            "other_N": 0.0,
+            "guide_ms": 181.25,
+            "body_ms": 0.0,
+            "roller_Ns": 41.24077702589909,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              2.880159138672736,
+              2.4048426459398042,
+              0.9647350499575195,
+              103.90674403249032,
+              true,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                132,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                145,
+                "descent"
+              ]
+            ],
+            "idx": 260,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 6.059271288752294,
+            "z": 0.19996419528864368,
+            "low_and_controlled": true,
+            "v": 2.178415514386634,
+            "tilt": 0.3557817138108083,
+            "legs": 0.22061951221117343,
+            "h": 0.2199999988079071,
+            "support": 0.8791666666666667,
+            "roller_N": 1223.2147243468726,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 44.74970345502383,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              2.803570002034008,
+              -1.1580582232160719,
+              0.9465562120405188,
+              99.36822184981943,
+              false,
+              true,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                132,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                145,
+                "descent"
+              ]
+            ],
+            "idx": 260,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.616379844114939,
+            "z": 0.19989025127876225,
+            "low_and_controlled": true,
+            "v": 1.9682293209723296,
+            "tilt": 0.43156636255674136,
+            "legs": 0.21976725884240356,
+            "h": 0.2199999988079071,
+            "support": 0.8833333333333333,
+            "roller_N": 1401.9418552080253,
+            "other_N": 0.0,
+            "guide_ms": 182.5,
+            "body_ms": 0.0,
+            "roller_Ns": 43.6489643193982,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              2.009568242003917,
+              -1.6985469153399526,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                94,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                113,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                137,
+                "settled"
+              ]
+            ],
+            "idx": 241,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 94,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.628866647934403,
+            "z": 0.19991344431532082,
+            "low_and_controlled": true,
+            "v": 1.9773410649166039,
+            "tilt": 0.347671518141007,
+            "legs": 0.2203412477341813,
+            "h": 0.2199999988079071,
+            "support": 0.8833333333333333,
+            "roller_N": 2177.479776025247,
+            "other_N": 0.0,
+            "guide_ms": 187.5,
+            "body_ms": 0.0,
+            "roller_Ns": 43.22049485526997,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              2.9009890954488924,
+              1.041265524422431,
+              0.9743225963206464,
+              103.82208865714193,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                116,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                135,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                159,
+                "settled"
+              ]
+            ],
+            "idx": 263,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 116,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.603564517495512,
+            "z": 0.1999087752007594,
+            "low_and_controlled": true,
+            "v": 1.984914636273007,
+            "tilt": 0.5229278175167095,
+            "legs": 0.21945719352711884,
+            "h": 0.2199999988079071,
+            "support": 0.9,
+            "roller_N": 1066.7725438368016,
+            "other_N": 0.0,
+            "guide_ms": 191.25,
+            "body_ms": 0.0,
+            "roller_Ns": 44.76902817494048,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              3.446774432592234,
+              2.633691014760351,
+              0.9516586555221676,
+              100.97047705294472,
+              false,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                129,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                148,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                161,
+                "descent"
+              ]
+            ],
+            "idx": 276,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 129,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.6389467531927195,
+            "z": 0.199983494743939,
+            "low_and_controlled": true,
+            "v": 1.9727179526741832,
+            "tilt": 0.31353735447067044,
+            "legs": 0.2202588424372943,
+            "h": 0.2199999988079071,
+            "support": 0.9041666666666667,
+            "roller_N": 2015.8268885451191,
+            "other_N": 0.0,
+            "guide_ms": 182.5,
+            "body_ms": 0.0,
+            "roller_Ns": 43.12192531976366,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              2.3714621680579517,
+              1.888649489135715,
+              1.0502341214204676,
+              100.91809159328034,
+              true,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                101,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                120,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                133,
+                "descent"
+              ]
+            ],
+            "idx": 248,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 101,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 6.052788815969115,
+            "z": 0.19994126263056938,
+            "low_and_controlled": true,
+            "v": 2.176751069458411,
+            "tilt": 0.3878513481126357,
+            "legs": 0.22028910535335744,
+            "h": 0.2199999988079071,
+            "support": 0.8875,
+            "roller_N": 2566.8817180888345,
+            "other_N": 0.0,
+            "guide_ms": 202.5,
+            "body_ms": 0.0,
+            "roller_Ns": 46.36592636760994,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              3.3578050443131495,
+              -3.9378667461017325,
+              0.9978392075791779,
+              100.43530077867125,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                126,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                144,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                168,
+                "settled"
+              ]
+            ],
+            "idx": 273,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 126,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.368733256788381,
+            "z": 0.1999715481480277,
+            "low_and_controlled": true,
+            "v": 1.9704921968281777,
+            "tilt": 0.3212251340290283,
+            "legs": 0.21955304629069936,
+            "h": 0.2199999988079071,
+            "support": 0.8916666666666667,
+            "roller_N": 4345.995570990787,
+            "other_N": 0.0,
+            "guide_ms": 153.75,
+            "body_ms": 0.0,
+            "roller_Ns": 48.974886590080864,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              3.071134353989137,
+              -2.7074825720245546,
+              0.9317875382268219,
+              99.93537105810216,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                120,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                140,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                164,
+                "settled"
+              ]
+            ],
+            "idx": 267,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 120,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.5642607394110914,
+            "z": 0.19994181038796283,
+            "low_and_controlled": true,
+            "v": 1.9755156607037514,
+            "tilt": 0.2829808546216596,
+            "legs": 0.22044314560349956,
+            "h": 0.2199999988079071,
+            "support": 0.8958333333333334,
+            "roller_N": 3206.087097970439,
+            "other_N": 0.0,
+            "guide_ms": 183.75,
+            "body_ms": 0.0,
+            "roller_Ns": 45.34485881078994,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              3.5101501018948045,
+              -0.7772753717741594,
+              0.9959447133877901,
+              102.89859208474006,
+              false,
+              true,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                131,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                150,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                163,
+                "descent"
+              ]
+            ],
+            "idx": 278,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 131,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.606792688505305,
+            "z": 0.1998948075145381,
+            "low_and_controlled": true,
+            "v": 1.9770217715664093,
+            "tilt": 0.3443053473665271,
+            "legs": 0.22058382031953133,
+            "h": 0.2199999988079071,
+            "support": 0.8833333333333333,
+            "roller_N": 1536.2336063046782,
+            "other_N": 0.0,
+            "guide_ms": 185.0,
+            "body_ms": 0.0,
+            "roller_Ns": 43.375395981365344,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 12,
+          "crossed": 12,
+          "controlled": 12,
+          "guard": 0,
+          "low_and_controlled": 12,
+          "guide_ms": 12,
+          "body_ms": 0,
+          "clean": 0,
+          "two": 0,
+          "guide_max": 4345.995570990787,
+          "other_max": 0.0,
+          "guide_ms_mean": 184.6875,
+          "guide_Ns_mean": 44.293414584924555
+        }
+      },
+      "runs/climb11b/iter_10.json": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.5691074312019293,
+              1.5933026691110088,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                103,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                127,
+                "settled"
+              ]
+            ],
+            "idx": 230,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 83,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.653968781888644,
+            "z": 0.1998868930101872,
+            "low_and_controlled": true,
+            "v": 1.97307833743706,
+            "tilt": 0.25194338948572004,
+            "legs": 0.2204288804694176,
+            "h": 0.2199999988079071,
+            "support": 0.8833333333333333,
+            "roller_N": 1235.0114144528056,
+            "other_N": 0.0,
+            "guide_ms": 182.5,
+            "body_ms": 0.0,
+            "roller_Ns": 45.69466082779001,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              2.1895125411407053,
+              -4.1303994789487835,
+              0.9878331176552138,
+              99.87850184866497,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                99,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                119,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                128,
+                "descent"
+              ]
+            ],
+            "idx": 246,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 99,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.481528921905077,
+            "z": 0.19989204688014467,
+            "low_and_controlled": true,
+            "v": 1.9749150783963259,
+            "tilt": 0.381114857758498,
+            "legs": 0.2203116006214135,
+            "h": 0.2199999988079071,
+            "support": 0.8958333333333334,
+            "roller_N": 1168.1599183009378,
+            "other_N": 0.0,
+            "guide_ms": 186.25,
+            "body_ms": 0.0,
+            "roller_Ns": 40.79377875024673,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              2.132235633297994,
+              1.4560917691026622,
+              1.0562239459803757,
+              101.28741061967072,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                98,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                118,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                142,
+                "settled"
+              ]
+            ],
+            "idx": 245,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 98,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.571882043796664,
+            "z": 0.19997197143195816,
+            "low_and_controlled": true,
+            "v": 1.9807901435896553,
+            "tilt": 0.3724811086600787,
+            "legs": 0.22009552291742332,
+            "h": 0.2199999988079071,
+            "support": 0.9041666666666667,
+            "roller_N": 1409.1752805411597,
+            "other_N": 0.0,
+            "guide_ms": 181.25,
+            "body_ms": 0.0,
+            "roller_Ns": 41.24077702589909,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              2.880159138672736,
+              2.4048426459398042,
+              0.9647350499575195,
+              103.90674403249032,
+              true,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                133,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                145,
+                "descent"
+              ]
+            ],
+            "idx": 260,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 6.208496829347737,
+            "z": 0.19995261195506964,
+            "low_and_controlled": true,
+            "v": 2.176751192648878,
+            "tilt": 0.33717436790696315,
+            "legs": 0.22065446707936964,
+            "h": 0.2199999988079071,
+            "support": 0.8791666666666667,
+            "roller_N": 1223.2147243468726,
+            "other_N": 0.0,
+            "guide_ms": 190.0,
+            "body_ms": 0.0,
+            "roller_Ns": 44.71857558357283,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              2.803570002034008,
+              -1.1580582232160719,
+              0.9465562120405188,
+              99.36822184981943,
+              false,
+              true,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                113,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                133,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                146,
+                "descent"
+              ]
+            ],
+            "idx": 163,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 113,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.6133050887015257,
+            "z": 0.199974863902317,
+            "low_and_controlled": false,
+            "v": 1.0486679353644761,
+            "tilt": 24.53711772326302,
+            "legs": 0.28330488641074025,
+            "h": 0.3199999928474426,
+            "support": 0.3958333333333333,
+            "roller_N": 2808.7076944076343,
+            "other_N": 0.0,
+            "guide_ms": 257.5,
+            "body_ms": 0.0,
+            "roller_Ns": 60.19351563959294,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              2.009568242003917,
+              -1.6985469153399526,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                94,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                115,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                139,
+                "settled"
+              ]
+            ],
+            "idx": 241,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 94,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.736192884831556,
+            "z": 0.19997887416440246,
+            "low_and_controlled": true,
+            "v": 1.9976468603193989,
+            "tilt": 0.5089972570715491,
+            "legs": 0.22142327659487918,
+            "h": 0.2199999988079071,
+            "support": 0.8916666666666667,
+            "roller_N": 2177.479776025247,
+            "other_N": 0.0,
+            "guide_ms": 187.5,
+            "body_ms": 0.0,
+            "roller_Ns": 43.20791047236081,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              2.9009890954488924,
+              1.041265524422431,
+              0.9743225963206464,
+              103.82208865714193,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                116,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                136,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                160,
+                "settled"
+              ]
+            ],
+            "idx": 263,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 116,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.727761901984998,
+            "z": 0.19988393383955838,
+            "low_and_controlled": true,
+            "v": 1.9704966723572879,
+            "tilt": 0.23156355413533036,
+            "legs": 0.2198876603322112,
+            "h": 0.2199999988079071,
+            "support": 0.8791666666666667,
+            "roller_N": 1066.7725438368016,
+            "other_N": 0.0,
+            "guide_ms": 187.5,
+            "body_ms": 0.0,
+            "roller_Ns": 44.656086632061985,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              3.446774432592234,
+              2.633691014760351,
+              0.9516586555221676,
+              100.97047705294472,
+              false,
+              false,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                129,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                149,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                173,
+                "settled"
+              ]
+            ],
+            "idx": 276,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 129,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.780468422256417,
+            "z": 0.1998713755952523,
+            "low_and_controlled": true,
+            "v": 1.9623036328381873,
+            "tilt": 0.3147615112670113,
+            "legs": 0.21928725095314255,
+            "h": 0.2199999988079071,
+            "support": 0.9,
+            "roller_N": 2015.8268885451191,
+            "other_N": 0.0,
+            "guide_ms": 176.25,
+            "body_ms": 0.0,
+            "roller_Ns": 42.908844087365466,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              2.3714621680579517,
+              1.888649489135715,
+              1.0502341214204676,
+              100.91809159328034,
+              true,
+              false,
+              0,
+              0.0
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                101,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                121,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                145,
+                "settled"
+              ]
+            ],
+            "idx": 248,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 101,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 6.185715057443914,
+            "z": 0.19985014109214677,
+            "low_and_controlled": true,
+            "v": 2.199627465051317,
+            "tilt": 0.529994716593139,
+            "legs": 0.22125474317189198,
+            "h": 0.2199999988079071,
+            "support": 0.8833333333333333,
+            "roller_N": 2566.8817180888345,
+            "other_N": 0.0,
+            "guide_ms": 202.5,
+            "body_ms": 0.0,
+            "roller_Ns": 46.19427758980886,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              3.3578050443131495,
+              -3.9378667461017325,
+              0.9978392075791779,
+              100.43530077867125,
+              false,
+              false,
+              15,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                15,
+                ""
+              ],
+              [
+                "active",
+                1,
+                126,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                144,
+                ""
+              ],
+              [
+                "active",
+                2,
+                160,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                173,
+                "policy"
+              ]
+            ],
+            "idx": 273,
+            "course": "single",
+            "triggered": true,
+            "count": 2,
+            "t0": 126,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 5.896138432682186,
+            "z": 0.19994569225923042,
+            "low_and_controlled": false,
+            "v": 1.9865093679968704,
+            "tilt": 0.49460132445493393,
+            "legs": 0.2353091852605429,
+            "h": 0.2314995676279068,
+            "support": 0.8875,
+            "roller_N": 6463.132750787039,
+            "other_N": 0.0,
+            "guide_ms": 202.5,
+            "body_ms": 0.0,
+            "roller_Ns": 85.87248228556449,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              3.071134353989137,
+              -2.7074825720245546,
+              0.9317875382268219,
+              99.93537105810216,
+              false,
+              false,
+              30,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                30,
+                ""
+              ],
+              [
+                "active",
+                1,
+                120,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                140,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                164,
+                "settled"
+              ]
+            ],
+            "idx": 267,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 120,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 5.7431897815006465,
+            "z": 0.19987244695222978,
+            "low_and_controlled": true,
+            "v": 1.9550567870434254,
+            "tilt": 0.20617514332830594,
+            "legs": 0.219877185193461,
+            "h": 0.2199999988079071,
+            "support": 0.875,
+            "roller_N": 3206.087097970439,
+            "other_N": 0.0,
+            "guide_ms": 175.0,
+            "body_ms": 0.0,
+            "roller_Ns": 45.048660863750186,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              3.5101501018948045,
+              -0.7772753717741594,
+              0.9959447133877901,
+              102.89859208474006,
+              false,
+              true,
+              40,
+              0.0
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                40,
+                ""
+              ],
+              [
+                "active",
+                1,
+                131,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                151,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                164,
+                "descent"
+              ]
+            ],
+            "idx": 174,
+            "course": "single",
+            "triggered": true,
+            "count": 1,
+            "t0": 131,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.4201829781911326,
+            "z": 0.20023656362102238,
+            "low_and_controlled": false,
+            "v": 0.8416650108564651,
+            "tilt": 20.13972728806425,
+            "legs": 0.24515227946757545,
+            "h": 0.3199999928474426,
+            "support": 0.2916666666666667,
+            "roller_N": 1877.419121776929,
+            "other_N": 724.5726339451298,
+            "guide_ms": 197.5,
+            "body_ms": 5.0,
+            "roller_Ns": 48.574226269854776,
+            "other_Ns": 1.7305202262053327,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 12,
+          "crossed": 12,
+          "controlled": 10,
+          "guard": 2,
+          "low_and_controlled": 9,
+          "guide_ms": 12,
+          "body_ms": 1,
+          "clean": 0,
+          "two": 1,
+          "guide_max": 6463.132750787039,
+          "other_max": 724.5726339451298,
+          "guide_ms_mean": 193.85416666666666,
+          "guide_Ns_mean": 49.091983002322344
+        }
+      }
+    },
+    "double": {
+      "v10": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.2354393376163473,
+              0.7966513345555044,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.8011750364316965
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                95,
+                "policy"
+              ]
+            ],
+            "idx": 123,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.03141399821128754,
+            "z": 0.35250959786737496,
+            "low_and_controlled": false,
+            "v": 0.5758515884628721,
+            "tilt": 27.600804001867992,
+            "legs": 0.32853809988217453,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 1422.7180960518158,
+            "other_N": 0.0,
+            "guide_ms": 378.75,
+            "body_ms": 0.0,
+            "roller_Ns": 74.16478044222826,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                75,
+                "interlock"
+              ]
+            ],
+            "idx": 123,
+            "course": "double",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9507182927945032,
+            "z": 0.004772800320814674,
+            "low_and_controlled": false,
+            "v": -1.1539116643227727,
+            "tilt": 32.04673006712972,
+            "legs": 0.291280349907729,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 5658.669209311878,
+            "other_N": 0.0,
+            "guide_ms": 462.5,
+            "body_ms": 0.0,
+            "roller_Ns": 119.56571192842672,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                102,
+                "policy"
+              ]
+            ],
+            "idx": 127,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 83,
+            "trigger_height": 0.31150034070014954,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.0525523509341177,
+            "z": 0.3265788640329011,
+            "low_and_controlled": false,
+            "v": 0.3296679481268216,
+            "tilt": 26.981604187089964,
+            "legs": 0.33613752382252915,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4442.426705407177,
+            "other_N": 0.0,
+            "guide_ms": 330.0,
+            "body_ms": 0.0,
+            "roller_Ns": 74.34640170556487,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                81,
+                "interlock"
+              ]
+            ],
+            "idx": 121,
+            "course": "double",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9041119190086301,
+            "z": 0.00027742912769712635,
+            "low_and_controlled": false,
+            "v": -0.5266966747256302,
+            "tilt": 27.391451185740205,
+            "legs": 0.2895185678448259,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 10136.652088227967,
+            "other_N": 1418.7675196372647,
+            "guide_ms": 192.5,
+            "body_ms": 41.25,
+            "roller_Ns": 66.22414317480398,
+            "other_Ns": 8.463875643849777,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                78,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                97,
+                "policy"
+              ]
+            ],
+            "idx": 124,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 78,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.03365839737767917,
+            "z": 0.3492796231839053,
+            "low_and_controlled": false,
+            "v": 0.5288750489765502,
+            "tilt": 29.195142705431245,
+            "legs": 0.33136699325241825,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3907.8382624567676,
+            "other_N": 0.0,
+            "guide_ms": 395.0,
+            "body_ms": 0.0,
+            "roller_Ns": 75.92004813696309,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                80,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                99,
+                "policy"
+              ]
+            ],
+            "idx": 227,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 80,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.4568895460054262,
+            "z": 0.2000806529664208,
+            "low_and_controlled": false,
+            "v": 0.0003750728622855383,
+            "tilt": 3.188721394351085,
+            "legs": 0.27563675065302706,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 1465.1706249502017,
+            "other_N": 7892.774164415945,
+            "guide_ms": 2428.75,
+            "body_ms": 1932.5,
+            "roller_Ns": 292.1748863329196,
+            "other_Ns": 46.976822045342224,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                71,
+                "interlock"
+              ]
+            ],
+            "idx": 98,
+            "course": "double",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9230623020414115,
+            "z": 0.0009304382846236497,
+            "low_and_controlled": false,
+            "v": -0.33523121448100257,
+            "tilt": 27.017625504260177,
+            "legs": 0.28720607587326685,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 10441.277083043447,
+            "other_N": 0.0,
+            "guide_ms": 67.5,
+            "body_ms": 0.0,
+            "roller_Ns": 41.95721662331967,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                76,
+                "interlock"
+              ]
+            ],
+            "idx": 124,
+            "course": "double",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9355952530672313,
+            "z": 0.0023546701878458115,
+            "low_and_controlled": false,
+            "v": -0.4264313069129447,
+            "tilt": 30.131111923683726,
+            "legs": 0.27754983765610597,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 10578.201568994884,
+            "other_N": 1519.3672655378791,
+            "guide_ms": 215.0,
+            "body_ms": 12.5,
+            "roller_Ns": 62.71070492235098,
+            "other_Ns": 5.488125661710207,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                82,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                101,
+                "policy"
+              ]
+            ],
+            "idx": 115,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 82,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.4899938297029143,
+            "z": 0.25245131018782996,
+            "low_and_controlled": false,
+            "v": -0.17476286732591606,
+            "tilt": 21.501916068080767,
+            "legs": 0.29975900226277097,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 967.6953878457241,
+            "other_N": 9470.466224193304,
+            "guide_ms": 186.25,
+            "body_ms": 112.5,
+            "roller_Ns": 41.120896965472674,
+            "other_Ns": 37.92419833909009,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                79,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                97,
+                "policy"
+              ]
+            ],
+            "idx": 123,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 79,
+            "trigger_height": 0.31900039315223694,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.04617285101664703,
+            "z": 0.3489326490614409,
+            "low_and_controlled": false,
+            "v": 0.4039677628144788,
+            "tilt": 28.48755802689567,
+            "legs": 0.33224943642130556,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3959.5635242338376,
+            "other_N": 0.0,
+            "guide_ms": 346.25,
+            "body_ms": 0.0,
+            "roller_Ns": 74.38834003589488,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                85,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                103,
+                "policy"
+              ]
+            ],
+            "idx": 127,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 85,
+            "trigger_height": 0.3145003616809845,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.06516187555197284,
+            "z": 0.3053123725139831,
+            "low_and_controlled": false,
+            "v": 0.7946712806993554,
+            "tilt": 27.580376961967175,
+            "legs": 0.3371019825929966,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 1418.9471281116053,
+            "other_N": 0.0,
+            "guide_ms": 335.0,
+            "body_ms": 0.0,
+            "roller_Ns": 68.1491920605616,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                71,
+                "interlock"
+              ]
+            ],
+            "idx": 100,
+            "course": "double",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -1.0419601813633506,
+            "z": -0.00048765360628513776,
+            "low_and_controlled": false,
+            "v": 0.0635491387066351,
+            "tilt": 27.342963179412823,
+            "legs": 0.2854530630380882,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 5287.088538702934,
+            "other_N": 4037.466502521489,
+            "guide_ms": 167.5,
+            "body_ms": 6.25,
+            "roller_Ns": 64.38837630183174,
+            "other_Ns": 9.182623825254893,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 7,
+          "crossed": 0,
+          "controlled": 0,
+          "guard": 11,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 5,
+          "clean": 0,
+          "two": 0,
+          "guide_max": 10578.201568994884,
+          "other_max": 9470.466224193304,
+          "guide_ms_mean": 458.75,
+          "guide_Ns_mean": 87.92589155252819
+        }
+      },
+      "base": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.2354393376163473,
+              0.7966513345555044,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.8011750364316965
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                110,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 124,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.10107603957653533,
+            "z": 0.3501031251953091,
+            "low_and_controlled": false,
+            "v": 1.6186474427462891,
+            "tilt": 17.30989228505365,
+            "legs": 0.2167012769789144,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 5354.572659229338,
+            "other_N": 1217.6752598128742,
+            "guide_ms": 256.25,
+            "body_ms": 3.75,
+            "roller_Ns": 79.99631473119908,
+            "other_Ns": 2.2775814418949603,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                75,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                93,
+                ""
+              ]
+            ],
+            "idx": 108,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 75,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.4216869829255284,
+            "z": 0.2703486060423021,
+            "low_and_controlled": false,
+            "v": -0.16427070923212558,
+            "tilt": 20.042390203787292,
+            "legs": 0.29564380024086157,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2031.584502664677,
+            "other_N": 1530.2613751998413,
+            "guide_ms": 306.25,
+            "body_ms": 138.75,
+            "roller_Ns": 71.01032646163674,
+            "other_Ns": 16.209143229076947,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                102,
+                ""
+              ],
+              [
+                "active",
+                2,
+                105,
+                ""
+              ]
+            ],
+            "idx": 115,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 83,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.3504059132369639,
+            "z": 0.24855567955636287,
+            "low_and_controlled": false,
+            "v": -0.10123434974116922,
+            "tilt": 21.268513614885,
+            "legs": 0.1347850239202546,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2980.9254927252478,
+            "other_N": 8723.623970742392,
+            "guide_ms": 182.5,
+            "body_ms": 88.75,
+            "roller_Ns": 43.658190803903295,
+            "other_Ns": 36.347929581606266,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                85,
+                ""
+              ],
+              [
+                "aborted",
+                1,
+                110,
+                "timeout"
+              ]
+            ],
+            "idx": 121,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 85,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.637226117667775,
+            "z": 0.21210184109623875,
+            "low_and_controlled": false,
+            "v": -0.05459726947661613,
+            "tilt": 22.10797710829463,
+            "legs": 0.3296574896680552,
+            "h": 0.30349987745285034,
+            "support": 0.0,
+            "roller_N": 2070.4012399221897,
+            "other_N": 7678.348454679077,
+            "guide_ms": 197.5,
+            "body_ms": 326.25,
+            "roller_Ns": 46.42353212506685,
+            "other_Ns": 53.740897381300066,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                78,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                110,
+                "descent"
+              ]
+            ],
+            "idx": 125,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 78,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.024311251320679794,
+            "z": 0.36225769157173104,
+            "low_and_controlled": false,
+            "v": 0.6003870360875079,
+            "tilt": 30.339451743127473,
+            "legs": 0.3309747804394101,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4355.285809070821,
+            "other_N": 0.0,
+            "guide_ms": 355.0,
+            "body_ms": 0.0,
+            "roller_Ns": 72.64423518889072,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                80,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                99,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                123,
+                "settled"
+              ]
+            ],
+            "idx": 137,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 80,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.2065576652228459,
+            "z": 0.205102459694325,
+            "low_and_controlled": false,
+            "v": -0.5477901475699559,
+            "tilt": 32.2973828742702,
+            "legs": 0.29917670408259567,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2053.671400014576,
+            "other_N": 7899.019597555419,
+            "guide_ms": 335.0,
+            "body_ms": 150.0,
+            "roller_Ns": 68.1996430938144,
+            "other_Ns": 26.132750948817627,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                96,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                109,
+                "descent"
+              ]
+            ],
+            "idx": 125,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.03329208067722522,
+            "z": 0.3430821288215517,
+            "low_and_controlled": false,
+            "v": 0.4533933129702001,
+            "tilt": 27.774637696904467,
+            "legs": 0.32587146638449005,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3105.883886239966,
+            "other_N": 0.0,
+            "guide_ms": 366.25,
+            "body_ms": 0.0,
+            "roller_Ns": 71.76185438396693,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                81,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                100,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                124,
+                "settled"
+              ]
+            ],
+            "idx": 135,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 81,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.21509148149098234,
+            "z": 0.2001123979656499,
+            "low_and_controlled": false,
+            "v": -0.49017786287538584,
+            "tilt": 31.85505384439315,
+            "legs": 0.2999562946062486,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4282.153190705536,
+            "other_N": 1648.3180040647158,
+            "guide_ms": 362.5,
+            "body_ms": 126.25,
+            "roller_Ns": 79.24654762070072,
+            "other_Ns": 16.20766358571182,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                82,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                101,
+                ""
+              ]
+            ],
+            "idx": 115,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 82,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.46771371866261746,
+            "z": 0.24778181015889783,
+            "low_and_controlled": false,
+            "v": -0.1172687920051558,
+            "tilt": 21.599606820338753,
+            "legs": 0.2975104575269373,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 1964.4156962915395,
+            "other_N": 7904.363837399333,
+            "guide_ms": 192.5,
+            "body_ms": 108.75,
+            "roller_Ns": 41.893494048451004,
+            "other_Ns": 37.35055180489807,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                79,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                98,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                111,
+                "descent"
+              ]
+            ],
+            "idx": 127,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 79,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.02602132624216602,
+            "z": 0.34514864467609935,
+            "low_and_controlled": false,
+            "v": 0.5523308348705176,
+            "tilt": 28.15038256946835,
+            "legs": 0.32661054105523135,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2393.4913458620435,
+            "other_N": 0.0,
+            "guide_ms": 393.75,
+            "body_ms": 0.0,
+            "roller_Ns": 73.39494712305094,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                85,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                103,
+                ""
+              ]
+            ],
+            "idx": 118,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 85,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.40650137713416645,
+            "z": 0.2615200480511124,
+            "low_and_controlled": false,
+            "v": -0.19628289241186478,
+            "tilt": 18.882305085638812,
+            "legs": 0.2836156831934886,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3139.2014157055705,
+            "other_N": 1310.938352229177,
+            "guide_ms": 255.0,
+            "body_ms": 125.0,
+            "roller_Ns": 62.961060496133264,
+            "other_Ns": 16.710712799608125,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                96,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                109,
+                "descent"
+              ]
+            ],
+            "idx": 124,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.031222394095290817,
+            "z": 0.3416093743792598,
+            "low_and_controlled": false,
+            "v": 0.4973307797284844,
+            "tilt": 29.022151102992094,
+            "legs": 0.33444878308242665,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2526.4348142796625,
+            "other_N": 0.0,
+            "guide_ms": 372.5,
+            "body_ms": 0.0,
+            "roller_Ns": 76.13880148564486,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 12,
+          "crossed": 0,
+          "controlled": 0,
+          "guard": 12,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 8,
+          "clean": 0,
+          "two": 2,
+          "guide_max": 5354.572659229338,
+          "other_max": 8723.623970742392,
+          "guide_ms_mean": 297.9166666666667,
+          "guide_Ns_mean": 65.6107456302049
+        }
+      },
+      "runs/climb11b/iter_10.json": {
+        "rows": [
+          {
+            "case": [
+              759001,
+              1.2354393376163473,
+              0.7966513345555044,
+              0.999774178873438,
+              100.88600288256204,
+              false,
+              false,
+              0,
+              0.8011750364316965
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                107,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                119,
+                "policy"
+              ]
+            ],
+            "idx": 223,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 4.445555561581934,
+            "z": 0.2998775749706364,
+            "low_and_controlled": false,
+            "v": 2.0112769647287574,
+            "tilt": 0.5991414067844114,
+            "legs": 0.22910533036390832,
+            "h": 0.22549958527088165,
+            "support": 0.8833333333333333,
+            "roller_N": 6366.829223416171,
+            "other_N": 0.0,
+            "guide_ms": 276.25,
+            "body_ms": 0.0,
+            "roller_Ns": 85.42129186412869,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                75,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                93,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                104,
+                "descent"
+              ]
+            ],
+            "idx": 116,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 75,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.017678714331854972,
+            "z": 0.36094892794199757,
+            "low_and_controlled": false,
+            "v": 0.7208528833882443,
+            "tilt": 30.600150494370762,
+            "legs": 0.32386825846456613,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3257.994397855011,
+            "other_N": 0.0,
+            "guide_ms": 320.0,
+            "body_ms": 0.0,
+            "roller_Ns": 73.550779605219,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                83,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                103,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                113,
+                "descent"
+              ]
+            ],
+            "idx": 131,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 83,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.06997475807290598,
+            "z": 0.28595713240556814,
+            "low_and_controlled": false,
+            "v": 0.08664450798327772,
+            "tilt": 20.158178551546225,
+            "legs": 0.33543018938539915,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 6500.483058328247,
+            "other_N": 0.0,
+            "guide_ms": 355.0,
+            "body_ms": 0.0,
+            "roller_Ns": 86.6900308304793,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                85,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                105,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 154,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 85,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.0744127105511928,
+            "z": 0.2123340786504027,
+            "low_and_controlled": false,
+            "v": -0.17230143406911202,
+            "tilt": 28.72631735977318,
+            "legs": 0.27870804941755434,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4527.571945804195,
+            "other_N": 9397.70298898828,
+            "guide_ms": 330.0,
+            "body_ms": 67.5,
+            "roller_Ns": 88.82945191643216,
+            "other_Ns": 37.48758766200009,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                78,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 133,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 78,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.508724646411419,
+            "z": 0.3011545696311925,
+            "low_and_controlled": false,
+            "v": 2.2294017441019185,
+            "tilt": 25.023646797161945,
+            "legs": 0.2867925219198258,
+            "h": 0.3199999928474426,
+            "support": 0.14583333333333334,
+            "roller_N": 7881.022973728108,
+            "other_N": 0.0,
+            "guide_ms": 282.5,
+            "body_ms": 0.0,
+            "roller_Ns": 79.65448151015285,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                80,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                100,
+                ""
+              ]
+            ],
+            "idx": 120,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 80,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.08100226226014151,
+            "z": 0.3016711554421235,
+            "low_and_controlled": false,
+            "v": 0.7527949194755866,
+            "tilt": 27.285459307502933,
+            "legs": 0.32446879198218653,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3799.563841087464,
+            "other_N": 0.0,
+            "guide_ms": 251.25,
+            "body_ms": 0.0,
+            "roller_Ns": 68.16322993980909,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                110,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 153,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.4993561958748451,
+            "z": 0.3063638782190025,
+            "low_and_controlled": false,
+            "v": 2.7616373736447155,
+            "tilt": 32.333474205435444,
+            "legs": 0.34069233027951773,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 7585.1343179950145,
+            "other_N": 0.0,
+            "guide_ms": 250.0,
+            "body_ms": 0.0,
+            "roller_Ns": 71.59809736097728,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                81,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                101,
+                ""
+              ],
+              [
+                "active",
+                2,
+                111,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 228,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 81,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 4.666003986870862,
+            "z": 0.29996887122431853,
+            "low_and_controlled": false,
+            "v": 2.01289379606015,
+            "tilt": 0.6161231197553169,
+            "legs": 0.22748577141417672,
+            "h": 0.22399958968162537,
+            "support": 0.875,
+            "roller_N": 4281.172457597026,
+            "other_N": 0.0,
+            "guide_ms": 236.25,
+            "body_ms": 0.0,
+            "roller_Ns": 73.25039038775192,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                82,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                102,
+                ""
+              ]
+            ],
+            "idx": 121,
+            "course": "double",
+            "triggered": true,
+            "count": 1,
+            "t0": 82,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.04949919085839238,
+            "z": 0.331911739320545,
+            "low_and_controlled": false,
+            "v": 0.7630823991707439,
+            "tilt": 24.571326388804987,
+            "legs": 0.32083680339279613,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2386.1425006321438,
+            "other_N": 0.0,
+            "guide_ms": 238.75,
+            "body_ms": 0.0,
+            "roller_Ns": 64.14291510256453,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                79,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                99,
+                ""
+              ],
+              [
+                "active",
+                2,
+                111,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 226,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 79,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 4.410021628287124,
+            "z": 0.2999153152969722,
+            "low_and_controlled": false,
+            "v": 2.0106175083044606,
+            "tilt": 0.6212387614751592,
+            "legs": 0.23028430846152897,
+            "h": 0.22699958086013794,
+            "support": 0.8958333333333334,
+            "roller_N": 6669.659397654909,
+            "other_N": 0.0,
+            "guide_ms": 318.75,
+            "body_ms": 0.0,
+            "roller_Ns": 85.8590854266836,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                85,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                104,
+                ""
+              ],
+              [
+                "active",
+                2,
+                114,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                127,
+                "policy"
+              ]
+            ],
+            "idx": 232,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 85,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": true,
+            "x": 4.478417328080916,
+            "z": 0.2999240530700529,
+            "low_and_controlled": true,
+            "v": 2.0099089045038694,
+            "tilt": 0.6145741684440046,
+            "legs": 0.22372973831515583,
+            "h": 0.2209995985031128,
+            "support": 0.9125,
+            "roller_N": 9697.094877839434,
+            "other_N": 0.0,
+            "guide_ms": 211.25,
+            "body_ms": 0.0,
+            "roller_Ns": 71.02722419732669,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                108,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                121,
+                "policy"
+              ]
+            ],
+            "idx": 224,
+            "course": "double",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": true,
+            "lowered": false,
+            "x": 4.264717994821909,
+            "z": 0.2998651191815446,
+            "low_and_controlled": false,
+            "v": 2.027870156858792,
+            "tilt": 0.7337960676971104,
+            "legs": 0.23528825653399993,
+            "h": 0.2314995676279068,
+            "support": 0.925,
+            "roller_N": 8318.52556687455,
+            "other_N": 0.0,
+            "guide_ms": 225.0,
+            "body_ms": 0.0,
+            "roller_Ns": 72.96456210956099,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 12,
+          "crossed": 6,
+          "controlled": 5,
+          "guard": 7,
+          "low_and_controlled": 1,
+          "guide_ms": 12,
+          "body_ms": 1,
+          "clean": 0,
+          "two": 8,
+          "guide_max": 9697.094877839434,
+          "other_max": 9397.70298898828,
+          "guide_ms_mean": 274.5833333333333,
+          "guide_Ns_mean": 76.76262835425717
+        }
+      }
+    },
+    "field": {
+      "v10": {
+        "rows": [
+          {
+            "case": [
+              31,
+              1.255,
+              0.0,
+              1.0,
+              100.0,
+              false,
+              false,
+              0,
+              0.8
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                96,
+                "policy"
+              ]
+            ],
+            "idx": 124,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.06095892815618975,
+            "z": 0.30783210583116066,
+            "low_and_controlled": false,
+            "v": 0.4374710561853753,
+            "tilt": 26.0747402231196,
+            "legs": 0.3323834213872834,
+            "h": 0.3199999928474426,
+            "support": 0.016666666666666666,
+            "roller_N": 3921.5315959074915,
+            "other_N": 0.0,
+            "guide_ms": 371.25,
+            "body_ms": 0.0,
+            "roller_Ns": 76.25681577019054,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                77,
+                "interlock"
+              ]
+            ],
+            "idx": 119,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.8797338847917129,
+            "z": -0.005478770428087643,
+            "low_and_controlled": false,
+            "v": -0.7916582769943866,
+            "tilt": 30.10639347241193,
+            "legs": 0.30181046216442886,
+            "h": 0.3199999928474426,
+            "support": 0.0875,
+            "roller_N": 5523.698768664294,
+            "other_N": 0.0,
+            "guide_ms": 471.25,
+            "body_ms": 0.0,
+            "roller_Ns": 95.29531355298411,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                70,
+                "interlock"
+              ]
+            ],
+            "idx": 98,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.998115728702506,
+            "z": -0.006122927229655857,
+            "low_and_controlled": false,
+            "v": -0.055672972410901064,
+            "tilt": 26.87780423133381,
+            "legs": 0.2860840018667344,
+            "h": 0.3199999928474426,
+            "support": 0.42083333333333334,
+            "roller_N": 7443.014129366537,
+            "other_N": 3660.188167297481,
+            "guide_ms": 203.75,
+            "body_ms": 12.5,
+            "roller_Ns": 56.97311232356947,
+            "other_Ns": 8.390235133901035,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                71,
+                "interlock"
+              ]
+            ],
+            "idx": 294,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": false,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -1.1839806761548444,
+            "z": -0.006505139422582046,
+            "low_and_controlled": false,
+            "v": 0.0001982514381537997,
+            "tilt": 0.5781460017989323,
+            "legs": 0.2729883925215477,
+            "h": 0.3199999928474426,
+            "support": 1.0,
+            "roller_N": 5770.374585118103,
+            "other_N": 4338.8234787905385,
+            "guide_ms": 98.75,
+            "body_ms": 4200.0,
+            "roller_Ns": 45.047910517332944,
+            "other_Ns": 466.97690257065483,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                94,
+                "policy"
+              ]
+            ],
+            "idx": 121,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.06879331091590424,
+            "z": 0.2672419374944998,
+            "low_and_controlled": false,
+            "v": 0.12244867923712686,
+            "tilt": 21.334883389937612,
+            "legs": 0.33791584588713997,
+            "h": 0.3199999928474426,
+            "support": 0.025,
+            "roller_N": 4515.439864533357,
+            "other_N": 0.0,
+            "guide_ms": 386.25,
+            "body_ms": 0.0,
+            "roller_Ns": 77.75173112927645,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                76,
+                "interlock"
+              ]
+            ],
+            "idx": 125,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.8935085130453049,
+            "z": -0.00597168124244251,
+            "low_and_controlled": false,
+            "v": -1.1172956238590734,
+            "tilt": 31.982606897375934,
+            "legs": 0.29955465923080926,
+            "h": 0.3199999928474426,
+            "support": 0.1625,
+            "roller_N": 6084.045508059188,
+            "other_N": 0.0,
+            "guide_ms": 491.25,
+            "body_ms": 0.0,
+            "roller_Ns": 114.09757843603781,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                71,
+                "interlock"
+              ]
+            ],
+            "idx": 99,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9990585584658691,
+            "z": -0.006004789209670833,
+            "low_and_controlled": false,
+            "v": -0.03407271895532141,
+            "tilt": 26.551275611592267,
+            "legs": 0.2863506295585583,
+            "h": 0.3199999928474426,
+            "support": 0.4583333333333333,
+            "roller_N": 7663.0010651202665,
+            "other_N": 3088.166464578359,
+            "guide_ms": 205.0,
+            "body_ms": 8.75,
+            "roller_Ns": 59.00296567215884,
+            "other_Ns": 6.976958316693339,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ]
+            ],
+            "idx": 92,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -1.0481926382433102,
+            "z": -0.007571054866556778,
+            "low_and_controlled": false,
+            "v": -0.5518040356808164,
+            "tilt": 28.70351115144393,
+            "legs": 0.29858781113308186,
+            "h": 0.31150034070014954,
+            "support": 0.49166666666666664,
+            "roller_N": 5773.321716984306,
+            "other_N": 4371.64325874654,
+            "guide_ms": 105.0,
+            "body_ms": 20.0,
+            "roller_Ns": 43.286060980744516,
+            "other_Ns": 10.318367938833447,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                78,
+                "interlock"
+              ]
+            ],
+            "idx": 125,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9145040729624097,
+            "z": 0.008650244978149757,
+            "low_and_controlled": false,
+            "v": -1.1226066040457616,
+            "tilt": 33.94826529939138,
+            "legs": 0.290229030198497,
+            "h": 0.3199999928474426,
+            "support": 0.09166666666666666,
+            "roller_N": 5705.585427050765,
+            "other_N": 0.0,
+            "guide_ms": 425.0,
+            "body_ms": 0.0,
+            "roller_Ns": 97.64964748088055,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                77,
+                "interlock"
+              ]
+            ],
+            "idx": 124,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9451825793754856,
+            "z": 0.01777658079925014,
+            "low_and_controlled": false,
+            "v": -1.1393007161501139,
+            "tilt": 32.70432270465173,
+            "legs": 0.26941968521624204,
+            "h": 0.3199999928474426,
+            "support": 0.13333333333333333,
+            "roller_N": 5295.28487480877,
+            "other_N": 0.0,
+            "guide_ms": 441.25,
+            "body_ms": 0.0,
+            "roller_Ns": 104.27838054223707,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                71,
+                "interlock"
+              ]
+            ],
+            "idx": 104,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -1.020967568196743,
+            "z": -0.006688692391327633,
+            "low_and_controlled": false,
+            "v": 0.03493290148960279,
+            "tilt": 27.109839535252995,
+            "legs": 0.2834185898627139,
+            "h": 0.3199999928474426,
+            "support": 0.475,
+            "roller_N": 6782.813332466555,
+            "other_N": 3934.5629904288994,
+            "guide_ms": 243.75,
+            "body_ms": 10.0,
+            "roller_Ns": 63.44335938088177,
+            "other_Ns": 9.207938707736076,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                76,
+                "interlock"
+              ]
+            ],
+            "idx": 91,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -1.0792232778468096,
+            "z": -0.00608270244214424,
+            "low_and_controlled": false,
+            "v": -0.06340169216793343,
+            "tilt": 25.255482064969396,
+            "legs": 0.27747908726359743,
+            "h": 0.31000033020973206,
+            "support": 0.05,
+            "roller_N": 5254.538837614186,
+            "other_N": 4704.732563890884,
+            "guide_ms": 182.5,
+            "body_ms": 16.25,
+            "roller_Ns": 70.28264192945223,
+            "other_Ns": 11.293136591009288,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 2,
+          "crossed": 0,
+          "controlled": 0,
+          "guard": 11,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 6,
+          "clean": 0,
+          "two": 0,
+          "guide_max": 7663.0010651202665,
+          "other_max": 4704.732563890884,
+          "guide_ms_mean": 302.0833333333333,
+          "guide_Ns_mean": 75.28045980964552
+        }
+      },
+      "base": {
+        "rows": [
+          {
+            "case": [
+              31,
+              1.255,
+              0.0,
+              1.0,
+              100.0,
+              false,
+              false,
+              0,
+              0.8
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                110,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                123,
+                "policy"
+              ]
+            ],
+            "idx": 123,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.10368925541292984,
+            "z": 0.34390994831163885,
+            "low_and_controlled": false,
+            "v": 1.3872261568241318,
+            "tilt": 20.83108977328844,
+            "legs": 0.1987613259455852,
+            "h": 0.3199999928474426,
+            "support": 0.24166666666666667,
+            "roller_N": 4785.178282071464,
+            "other_N": 0.0,
+            "guide_ms": 277.5,
+            "body_ms": 0.0,
+            "roller_Ns": 73.60574172604238,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                111,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                124,
+                "policy"
+              ]
+            ],
+            "idx": 147,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.8352598818432193,
+            "z": 0.2941210037495808,
+            "low_and_controlled": false,
+            "v": 1.6671819250633086,
+            "tilt": 0.4025520062255337,
+            "legs": 0.30640816564563544,
+            "h": 0.3199999928474426,
+            "support": 0.8625,
+            "roller_N": 3488.86410326136,
+            "other_N": 0.0,
+            "guide_ms": 318.75,
+            "body_ms": 0.0,
+            "roller_Ns": 73.4895198824369,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                117,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                131,
+                "policy"
+              ]
+            ],
+            "idx": 139,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.6111819230846149,
+            "z": 0.3211216401159855,
+            "low_and_controlled": false,
+            "v": 0.9414715090981652,
+            "tilt": 38.57984002279318,
+            "legs": 0.3145698660602063,
+            "h": 0.3199999928474426,
+            "support": 0.2791666666666667,
+            "roller_N": 6950.739510095018,
+            "other_N": 0.0,
+            "guide_ms": 260.0,
+            "body_ms": 0.0,
+            "roller_Ns": 92.50111258344907,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                79,
+                "interlock"
+              ]
+            ],
+            "idx": 117,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.8872848528928226,
+            "z": -0.00727234172423015,
+            "low_and_controlled": false,
+            "v": -1.0521240288737368,
+            "tilt": 25.705873271799057,
+            "legs": 0.25122705098741394,
+            "h": 0.2614995837211609,
+            "support": 0.03333333333333333,
+            "roller_N": 6683.212193843279,
+            "other_N": 0.0,
+            "guide_ms": 543.75,
+            "body_ms": 0.0,
+            "roller_Ns": 101.6862902082568,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                94,
+                ""
+              ]
+            ],
+            "idx": 117,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.07978294531196561,
+            "z": 0.2527910118254149,
+            "low_and_controlled": false,
+            "v": 0.6930214684431902,
+            "tilt": 19.86037081376524,
+            "legs": 0.3409180038093712,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2533.8076357423342,
+            "other_N": 1344.110252091518,
+            "guide_ms": 267.5,
+            "body_ms": 11.25,
+            "roller_Ns": 65.48877225699775,
+            "other_Ns": 3.5736843765439934,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                94,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                122,
+                "policy"
+              ]
+            ],
+            "idx": 122,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.14473226489106383,
+            "z": 0.34369005286745463,
+            "low_and_controlled": false,
+            "v": 1.5356638205820288,
+            "tilt": 20.029104735921358,
+            "legs": 0.19927444795273114,
+            "h": 0.3199999928474426,
+            "support": 0.25416666666666665,
+            "roller_N": 5476.685938796488,
+            "other_N": 0.0,
+            "guide_ms": 281.25,
+            "body_ms": 0.0,
+            "roller_Ns": 71.2583965852528,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                107,
+                "descent"
+              ]
+            ],
+            "idx": 121,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.04794928427338552,
+            "z": 0.33566798981946433,
+            "low_and_controlled": false,
+            "v": 0.4478779508377405,
+            "tilt": 28.97360582302714,
+            "legs": 0.33645514700852497,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4688.538200019738,
+            "other_N": 0.0,
+            "guide_ms": 358.75,
+            "body_ms": 0.0,
+            "roller_Ns": 70.32845178557858,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                94,
+                ""
+              ],
+              [
+                "active",
+                2,
+                107,
+                ""
+              ]
+            ],
+            "idx": 129,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.04157550405155441,
+            "z": 0.3014634399023924,
+            "low_and_controlled": false,
+            "v": 0.026105303185176437,
+            "tilt": 28.39665419196586,
+            "legs": 0.19010737789366272,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 7499.469065190464,
+            "other_N": 1364.6859194056976,
+            "guide_ms": 262.5,
+            "body_ms": 10.0,
+            "roller_Ns": 73.66976106643484,
+            "other_Ns": 3.2933380939813084,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                99,
+                "interlock"
+              ]
+            ],
+            "idx": 119,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9148922534093675,
+            "z": -0.007528409037416223,
+            "low_and_controlled": false,
+            "v": -0.6400367185512569,
+            "tilt": 24.974904676978994,
+            "legs": 0.26876325358528086,
+            "h": 0.28849977254867554,
+            "support": 0.0625,
+            "roller_N": 6415.244998035999,
+            "other_N": 0.0,
+            "guide_ms": 408.75,
+            "body_ms": 0.0,
+            "roller_Ns": 92.69857095455372,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                94,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                118,
+                "settled"
+              ]
+            ],
+            "idx": 126,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.23941091136258863,
+            "z": 0.19737292578226878,
+            "low_and_controlled": false,
+            "v": -0.8097281406081263,
+            "tilt": 33.484373067714,
+            "legs": 0.31020668264738077,
+            "h": 0.3199999928474426,
+            "support": 0.35,
+            "roller_N": 2042.0104689156678,
+            "other_N": 1257.4701166905613,
+            "guide_ms": 372.5,
+            "body_ms": 160.0,
+            "roller_Ns": 81.00590679548904,
+            "other_Ns": 18.69349280100592,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                96,
+                ""
+              ],
+              [
+                "active",
+                2,
+                110,
+                ""
+              ],
+              [
+                "aborted",
+                2,
+                135,
+                "timeout"
+              ]
+            ],
+            "idx": 140,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.0997657076508951,
+            "z": 0.18509148470236086,
+            "low_and_controlled": false,
+            "v": -1.1338813217919974,
+            "tilt": 29.503961853697216,
+            "legs": 0.27939088038406823,
+            "h": 0.3124999403953552,
+            "support": 0.041666666666666664,
+            "roller_N": 4981.728750296627,
+            "other_N": 3010.3279906277758,
+            "guide_ms": 187.5,
+            "body_ms": 232.5,
+            "roller_Ns": 82.82424681429309,
+            "other_Ns": 43.112520763373915,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                122,
+                "policy"
+              ]
+            ],
+            "idx": 122,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": 0.10649986500808617,
+            "z": 0.3439754157382697,
+            "low_and_controlled": false,
+            "v": 1.3654704365558723,
+            "tilt": 22.50331497623418,
+            "legs": 0.1938985364077942,
+            "h": 0.3199999928474426,
+            "support": 0.20416666666666666,
+            "roller_N": 2414.5752650407812,
+            "other_N": 0.0,
+            "guide_ms": 282.5,
+            "body_ms": 0.0,
+            "roller_Ns": 74.39215081212343,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 10,
+          "crossed": 1,
+          "controlled": 0,
+          "guard": 11,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 4,
+          "clean": 0,
+          "two": 7,
+          "guide_max": 7499.469065190464,
+          "other_max": 3010.3279906277758,
+          "guide_ms_mean": 318.4375,
+          "guide_Ns_mean": 79.41241012257571
+        }
+      },
+      "runs/climb11b/iter_10.json": {
+        "rows": [
+          {
+            "case": [
+              31,
+              1.255,
+              0.0,
+              1.0,
+              100.0,
+              false,
+              false,
+              0,
+              0.8
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                119,
+                "policy"
+              ]
+            ],
+            "idx": 147,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.3386752964829347,
+            "z": 0.2979051398057119,
+            "low_and_controlled": false,
+            "v": 1.9261158829732854,
+            "tilt": 3.2285321608843898,
+            "legs": 0.3220355119540188,
+            "h": 0.3199999928474426,
+            "support": 0.25,
+            "roller_N": 4415.14019843844,
+            "other_N": 0.0,
+            "guide_ms": 257.5,
+            "body_ms": 0.0,
+            "roller_Ns": 73.00477132144493,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759002,
+              1.1991320234473046,
+              -0.38021507327457016,
+              0.9975700369732995,
+              99.14315402655359,
+              false,
+              false,
+              14,
+              0.8211679983911931
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                109,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                122,
+                "policy"
+              ]
+            ],
+            "idx": 147,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.001786601448367,
+            "z": 0.2918575789423919,
+            "low_and_controlled": false,
+            "v": 1.7264351108373162,
+            "tilt": 0.9888274493351968,
+            "legs": 0.31097102827521467,
+            "h": 0.3199999928474426,
+            "support": 0.175,
+            "roller_N": 7578.311133361382,
+            "other_N": 0.0,
+            "guide_ms": 271.25,
+            "body_ms": 0.0,
+            "roller_Ns": 72.92264465682511,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759003,
+              1.5431298480698064,
+              0.8046316372941984,
+              1.0307301848750552,
+              101.92387411675185,
+              false,
+              false,
+              23,
+              0.7893246834144012
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                106,
+                "descent"
+              ]
+            ],
+            "idx": 126,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.05772055730615144,
+            "z": 0.3155712426748964,
+            "low_and_controlled": false,
+            "v": 0.36302996925452624,
+            "tilt": 25.534433175051316,
+            "legs": 0.3297016368444301,
+            "h": 0.3199999928474426,
+            "support": 0.11666666666666667,
+            "roller_N": 4752.676132499062,
+            "other_N": 0.0,
+            "guide_ms": 330.0,
+            "body_ms": 0.0,
+            "roller_Ns": 71.81373580147218,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759004,
+              1.604754351827581,
+              0.8071400040680161,
+              0.9814710684285429,
+              97.32781060202593,
+              true,
+              false,
+              32,
+              0.8016294126167863
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                79,
+                "interlock"
+              ]
+            ],
+            "idx": 117,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.8872848528928226,
+            "z": -0.00727234172423015,
+            "low_and_controlled": false,
+            "v": -1.0521240288737368,
+            "tilt": 25.705873271799057,
+            "legs": 0.25122705098741394,
+            "h": 0.2614995837211609,
+            "support": 0.03333333333333333,
+            "roller_N": 6683.212193843279,
+            "other_N": 0.0,
+            "guide_ms": 543.75,
+            "body_ms": 0.0,
+            "roller_Ns": 101.6862902082568,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759005,
+              1.314722283560705,
+              -0.8492734576699763,
+              0.998598189351501,
+              103.04502804541951,
+              false,
+              true,
+              0,
+              0.8259344205216215
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                96,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                106,
+                "descent"
+              ]
+            ],
+            "idx": 120,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.02439231958376653,
+            "z": 0.3469606992903041,
+            "low_and_controlled": false,
+            "v": 0.6492446118838525,
+            "tilt": 29.230884330704168,
+            "legs": 0.32804758903486286,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 6539.880062353693,
+            "other_N": 0.0,
+            "guide_ms": 333.75,
+            "body_ms": 0.0,
+            "roller_Ns": 74.84354224034834,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759006,
+              1.4318569485990094,
+              -0.8024188649798019,
+              1.0764417731428386,
+              103.34967818429514,
+              false,
+              false,
+              14,
+              0.831413111828415
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                107,
+                "descent"
+              ]
+            ],
+            "idx": 123,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.043060939620168215,
+            "z": 0.3308338279168224,
+            "low_and_controlled": false,
+            "v": 0.402633264271257,
+            "tilt": 26.934584945495974,
+            "legs": 0.3277331524267748,
+            "h": 0.3199999928474426,
+            "support": 0.008333333333333333,
+            "roller_N": 3759.067335558944,
+            "other_N": 0.0,
+            "guide_ms": 355.0,
+            "body_ms": 0.0,
+            "roller_Ns": 76.30973031955817,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759007,
+              1.2490399686560962,
+              0.6065481580904457,
+              0.998173578755709,
+              101.51091959130858,
+              false,
+              false,
+              23,
+              0.8358148035223791
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "active",
+                2,
+                107,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                120,
+                "policy"
+              ]
+            ],
+            "idx": 145,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.3011851593799164,
+            "z": 0.28913275167568225,
+            "low_and_controlled": false,
+            "v": 2.847402843124462,
+            "tilt": 25.010280235425604,
+            "legs": 0.23930008442928702,
+            "h": 0.3199999928474426,
+            "support": 0.029166666666666667,
+            "roller_N": 7264.136755291369,
+            "other_N": 0.0,
+            "guide_ms": 241.25,
+            "body_ms": 0.0,
+            "roller_Ns": 69.53326462466735,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759008,
+              1.436642652122019,
+              1.9156100886262992,
+              0.9369941320623724,
+              99.89196037895888,
+              false,
+              false,
+              32,
+              0.8132338959680498
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                94,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                106,
+                "descent"
+              ]
+            ],
+            "idx": 122,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.03961919515214274,
+            "z": 0.33212821897675404,
+            "low_and_controlled": false,
+            "v": 0.5032304650861389,
+            "tilt": 28.803148428864155,
+            "legs": 0.3282315978870384,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 2768.774568887592,
+            "other_N": 0.0,
+            "guide_ms": 361.25,
+            "body_ms": 0.0,
+            "roller_Ns": 71.99736928428783,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759009,
+              1.5058041837180447,
+              -1.3537412860122773,
+              0.9317875382268219,
+              99.93537105810216,
+              true,
+              false,
+              0,
+              0.8471332235459392
+            ],
+            "states": [
+              [
+                "armed",
+                0,
+                0,
+                ""
+              ],
+              [
+                "aborted",
+                0,
+                99,
+                "interlock"
+              ]
+            ],
+            "idx": 119,
+            "course": "T",
+            "triggered": false,
+            "count": 0,
+            "t0": null,
+            "trigger_height": null,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.9148922534093675,
+            "z": -0.007528409037416223,
+            "low_and_controlled": false,
+            "v": -0.6400367185512569,
+            "tilt": 24.974904676978994,
+            "legs": 0.26876325358528086,
+            "h": 0.28849977254867554,
+            "support": 0.0625,
+            "roller_N": 6415.244998035999,
+            "other_N": 0.0,
+            "guide_ms": 408.75,
+            "body_ms": 0.0,
+            "roller_Ns": 92.69857095455372,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759010,
+              1.3500226082701627,
+              -0.12672770663155974,
+              1.0579718416948014,
+              97.67484433766825,
+              false,
+              false,
+              14,
+              0.8089377319984885
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                14,
+                ""
+              ],
+              [
+                "active",
+                1,
+                76,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                96,
+                ""
+              ],
+              [
+                "active",
+                2,
+                106,
+                ""
+              ],
+              [
+                "handoff",
+                2,
+                119,
+                "policy"
+              ]
+            ],
+            "idx": 146,
+            "course": "T",
+            "triggered": true,
+            "count": 2,
+            "t0": 76,
+            "trigger_height": 0.3199999928474426,
+            "guard": false,
+            "crossed": true,
+            "controlled": false,
+            "lowered": false,
+            "x": 1.0811132475057905,
+            "z": 0.28216752196380096,
+            "low_and_controlled": false,
+            "v": 1.7196025178673258,
+            "tilt": 35.251904069077106,
+            "legs": 0.2274685977853772,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 8061.1007692608355,
+            "other_N": 0.0,
+            "guide_ms": 263.75,
+            "body_ms": 0.0,
+            "roller_Ns": 73.83978681171074,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759011,
+              1.602867447510849,
+              -2.2955622267848517,
+              1.0413004980691316,
+              98.6058928468596,
+              false,
+              false,
+              23,
+              0.8183730051824546
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                23,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                95,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                105,
+                "descent"
+              ]
+            ],
+            "idx": 130,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.06964604286287046,
+            "z": 0.2944173737674922,
+            "low_and_controlled": false,
+            "v": 0.13326853854758955,
+            "tilt": 22.83197352704309,
+            "legs": 0.33240941280543806,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 4981.728750296627,
+            "other_N": 0.0,
+            "guide_ms": 301.25,
+            "body_ms": 0.0,
+            "roller_Ns": 82.32690497063484,
+            "other_Ns": 0.0,
+            "clean": false
+          },
+          {
+            "case": [
+              759012,
+              1.265278635696866,
+              -1.2867874691141479,
+              1.048492838308421,
+              103.29554439523804,
+              false,
+              true,
+              32,
+              0.8350833015603553
+            ],
+            "states": [
+              [
+                "idle",
+                0,
+                0,
+                ""
+              ],
+              [
+                "armed",
+                0,
+                32,
+                ""
+              ],
+              [
+                "active",
+                1,
+                77,
+                ""
+              ],
+              [
+                "armed",
+                1,
+                97,
+                ""
+              ],
+              [
+                "handoff",
+                1,
+                121,
+                "settled"
+              ]
+            ],
+            "idx": 127,
+            "course": "T",
+            "triggered": true,
+            "count": 1,
+            "t0": 77,
+            "trigger_height": 0.3199999928474426,
+            "guard": true,
+            "crossed": false,
+            "controlled": false,
+            "lowered": false,
+            "x": -0.17512137717943532,
+            "z": 0.3447028442420272,
+            "low_and_controlled": false,
+            "v": -0.2764159075755458,
+            "tilt": 28.24818248641892,
+            "legs": 0.337267732978801,
+            "h": 0.3199999928474426,
+            "support": 0.0,
+            "roller_N": 3712.246582181193,
+            "other_N": 0.0,
+            "guide_ms": 323.75,
+            "body_ms": 0.0,
+            "roller_Ns": 82.49421153733539,
+            "other_Ns": 0.0,
+            "clean": false
+          }
+        ],
+        "stats": {
+          "n": 12,
+          "triggered": 10,
+          "crossed": 4,
+          "controlled": 0,
+          "guard": 9,
+          "low_and_controlled": 0,
+          "guide_ms": 12,
+          "body_ms": 0,
+          "clean": 0,
+          "two": 4,
+          "guide_max": 8061.1007692608355,
+          "other_max": 0.0,
+          "guide_ms_mean": 332.6041666666667,
+          "guide_Ns_mean": 78.6225685609246
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1321 @@
+{
+  "config": {
+    "status": "simulation-only",
+    "base": "v10",
+    "allowed_loads": [],
+    "weights": {
+      "drive": {
+        "path": "runs/terrain10_g2/combo_60.onnx",
+        "sha256": "776693a0120f3c53425908ed2d0add9546dafa3dd60971e2b78de206ab1cf60d"
+      },
+      "cushion": {
+        "path": "runs/cushion11_a/policy.json",
+        "sha256": "7390482ca1ea8dfaf3adef2db56f321a55ea5b58714294b122b9974ad57ce7d6"
+      },
+      "recover": {
+        "path": "runs/recover11e/policy.json",
+        "sha256": "4c950f99d8a7ce5c2437bc6a9e041939d5b5bee142a7774270387aaed139b95d"
+      },
+      "rise": {
+        "path": "runs/rise11a/policy.json",
+        "sha256": "bc07ecf88e90198f5ca05a95daba723dd4b01e1a92a4bdccf61005fe5fe8f590"
+      },
+      "climb_feedback": {
+        "path": "runs/climb11b/iter_10.json",
+        "sha256": "6b9ddc788c0938f8c464e57e7d3540ba976edd46a4d7f846747f29ea7dd9fb89",
+        "activation": "--chain-test only"
+      }
+    }
+  },
+  "cases": [
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 0.0,
+      "speed_at_press": -0.01705506652398728,
+      "authorized": true,
+      "action_after_s": 3.52,
+      "starts": [
+        176
+      ],
+      "stops": [
+        195
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          188.75,
+          2196.988741462061
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19999480634130612,
+      "end_speed": 0.0033818211988213753,
+      "end_tilt": 0.2925752448576717
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 0.9,
+      "speed_at_press": 0.9427326143849754,
+      "authorized": true,
+      "action_after_s": 2.66,
+      "starts": [
+        178
+      ],
+      "stops": [
+        197
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          207.5,
+          992.0776517164027
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.1999947394241377,
+      "end_speed": 0.000986421738813965,
+      "end_tilt": 0.3064603741088373
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 1.7,
+      "speed_at_press": 1.9807185180195472,
+      "authorized": true,
+      "action_after_s": 1.9000000000000001,
+      "starts": [
+        180
+      ],
+      "stops": [
+        199
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          212.5,
+          798.6727423509974
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19999479985336127,
+      "end_speed": 0.0009890195535427716,
+      "end_tilt": 0.316110707226696
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 2.1,
+      "speed_at_press": 2.036430572479219,
+      "authorized": true,
+      "action_after_s": 1.5,
+      "starts": [
+        180
+      ],
+      "stops": [
+        199
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          187.5,
+          1956.904611147976
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19999503818960057,
+      "end_speed": 0.0014534229814268172,
+      "end_tilt": 0.32025233573503936
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 2.4,
+      "speed_at_press": 2.019703694461228,
+      "authorized": true,
+      "action_after_s": 1.22,
+      "starts": [
+        181
+      ],
+      "stops": [
+        200
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          215.0,
+          773.9128553258547
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19999469674893694,
+      "end_speed": 0.0012186253844211016,
+      "end_tilt": 0.3228504666119377
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 2.6,
+      "speed_at_press": 2.0087135838634773,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        176
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          672.5,
+          5285.831455031552
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.009845068119673575,
+      "end_speed": 1.04048020416944,
+      "end_tilt": 28.286227578800275
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 2.8000000000000003,
+      "speed_at_press": 2.000580807249998,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        181
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          221.25,
+          3611.1306787282388
+        ],
+        "body": [
+          42.5,
+          2808.5997819211057
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 31.45,
+      "end_wheel_z": 0.0013571911385243801,
+      "end_speed": 0.5531373111920043,
+      "end_tilt": 26.243634119350116
+    },
+    {
+      "version": "v10",
+      "course": "9",
+      "press_s": 3.0,
+      "speed_at_press": 1.9949977652698563,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        176
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          732.5,
+          251.47626613757683
+        ],
+        "body": [
+          275.0,
+          10371.02645520074
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -1.0848903836124801e-05,
+      "end_speed": 0.0008579129169079858,
+      "end_tilt": 0.2898865909520919
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 0.0,
+      "speed_at_press": -0.01705506652398728,
+      "authorized": true,
+      "action_after_s": 3.52,
+      "starts": [
+        176
+      ],
+      "stops": [
+        208
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          182.5,
+          1735.2319887395142
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999500273992604,
+      "end_speed": 0.042026991484922394,
+      "end_tilt": 0.04407729279204847
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 0.9,
+      "speed_at_press": 0.9427326143849754,
+      "authorized": true,
+      "action_after_s": 2.64,
+      "starts": [
+        177
+      ],
+      "stops": [
+        209
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          186.25,
+          1664.7855177474278
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.1999949192221478,
+      "end_speed": 0.04208194067392974,
+      "end_tilt": 0.03593090389991371
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 1.7,
+      "speed_at_press": 1.9807185180195472,
+      "authorized": true,
+      "action_after_s": 1.8800000000000001,
+      "starts": [
+        179
+      ],
+      "stops": [
+        222
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          186.25,
+          1505.9619810860863
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999532263515468,
+      "end_speed": 0.03278864910911558,
+      "end_tilt": 0.3056168607874876
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 2.1,
+      "speed_at_press": 2.036430572479219,
+      "authorized": true,
+      "action_after_s": 1.5,
+      "starts": [
+        180
+      ],
+      "stops": [
+        212
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          203.75,
+          900.636923885351
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.1999950732294115,
+      "end_speed": 0.042327739678763306,
+      "end_tilt": 0.007339037423957131
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 2.4,
+      "speed_at_press": 2.019703694461228,
+      "authorized": true,
+      "action_after_s": 1.2,
+      "starts": [
+        180
+      ],
+      "stops": [
+        223
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          186.25,
+          1945.833062488662
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.1999950869997495,
+      "end_speed": 0.030302208848104126,
+      "end_tilt": 0.36171273376221474
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 2.6,
+      "speed_at_press": 2.0087135838634773,
+      "authorized": true,
+      "action_after_s": 1.02,
+      "starts": [
+        181
+      ],
+      "stops": [
+        214
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          196.25,
+          785.8224466818676
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999476148926404,
+      "end_speed": 0.04175992332169573,
+      "end_tilt": 0.02271993194840991
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 2.8000000000000003,
+      "speed_at_press": 2.000580807249998,
+      "authorized": true,
+      "action_after_s": 0.8200000000000001,
+      "starts": [
+        181
+      ],
+      "stops": [
+        211
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          182.5,
+          1955.894684739781
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.1999947726738942,
+      "end_speed": 0.04183068644703523,
+      "end_tilt": 0.017655680634394016
+    },
+    {
+      "version": "v11",
+      "course": "9",
+      "press_s": 3.0,
+      "speed_at_press": 1.9949977652698563,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        178
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          127.5,
+          3189.554848804766
+        ],
+        "body": [
+          68.75,
+          5507.345812015931
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 25.65,
+      "end_wheel_z": -0.0007774203042363176,
+      "end_speed": 1.1031707011278677,
+      "end_tilt": 24.605231983613987
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 0.0,
+      "speed_at_press": -0.01705506652398728,
+      "authorized": true,
+      "action_after_s": 3.52,
+      "starts": [
+        176
+      ],
+      "stops": [
+        209,
+        230
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          250.0,
+          2028.3306759433235
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.20014966811735196,
+      "end_speed": 0.8632121116036048,
+      "end_tilt": 25.565003669189988
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 0.9,
+      "speed_at_press": 0.9427326143849754,
+      "authorized": true,
+      "action_after_s": 2.64,
+      "starts": [
+        177
+      ],
+      "stops": [
+        206,
+        228
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          255.0,
+          1739.5621470935866
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.20003294933454224,
+      "end_speed": 0.8301283766421288,
+      "end_tilt": 25.745721634046056
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 1.7,
+      "speed_at_press": 1.9807185180195472,
+      "authorized": true,
+      "action_after_s": 1.8800000000000001,
+      "starts": [
+        179
+      ],
+      "stops": [
+        212,
+        231
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          275.0,
+          2142.9097642874794
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19980762631737053,
+      "end_speed": 0.9497299753139847,
+      "end_tilt": 25.65462645786793
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 2.1,
+      "speed_at_press": 2.036430572479219,
+      "authorized": true,
+      "action_after_s": 1.5,
+      "starts": [
+        180,
+        213
+      ],
+      "stops": [
+        226
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          226.25,
+          10413.165137442242
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999530192778775,
+      "end_speed": 0.014301617581297414,
+      "end_tilt": 0.4866580585530527
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 2.4,
+      "speed_at_press": 2.019703694461228,
+      "authorized": true,
+      "action_after_s": 1.2,
+      "starts": [
+        180
+      ],
+      "stops": [
+        212,
+        223
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          186.25,
+          1945.833062488662
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.20020915534029732,
+      "end_speed": 0.6215565136207681,
+      "end_tilt": 17.262447044509685
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 2.6,
+      "speed_at_press": 2.0087135838634773,
+      "authorized": true,
+      "action_after_s": 1.02,
+      "starts": [
+        181
+      ],
+      "stops": [
+        213
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          196.25,
+          785.8224466818676
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999520055901954,
+      "end_speed": 0.04687470869560673,
+      "end_tilt": 0.0038786621030099714
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 2.8000000000000003,
+      "speed_at_press": 2.000580807249998,
+      "authorized": true,
+      "action_after_s": 0.8200000000000001,
+      "starts": [
+        181
+      ],
+      "stops": [
+        212
+      ],
+      "guard": false,
+      "controlled": true,
+      "loads": {
+        "guide": [
+          182.5,
+          1955.894684739781
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": 0.19999471286502052,
+      "end_speed": 0.04978126294295949,
+      "end_tilt": 0.02519425050110109
+    },
+    {
+      "version": "trial",
+      "course": "9",
+      "press_s": 3.0,
+      "speed_at_press": 1.9949977652698563,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        178
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          127.5,
+          3189.554848804766
+        ],
+        "body": [
+          68.75,
+          5507.345812015931
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 25.65,
+      "end_wheel_z": -0.0007774203042363176,
+      "end_speed": 1.1031707011278677,
+      "end_tilt": 24.605231983613987
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 0.0,
+      "speed_at_press": -0.017750181960928608,
+      "authorized": true,
+      "action_after_s": 1.54,
+      "starts": [
+        77
+      ],
+      "stops": [
+        95
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          323.75,
+          3480.444298152764
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.34687629156627015,
+      "end_speed": 0.6759845524052169,
+      "end_tilt": 29.230905356344778
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 0.3,
+      "speed_at_press": 0.13101561099325768,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        77
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          501.25,
+          5092.651209062531
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -0.00688988285554086,
+      "end_speed": 1.2799533231262774,
+      "end_tilt": 27.361991632106584
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 0.5,
+      "speed_at_press": 0.3679515311718688,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        71
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          670.0,
+          2891.093317535
+        ],
+        "body": [
+          6.25,
+          4422.638890851478
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -0.0062381282171403984,
+      "end_speed": 0.014421813833443946,
+      "end_tilt": 0.6513581365885444
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 0.7000000000000001,
+      "speed_at_press": 0.6463478228986935,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        72
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          1100.0,
+          1941.926509719861
+        ],
+        "body": [
+          31.25,
+          10580.121051196671
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -0.006736573447954419,
+      "end_speed": 0.01683074853168271,
+      "end_tilt": 3.831419047840453
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 0.9,
+      "speed_at_press": 0.9420407003035478,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        72
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          0.0,
+          0.0
+        ],
+        "body": [
+          2727.5,
+          10154.836870525436
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -0.0065370300095230205,
+      "end_speed": 6.812771207807257e-05,
+      "end_tilt": 6.461054115307922
+    },
+    {
+      "version": "v10",
+      "course": "T",
+      "press_s": 1.1,
+      "speed_at_press": 1.244946309306061,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        72
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          0.0,
+          0.0
+        ],
+        "body": [
+          2542.5,
+          10980.419905851119
+        ]
+      },
+      "end_reference_cm": 32.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": -0.006483749824744811,
+      "end_speed": 0.0001598889100636465,
+      "end_tilt": 7.773965010952188
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 0.0,
+      "speed_at_press": -0.017750181960928608,
+      "authorized": true,
+      "action_after_s": 1.54,
+      "starts": [
+        77,
+        112
+      ],
+      "stops": [
+        125
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          305.0,
+          5193.443515029112
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.34342429795977875,
+      "end_speed": 1.3185353338683776,
+      "end_tilt": 19.326326545652485
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 0.3,
+      "speed_at_press": 0.13101561099325768,
+      "authorized": true,
+      "action_after_s": 1.24,
+      "starts": [
+        77
+      ],
+      "stops": [
+        119,
+        134
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          351.25,
+          3275.2416816544296
+        ],
+        "body": [
+          126.25,
+          1278.6277846047176
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19416582516877573,
+      "end_speed": 0.6606309734360938,
+      "end_tilt": 31.401777594651037
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 0.5,
+      "speed_at_press": 0.3679515311718688,
+      "authorized": true,
+      "action_after_s": 1.04,
+      "starts": [
+        77
+      ],
+      "stops": [
+        120,
+        161
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          202.5,
+          1053.4367265119956
+        ],
+        "body": [
+          892.5,
+          4431.470115783134
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.19510832549402674,
+      "end_speed": 0.01759300044719306,
+      "end_tilt": 20.605130567320515
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 0.7000000000000001,
+      "speed_at_press": 0.6463478228986935,
+      "authorized": true,
+      "action_after_s": 0.86,
+      "starts": [
+        78,
+        112
+      ],
+      "stops": [
+        125
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          285.0,
+          3350.1933092063737
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.3439032658244937,
+      "end_speed": 1.4563170178893863,
+      "end_tilt": 23.275252154195165
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 0.9,
+      "speed_at_press": 0.9420407003035478,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        74
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          118.75,
+          4840.853567410316
+        ],
+        "body": [
+          2232.5,
+          4362.555898435366
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": -0.0060292276453744464,
+      "end_speed": 0.0002918646039115378,
+      "end_tilt": 1.2953724879113862
+    },
+    {
+      "version": "v11",
+      "course": "T",
+      "press_s": 1.1,
+      "speed_at_press": 1.244946309306061,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        72
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          0.0,
+          0.0
+        ],
+        "body": [
+          2280.0,
+          10283.827747433834
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": -0.006327270159248249,
+      "end_speed": 0.00028907267536998403,
+      "end_tilt": 1.408720008522967
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 0.0,
+      "speed_at_press": -0.017750181960928608,
+      "authorized": true,
+      "action_after_s": 1.54,
+      "starts": [
+        77
+      ],
+      "stops": [
+        109,
+        124
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          355.0,
+          3871.189465321543
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.34622024805627677,
+      "end_speed": 0.5388675378487662,
+      "end_tilt": 27.82191867505324
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 0.3,
+      "speed_at_press": 0.13101561099325768,
+      "authorized": true,
+      "action_after_s": 1.24,
+      "starts": [
+        77
+      ],
+      "stops": [
+        106,
+        119
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          333.75,
+          2343.4951370564986
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.3270593264074046,
+      "end_speed": 0.7702705626805532,
+      "end_tilt": 29.030848947107717
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 0.5,
+      "speed_at_press": 0.3679515311718688,
+      "authorized": true,
+      "action_after_s": 1.04,
+      "starts": [
+        77,
+        107
+      ],
+      "stops": [
+        119,
+        178
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          333.75,
+          5784.499278965126
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 32.0,
+      "end_wheel_z": 0.36470646406342755,
+      "end_speed": 1.1027863532496387,
+      "end_tilt": 20.31661744482149
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 0.7000000000000001,
+      "speed_at_press": 0.6463478228986935,
+      "authorized": true,
+      "action_after_s": 0.86,
+      "starts": [
+        78,
+        111
+      ],
+      "stops": [
+        124,
+        240
+      ],
+      "guard": true,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          1095.0,
+          7309.396109274682
+        ],
+        "body": [
+          0.0,
+          0.0
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 27.5,
+      "end_wheel_z": 0.39292872244541144,
+      "end_speed": 0.5006411073926155,
+      "end_tilt": 18.042878268432666
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 0.9,
+      "speed_at_press": 0.9420407003035478,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        74
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          118.75,
+          4840.853567410316
+        ],
+        "body": [
+          2232.5,
+          4362.555898435366
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": -0.0060292276453744464,
+      "end_speed": 0.0002918646039115378,
+      "end_tilt": 1.2953724879113862
+    },
+    {
+      "version": "trial",
+      "course": "T",
+      "press_s": 1.1,
+      "speed_at_press": 1.244946309306061,
+      "authorized": true,
+      "action_after_s": null,
+      "starts": [],
+      "stops": [
+        72
+      ],
+      "guard": false,
+      "controlled": false,
+      "loads": {
+        "guide": [
+          0.0,
+          0.0
+        ],
+        "body": [
+          2280.0,
+          10283.827747433834
+        ]
+      },
+      "end_reference_cm": 22.0,
+      "end_height_cm": 22.0,
+      "end_wheel_z": -0.006327270159248249,
+      "end_speed": 0.00028907267536998403,
+      "end_tilt": 1.408720008522967
+    }
+  ]
+}

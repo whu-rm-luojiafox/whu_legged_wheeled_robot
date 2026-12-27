@@ -1,0 +1,79 @@
+{
+  "status": "simulation-only, keep terrain10_g2/60 as the baseline",
+  "reason": "B16 selected from B-only development pool, below G60 on side rank. 5 cm clean 3 to 4/16 with one extra chassis contact. Paired and fresh split-height stability totals both 11/20, guards 7 to 9, clean 0 of 20. No evidence of safe improvement.",
+  "warnings": [
+    "Warp 1.14.0 cylinder/box supports at most one contact in this version.",
+    "Warning: EPA horizon = 24 is not large enough. Repeated in training, incidence not counted. No equivalent warning observed in native CPU tests. Numerical invalid metric does not test for EPA capacity."
+  ],
+  "train_sec": 154.12,
+  "steps": 393216,
+  "steps_at_frozen_candidate": 131072,
+  "onnx_max": 6.198883056640625e-06,
+  "invalid_max": 0.0001220703125,
+  "side_edge_step_fraction": 0.32087961832682294,
+  "development": "results/screen10_v11balbdev.json",
+  "holdout": "results/balance11_b.json",
+  "commands": [
+    "python -B -u train_terrain11b.py --tag terrain11_balance_b",
+    "python -B -u screen10.py --tag v11balbdev --workers 2 --models terrain10_g2/60 terrain11_balance_b/16 terrain11_balance_b/32 terrain11_balance_b/48",
+    "python -B -u audit_balance11b.py --tag b --screen v11balbdev"
+  ],
+  "sources": {
+    "train_terrain11.py": "9328d1c2da5b969fabc88d13c1fdea5b0698f6ad7215d1ab93763bae9e9cf359",
+    "train_terrain11b.py": "b62a024305323f8e08c1e2cb2c6f0a9ecd2a1ece1542535457e810f1b23debe2",
+    "audit_balance11.py": "2f3381719dd340f7967c002c94cbd4342ecba43dc7afb8bd3d1dfb118e30d06f",
+    "audit_balance11b.py": "a41538980bf8a5e282dc152dbefd4728b35a3cdb8069024398f5f173b00440bf"
+  },
+  "invalid_count": 5,
+  "candidate": "terrain11_balance_b/16",
+  "sets": {
+    "terrain10_g2/60": {
+      "side_stats": {
+        "loaded_split": 8,
+        "crossed": 8,
+        "guard": 2,
+        "stable": 6,
+        "clean": 0,
+        "body_count": 5,
+        "body_peak_N": 914.2482258839639,
+        "guide_count": 7,
+        "guide_peak_N": 3006.529103539235
+      },
+      "fresh_stats": {
+        "loaded_split": 11,
+        "crossed": 11,
+        "guard": 5,
+        "stable": 5,
+        "clean": 0,
+        "body_count": 9,
+        "body_peak_N": 3546.675522923768,
+        "guide_count": 10,
+        "guide_peak_N": 3829.9183801777235
+      }
+    },
+    "terrain11_balance_b/16": {
+      "side_stats": {
+        "loaded_split": 8,
+        "crossed": 8,
+        "guard": 4,
+        "stable": 4,
+        "clean": 0,
+        "body_count": 5,
+        "body_peak_N": 6534.527350531999,
+        "guide_count": 7,
+        "guide_peak_N": 2779.2483995997145
+      },
+      "fresh_stats": {
+        "loaded_split": 12,
+        "crossed": 11,
+        "guard": 5,
+        "stable": 7,
+        "clean": 0,
+        "body_count": 8,
+        "body_peak_N": 4142.4574435069035,
+        "guide_count": 10,
+        "guide_peak_N": 3456.0745215793686
+      }
+    }
+  }
+}

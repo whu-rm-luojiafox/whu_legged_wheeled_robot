@@ -1,0 +1,15 @@
+{
+  "path": "runs/rough6_e/drive_120.onnx",
+  "schema": "drive06-v2",
+  "frames": 5,
+  "sha256": "cfeffe1700368346cb29c6f065c53af35f1bc06e02550ac46b8817f2fb8f2e4e",
+  "status": "simulation-only",
+  "routing": "forward-drive",
+  "base_sha256": "1b3fde8b6c93927145ae9aef183141de0fdc22a3acd17de7559b7a1112c6d794",
+  "tests": [
+    "results/drive6_trial120_full.json",
+    "results/micro6_trial120_full.json",
+    "results/handoff6_trial120.json",
+    "results/blind6_trial120.json"
+  ]
+}

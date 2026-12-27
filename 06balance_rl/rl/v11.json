@@ -1,0 +1,28 @@
+{
+  "status": "simulation-only",
+  "base": "v10",
+  "allowed_loads": [],
+  "weights": {
+    "drive": {
+      "path": "runs/terrain10_g2/combo_60.onnx",
+      "sha256": "776693a0120f3c53425908ed2d0add9546dafa3dd60971e2b78de206ab1cf60d"
+    },
+    "cushion": {
+      "path": "runs/cushion11_a/policy.json",
+      "sha256": "7390482ca1ea8dfaf3adef2db56f321a55ea5b58714294b122b9974ad57ce7d6"
+    },
+    "recover": {
+      "path": "runs/recover11e/policy.json",
+      "sha256": "4c950f99d8a7ce5c2437bc6a9e041939d5b5bee142a7774270387aaed139b95d"
+    },
+    "rise": {
+      "path": "runs/rise11a/policy.json",
+      "sha256": "bc07ecf88e90198f5ca05a95daba723dd4b01e1a92a4bdccf61005fe5fe8f590"
+    },
+    "climb_feedback": {
+      "path": "runs/climb11b/iter_10.json",
+      "sha256": "6b9ddc788c0938f8c464e57e7d3540ba976edd46a4d7f846747f29ea7dd9fb89",
+      "activation": "--chain-test only"
+    }
+  }
+}

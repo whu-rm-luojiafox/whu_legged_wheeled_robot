@@ -1,0 +1,18 @@
+{
+  "status": "simulation-estimate",
+  "single_ccd": false,
+  "ccd_iterations": 100,
+  "ccd_tolerance": 1e-8,
+  "diameter_mm": 27.0,
+  "width_mm": 9.0,
+  "mass_kg_each": 0.008,
+  "bearing_damping_Nms": 0.000015,
+  "axis": [0, 1, 0],
+  "under": {"front_x":39.54837,"rear_x":-32.59837,"abs_y":103.0,"z":-103.14608},
+  "corner": {"front_x":255.975,"rear_x":-249.025,"abs_y":81.5,"z":-81.5},
+  "evidence": {
+    "operator": "approximately 27 mm diameter, four underbody and four corners, horizontal axles",
+    "cad": "underbody x and z from bracket holes, bracket faces y=+/-93 to +/-98 mm",
+    "assumptions": "corner mounting pattern used as XY estimate, Z estimated, underbody mounted outward, all widths, masses and bearing damping unmeasured"
+  }
+}

@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+firmware/build/
+results/*.log
+results/st_validate/*.csv
+results/st_validate/*.npy
+results/st_validate/*.npz
+results/frame_check.png
+results/preview.png
+
+# Local or regenerable RMUC CAD derivatives
+simulation/rmuc2027/.build/
+simulation/rmuc2027/*.zip
+simulation/rmuc2027/terrain.npy
+simulation/rmuc2027/build.log
+results/rmuc2027/*.jpg
+results/rmuc2027/*.mp4
+results/rmuc2027/*.log
+results/drive/*.mp4
+results/drive/*.log
+
+# Per-session telemetry and local robot render meshes stay on the operator PC.
+results/preview*/
+simulation/light_visuals.zip
+simulation/rmuc2027/manifest.json
+*.pyo

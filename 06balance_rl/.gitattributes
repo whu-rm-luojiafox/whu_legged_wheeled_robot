@@ -1,0 +1,11 @@
+# Keep checksum-validated resources byte-identical across Windows and Linux.
+*.json -text whitespace=cr-at-eol
+*.jsonl -text whitespace=cr-at-eol
+*.npz binary
+*.npy binary
+*.onnx binary
+*.pt binary
+*.cmd text eol=crlf
+*.py text eol=lf
+*.md text eol=lf
+*.xml text eol=lf

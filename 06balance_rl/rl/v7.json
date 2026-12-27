@@ -1,0 +1,22 @@
+{
+  "status": "simulation-only",
+  "base": "rl/drive62.json",
+  "period_ms": 20,
+  "actor": "runs/launch7_b/step_40.onnx",
+  "gain": 1.0,
+  "observation": 74,
+  "correction": 3,
+  "sha256": {
+    "rl/drive62.json": "2b238b8bf45e2307864fe211a71acc51444879000f7445eeed0e8c6e8d2671d1",
+    "runs/impact62/final.onnx": "7e262f2c004134a19abb334c4e75f54b9a6c821de5a668ff4222a3bb08decfd4",
+    "runs/launch7_b/step_40.onnx": "083c48303fd17e628b26500ab97d832c8ce4ed70ca5b07e9493d2fa99b08efd6",
+    "runs/stroke7.json": "78bf4d1236ee1db97ac22823ff7b5de60479fc82f5d045d6f69e121bb6b689b0",
+    "runs/accel7.json": "26c010f5b76d9ce9d7da2e01f44d669a5cc5f21e88060e90161238235b460d33",
+    "runs/fast7.json": "45bace6ebc1bee301d005d015423004b2f5d62ce37753ca6bbb629fae41becd8",
+    "runs/pitch7.json": "356e0c4dcf7ce076c69883721b5ec720fd31f7601580175fee34d31a0e26453e",
+    "runs/tall7.json": "82e2bb391dd478c5c3c684639e2c4fe7a513b6d44080bcfc8c5d42d1b4729f0a",
+    "runs/landing7_a/policy.json": "81be957d3f048f34a1421e67c13e999477c4a97f67e233609aca5a5d0cb8821c",
+    "runs/descent7_a/policy.json": "5bd35c41e0d23f7f5d4f74d873e60aeeda9d451a2ad097d14a509f980ad65856",
+    "runs/rearm7/frontfold.json": "5d798420e48e73940604b05512215dd5d47210cdec8ce278da7f1053fbd0e752"
+  }
+}

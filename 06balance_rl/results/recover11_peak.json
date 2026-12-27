@@ -1,0 +1,714 @@
+{
+  "sha256": "4c950f99d8a7ce5c2437bc6a9e041939d5b5bee142a7774270387aaed139b95d",
+  "model": "recover11e",
+  "hold": 200,
+  "caveat": "Calibrated on nearby snapshots of these incidents. No extrapolation to new terrain.",
+  "rows": [
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.2,
+          ""
+        ],
+        [
+          11,
+          "UNLOAD",
+          17.06,
+          "side front"
+        ],
+        [
+          35,
+          "SETTLE",
+          13.13,
+          "side front"
+        ],
+        [
+          131,
+          "IDLE",
+          0.31,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 17.196,
+      "tail_tilt_deg": 0.295,
+      "tail_speed": 0.001,
+      "support": 1.0,
+      "drift_m": 0.0977,
+      "peak_speed": 0.35,
+      "active_tick": 11,
+      "off_support_s": 0.4,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        601.25,
+        93.50225388718447
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 20.897,
+      "delta_wheel_z_mm": 0.0,
+      "yaw_response": 0.1,
+      "after_yaw_tilt": 0.324,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "version": "base",
+      "gas": 100,
+      "guard": true,
+      "recovered": false,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.2,
+          ""
+        ]
+      ],
+      "attempts": 0,
+      "initial_tilt": 17.196,
+      "tail_tilt_deg": 17.196,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.0016,
+      "peak_speed": 0.0,
+      "active_tick": null,
+      "off_support_s": 0.0,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        4000.0,
+        60.41050156730096
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.0,
+      "delta_wheel_z_mm": 50.01
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          9.14,
+          ""
+        ],
+        [
+          11,
+          "SETTLE",
+          8.95,
+          "side rear"
+        ],
+        [
+          110,
+          "IDLE",
+          2.38,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 9.143,
+      "tail_tilt_deg": 2.366,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.093,
+      "peak_speed": 0.144,
+      "active_tick": 11,
+      "off_support_s": 0.02,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        222.5,
+        11.131563527749803
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.082,
+      "delta_wheel_z_mm": 45.9,
+      "yaw_response": 0.186,
+      "after_yaw_tilt": 2.894,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "version": "base",
+      "gas": 100,
+      "guard": true,
+      "recovered": false,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          9.14,
+          ""
+        ]
+      ],
+      "attempts": 0,
+      "initial_tilt": 9.143,
+      "tail_tilt_deg": 9.019,
+      "tail_speed": 0.002,
+      "support": 1.0,
+      "drift_m": 0.0023,
+      "peak_speed": 0.003,
+      "active_tick": null,
+      "off_support_s": 0.0,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        4000.0,
+        14.728986360749087
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.0,
+      "delta_wheel_z_mm": 87.11
+    },
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "interrupt": "R",
+      "reason": "",
+      "attempts": 0,
+      "off_peak_Nm": 0.0,
+      "substeps": 400,
+      "ok": true
+    },
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "interrupt": " ",
+      "reason": "operator stop",
+      "attempts": 1,
+      "off_peak_Nm": null,
+      "substeps": 400,
+      "ok": true
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "interrupt": "R",
+      "reason": "",
+      "attempts": 0,
+      "off_peak_Nm": 0.0,
+      "substeps": 400,
+      "ok": true
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "interrupt": " ",
+      "reason": "operator stop",
+      "attempts": 2,
+      "off_peak_Nm": null,
+      "substeps": 400,
+      "ok": true
+    },
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "version": "side",
+      "gas": 96,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.19,
+          ""
+        ],
+        [
+          11,
+          "UNLOAD",
+          17.04,
+          "side front"
+        ],
+        [
+          35,
+          "SETTLE",
+          13.12,
+          "side front"
+        ],
+        [
+          158,
+          "IDLE",
+          0.31,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 17.196,
+      "tail_tilt_deg": 0.293,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.0979,
+      "peak_speed": 0.351,
+      "active_tick": 11,
+      "off_support_s": 0.4,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        601.25,
+        93.09229654470204
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 20.85,
+      "delta_wheel_z_mm": 0.0,
+      "yaw_response": 0.103,
+      "after_yaw_tilt": 0.32,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "version": "side",
+      "gas": 104,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.2,
+          ""
+        ],
+        [
+          11,
+          "UNLOAD",
+          17.07,
+          "side front"
+        ],
+        [
+          35,
+          "SETTLE",
+          13.16,
+          "side front"
+        ],
+        [
+          119,
+          "IDLE",
+          0.31,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 17.196,
+      "tail_tilt_deg": 0.299,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.0976,
+      "peak_speed": 0.351,
+      "active_tick": 11,
+      "off_support_s": 0.4,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        603.75,
+        93.90835493787915
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 20.936,
+      "delta_wheel_z_mm": 0.0,
+      "yaw_response": 0.1,
+      "after_yaw_tilt": 0.331,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "version": "side",
+      "gas": 96,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          9.14,
+          ""
+        ],
+        [
+          11,
+          "SETTLE",
+          8.95,
+          "side rear"
+        ],
+        [
+          112,
+          "IDLE",
+          2.39,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 9.143,
+      "tail_tilt_deg": 2.38,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.0929,
+      "peak_speed": 0.136,
+      "active_tick": 11,
+      "off_support_s": 0.02,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        222.5,
+        10.62747101044366
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.083,
+      "delta_wheel_z_mm": 46.12,
+      "yaw_response": 0.17,
+      "after_yaw_tilt": 2.899,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "version": "side",
+      "gas": 104,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          9.14,
+          ""
+        ],
+        [
+          11,
+          "SETTLE",
+          8.96,
+          "side rear"
+        ],
+        [
+          112,
+          "IDLE",
+          2.39,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 9.143,
+      "tail_tilt_deg": 2.369,
+      "tail_speed": 0.0,
+      "support": 1.0,
+      "drift_m": 0.0931,
+      "peak_speed": 0.14,
+      "active_tick": 11,
+      "off_support_s": 0.02,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        222.5,
+        16.937004313409297
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.062,
+      "delta_wheel_z_mm": 45.96,
+      "yaw_response": 0.165,
+      "after_yaw_tilt": 2.887,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        4,
+        15.18,
+        "d24f5e9481"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.07,
+          ""
+        ],
+        [
+          25,
+          "UNLOAD",
+          17.01,
+          "side front"
+        ],
+        [
+          49,
+          "SETTLE",
+          13.07,
+          "side front"
+        ],
+        [
+          102,
+          "IDLE",
+          2.73,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 17.065,
+      "tail_tilt_deg": 2.745,
+      "tail_speed": 0.014,
+      "support": 1.0,
+      "drift_m": 0.0527,
+      "peak_speed": 0.339,
+      "active_tick": 25,
+      "off_support_s": 0.48,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        891.25,
+        95.3711445074731
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 21.882,
+      "delta_wheel_z_mm": 50.01,
+      "yaw_response": 0.0,
+      "after_yaw_tilt": 4.758,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        10,
+        44.62,
+        "d24f5e9481"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "LOCKED",
+          17.2,
+          ""
+        ],
+        [
+          11,
+          "UNLOAD",
+          17.06,
+          "side front"
+        ],
+        [
+          35,
+          "SETTLE",
+          13.13,
+          "side front"
+        ],
+        [
+          187,
+          "IDLE",
+          0.31,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 17.199,
+      "tail_tilt_deg": 0.345,
+      "tail_speed": 0.001,
+      "support": 1.0,
+      "drift_m": 0.0977,
+      "peak_speed": 0.351,
+      "active_tick": 11,
+      "off_support_s": 0.4,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        601.25,
+        93.44373560793863
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 20.893,
+      "delta_wheel_z_mm": 0.0,
+      "yaw_response": 0.103,
+      "after_yaw_tilt": 0.324,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    },
+    {
+      "case": [
+        75,
+        423.2,
+        "16b1211c3a"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": true,
+      "recovered": false,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          21.97,
+          ""
+        ]
+      ],
+      "attempts": 0,
+      "initial_tilt": 22.053,
+      "tail_tilt_deg": 16.09,
+      "tail_speed": 0.032,
+      "support": 0.965,
+      "drift_m": 0.9206,
+      "peak_speed": 0.988,
+      "active_tick": null,
+      "off_support_s": 0.0,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        3930.0,
+        366.58298748300444
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.0,
+      "delta_wheel_z_mm": 132.15
+    },
+    {
+      "case": [
+        79,
+        444.0,
+        "16b1211c3a"
+      ],
+      "version": "side",
+      "gas": 100,
+      "guard": false,
+      "recovered": true,
+      "trajectory": [
+        [
+          0,
+          "UNCONFIRMED",
+          8.79,
+          ""
+        ],
+        [
+          11,
+          "SETTLE",
+          8.6,
+          "side rear"
+        ],
+        [
+          108,
+          "IDLE",
+          2.27,
+          "upright"
+        ]
+      ],
+      "attempts": 1,
+      "initial_tilt": 8.792,
+      "tail_tilt_deg": 2.232,
+      "tail_speed": 0.007,
+      "support": 1.0,
+      "drift_m": 0.0902,
+      "peak_speed": 0.123,
+      "active_tick": 11,
+      "off_support_s": 0.02,
+      "secondary_ticks": 0,
+      "secondary_peak_N": 0.0,
+      "guide_load_ms_N": [
+        223.75,
+        19.965155840977413
+      ],
+      "body_load_ms_N": [
+        0.0,
+        0.0
+      ],
+      "recovery_Ns": 0.096,
+      "delta_wheel_z_mm": 43.4,
+      "yaw_response": 0.213,
+      "after_yaw_tilt": 2.762,
+      "after_yaw_locked": false,
+      "yaw_nonwheel_peak_N": 0.0
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "path": "runs/impact61/final.onnx",
+  "schema": "drive06-v2",
+  "frames": 5,
+  "sha256": "5689b0cd2059472b72492ea88db330565c6f18704d16eced759ed7f02f4e6ed5",
+  "status": "simulation-only",
+  "routing": "impact-aware-v2",
+  "base_sha256": "1b3fde8b6c93927145ae9aef183141de0fdc22a3acd17de7559b7a1112c6d794",
+  "tests": [
+    "results/drive6_t61final_full.json",
+    "results/micro6_t61final_full.json",
+    "results/rough61_ifinal.json",
+    "results/handoff6_t61final.json",
+    "results/blind6_t61final.json",
+    "results/rearm61_ifinal.json",
+    "results/landing61_5689b0cd2059.json"
+  ]
+}

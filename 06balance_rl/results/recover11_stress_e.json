@@ -1,0 +1,266 @@
+[
+  {
+    "mirror": false,
+    "angle": -5,
+    "side": true,
+    "initial_penetration_mm": 0.011263501729016911,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.740300147909816,
+    "dy_mm": 50.01460025061618,
+    "support": 1.0,
+    "drift_m": 0.09777416337037377,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      602.5,
+      93.49960803523479
+    ]
+  },
+  {
+    "mirror": false,
+    "angle": -5,
+    "side": false,
+    "initial_penetration_mm": 0.011263501729016911,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.196316138672426,
+    "dy_mm": 50.0065189203179,
+    "support": 1.0,
+    "drift_m": 0.0015576085546425249,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.410596180373965
+    ]
+  },
+  {
+    "mirror": false,
+    "angle": 0,
+    "side": true,
+    "initial_penetration_mm": 0.011263501728947523,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.7447705759807848,
+    "dy_mm": 50.01458495844865,
+    "support": 1.0,
+    "drift_m": 0.09967490763137438,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      602.5,
+      93.49925822385238
+    ]
+  },
+  {
+    "mirror": false,
+    "angle": 0,
+    "side": false,
+    "initial_penetration_mm": 0.011263501728947523,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.19631652489309,
+    "dy_mm": 50.00651892701155,
+    "support": 1.0,
+    "drift_m": 0.0015572902085460407,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.4106009600096
+    ]
+  },
+  {
+    "mirror": false,
+    "angle": 5,
+    "side": true,
+    "initial_penetration_mm": 0.011263501728989156,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.7437307596718705,
+    "dy_mm": 50.01460056150459,
+    "support": 1.0,
+    "drift_m": 0.10580705601572331,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      601.25,
+      93.49883073526544
+    ]
+  },
+  {
+    "mirror": false,
+    "angle": 5,
+    "side": false,
+    "initial_penetration_mm": 0.011263501728989156,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.196315693235807,
+    "dy_mm": 50.00651892116462,
+    "support": 1.0,
+    "drift_m": 0.0015571342383763828,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.41060307509089
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": -5,
+    "side": true,
+    "initial_penetration_mm": 0.011263298088495799,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.735810848080751,
+    "dy_mm": 50.01364486738763,
+    "support": 1.0,
+    "drift_m": 0.10261615299438653,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      603.75,
+      93.49906765714945
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": -5,
+    "side": false,
+    "initial_penetration_mm": 0.011263298088495799,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.191520479453192,
+    "dy_mm": 50.00583401124239,
+    "support": 1.0,
+    "drift_m": 0.0010513697997206399,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.42774318214863
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": 0,
+    "side": true,
+    "initial_penetration_mm": 0.011263298088357021,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.735438345443856,
+    "dy_mm": 50.013644045663305,
+    "support": 1.0,
+    "drift_m": 0.10726149049470096,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      603.75,
+      93.4973663712494
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": 0,
+    "side": false,
+    "initial_penetration_mm": 0.011263298088357021,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.19151568362895,
+    "dy_mm": 50.00583404345943,
+    "support": 1.0,
+    "drift_m": 0.0010498880149280893,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.42776981094073
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": 5,
+    "side": true,
+    "initial_penetration_mm": 0.011263298088412532,
+    "success": true,
+    "guard": false,
+    "attempts": 1,
+    "tail_tilt": 2.736077699203213,
+    "dy_mm": 50.013643784952905,
+    "support": 1.0,
+    "drift_m": 0.10596235756871297,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      603.75,
+      93.6123148496072
+    ]
+  },
+  {
+    "mirror": true,
+    "angle": 5,
+    "side": false,
+    "initial_penetration_mm": 0.011263298088412532,
+    "success": false,
+    "guard": true,
+    "attempts": 0,
+    "tail_tilt": 17.19151429817687,
+    "dy_mm": 50.00583408001266,
+    "support": 1.0,
+    "drift_m": 0.001048546645633997,
+    "secondary_ticks": 0,
+    "body": [
+      0.0,
+      0.0
+    ],
+    "guide": [
+      4000.0,
+      60.42779308681919
+    ]
+  }
+]

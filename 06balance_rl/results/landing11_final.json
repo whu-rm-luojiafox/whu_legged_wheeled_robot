@@ -1,0 +1,1920 @@
+{
+  "config": {
+    "status": "simulation-only",
+    "base": "v10",
+    "allowed_loads": [],
+    "weights": {
+      "drive": {
+        "path": "runs/terrain10_g2/combo_60.onnx",
+        "sha256": "776693a0120f3c53425908ed2d0add9546dafa3dd60971e2b78de206ab1cf60d"
+      },
+      "cushion": {
+        "path": "runs/cushion11_a/policy.json",
+        "sha256": "7390482ca1ea8dfaf3adef2db56f321a55ea5b58714294b122b9974ad57ce7d6"
+      },
+      "recover": {
+        "path": "runs/recover11e/policy.json",
+        "sha256": "4c950f99d8a7ce5c2437bc6a9e041939d5b5bee142a7774270387aaed139b95d"
+      },
+      "rise": {
+        "path": "runs/rise11a/policy.json",
+        "sha256": "bc07ecf88e90198f5ca05a95daba723dd4b01e1a92a4bdccf61005fe5fe8f590"
+      },
+      "climb_feedback": {
+        "path": "runs/climb11b/iter_10.json",
+        "sha256": "6b9ddc788c0938f8c464e57e7d3540ba976edd46a4d7f846747f29ea7dd9fb89",
+        "activation": "--chain-test only"
+      }
+    }
+  },
+  "cases": [
+    {
+      "version": "v10",
+      "kind": "jump",
+      "case": [
+        72,
+        420.62
+      ],
+      "ok": false,
+      "stable": false,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 27,
+        "land": 29,
+        "guard": 40,
+        "timeout": 125
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 26.657152913408936,
+      "strategy": "",
+      "peak_tilt": 22.222627634486933,
+      "end_tilt": 13.426137564896205,
+      "end_position": -2.7492857238542747,
+      "travel": 2.869562436570167,
+      "backward": 2.788973391443245,
+      "min_v": -1.0775162535153429,
+      "peak_n": {
+        "guide": 801.3393567900962,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "jump",
+      "case": [
+        72,
+        420.62
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 41,
+        "balanced": 44
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.516986811418043,
+      "end_tilt": 1.094262259842732,
+      "end_position": -0.016622746582864525,
+      "travel": 0.06751145864002131,
+      "backward": 0.0671433261119837,
+      "min_v": -0.5283644819685483,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "restart",
+      "case": [
+        57,
+        81.1
+      ],
+      "ok": false,
+      "stable": false,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 91,
+        "guard": 100,
+        "recovery": 236
+      },
+      "reference_cm": 31.0,
+      "ref_span_rad": null,
+      "strategy": "base",
+      "peak_tilt": 27.721391502684856,
+      "end_tilt": 1.080199127634566,
+      "end_position": 0.2019408496054888,
+      "travel": 0.3688245043433992,
+      "backward": 0.3299405794147361,
+      "min_v": -0.8629430652056272,
+      "peak_n": {
+        "guide": 278.42949196817693,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "restart",
+      "case": [
+        61,
+        84.14
+      ],
+      "ok": false,
+      "stable": false,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 91,
+        "guard": 101,
+        "recovery": 238
+      },
+      "reference_cm": 31.0,
+      "ref_span_rad": null,
+      "strategy": "base",
+      "peak_tilt": 27.681222118157446,
+      "end_tilt": 1.0426337373104702,
+      "end_position": 0.1336874414328622,
+      "travel": 0.4440502648438834,
+      "backward": 0.4061317432763605,
+      "min_v": -0.8972478489555635,
+      "peak_n": {
+        "guide": 175.4405454658195,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "restart",
+      "case": [
+        57,
+        81.1
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 91
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": null,
+      "strategy": "rear_fold11",
+      "peak_tilt": 12.222583765964549,
+      "end_tilt": 0.9545478798880053,
+      "end_position": 0.03810490014906946,
+      "travel": 0.23812045043197796,
+      "backward": 0.0,
+      "min_v": -0.3338708186926485,
+      "peak_n": {
+        "guide": 0.00029499918241980235,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "restart",
+      "case": [
+        61,
+        84.14
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 91
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": null,
+      "strategy": "rear_fold11",
+      "peak_tilt": 11.91802270126564,
+      "end_tilt": 1.0362707474331798,
+      "end_position": 0.16501637424210874,
+      "travel": 0.22732529145714064,
+      "backward": 0.0,
+      "min_v": -0.07918354570925801,
+      "peak_n": {
+        "guide": 0.7182720113455983,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "guide",
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "ok": false,
+      "stable": false,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "guard": 1
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": null,
+      "strategy": "",
+      "peak_tilt": 17.196329562565943,
+      "end_tilt": 17.196329562565943,
+      "end_position": 0.0014412226027579525,
+      "travel": 0.0015634514249506012,
+      "backward": 0.0,
+      "min_v": 0.00035801609969948885,
+      "peak_n": {
+        "guide": 60.41050156730096,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "guide",
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "ok": false,
+      "stable": false,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "guard": 1
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": null,
+      "strategy": "",
+      "peak_tilt": 9.14104716977967,
+      "end_tilt": 8.952011070583186,
+      "end_position": 0.0021552096256212154,
+      "travel": 0.002324687901940828,
+      "backward": 0.0,
+      "min_v": 0.0001736359643749562,
+      "peak_n": {
+        "guide": 14.728986360749087,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "guide",
+      "case": [
+        6,
+        23.34,
+        "d24f5e9481"
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "guard": 1,
+        "recovery": 12,
+        "rearm": 131
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": null,
+      "strategy": "",
+      "peak_tilt": 19.152243217329424,
+      "end_tilt": 0.2952933491637525,
+      "end_position": -0.020765801524847725,
+      "travel": 0.09773034002812853,
+      "backward": 0.09358796542879794,
+      "min_v": -0.32587660437428934,
+      "peak_n": {
+        "guide": 93.50225388718447,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "guide",
+      "case": [
+        78,
+        439.0,
+        "16b1211c3a"
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": false,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "guard": 1,
+        "recovery": 12,
+        "rearm": 110
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": null,
+      "strategy": "",
+      "peak_tilt": 9.14104716977967,
+      "end_tilt": 2.3652430397416495,
+      "end_position": 0.09251479299652295,
+      "travel": 0.09296047330470601,
+      "backward": 0.018335936010192115,
+      "min_v": -0.12000930707795186,
+      "peak_n": {
+        "guide": 11.131563527749803,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        17,
+        611200,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 50,
+        "balanced": 50
+      },
+      "reference_cm": 17.0,
+      "ref_span_rad": 7.018058422746727,
+      "strategy": "",
+      "peak_tilt": 11.635836501100567,
+      "end_tilt": 0.39925692236564986,
+      "end_position": -0.5753237865675332,
+      "travel": 0.5773461172429502,
+      "backward": 0.5772810641168153,
+      "min_v": -1.002886758907771,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        17,
+        611200,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 77,
+        "balanced": 77
+      },
+      "reference_cm": 17.0,
+      "ref_span_rad": 19.58265995011614,
+      "strategy": "",
+      "peak_tilt": 12.009825422838595,
+      "end_tilt": 0.33012824838366844,
+      "end_position": -1.4503901713986602,
+      "travel": 1.4823165175846282,
+      "backward": 1.481826889233148,
+      "min_v": -1.4776660765706506,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        18,
+        611201,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 44,
+        "balanced": 44
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": 3.2182758576177393,
+      "strategy": "",
+      "peak_tilt": 11.513358994613819,
+      "end_tilt": 0.4053230521069154,
+      "end_position": -0.22760028201930663,
+      "travel": 0.2276396725307298,
+      "backward": 0.22760028201930663,
+      "min_v": -0.5736097770300436,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        18,
+        611201,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 45,
+        "balanced": 45
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": 3.882685140253768,
+      "strategy": "",
+      "peak_tilt": 11.367125904763773,
+      "end_tilt": 0.4048678426390275,
+      "end_position": -0.26807059417964757,
+      "travel": 0.26811930145452173,
+      "backward": 0.26807059417964757,
+      "min_v": -0.6561903428514672,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        19,
+        611202,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 27,
+        "land": 29,
+        "ready": 47,
+        "balanced": 47
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 5.360656795966449,
+      "strategy": "",
+      "peak_tilt": 11.827273416993362,
+      "end_tilt": 0.2270515881145737,
+      "end_position": -0.3390692293643904,
+      "travel": 0.33911101299632934,
+      "backward": 0.3390692293643904,
+      "min_v": -0.9071917528094967,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        19,
+        611202,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 27,
+        "land": 29,
+        "ready": 66,
+        "balanced": 66
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 14.079780812199203,
+      "strategy": "",
+      "peak_tilt": 13.40591201172946,
+      "end_tilt": 0.10798248953911321,
+      "end_position": -0.9712013164482285,
+      "travel": 1.0448994311725943,
+      "backward": 1.0447600303739848,
+      "min_v": -1.3217261483786922,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        20,
+        611203,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 27,
+        "land": 29,
+        "ready": 43,
+        "balanced": 44
+      },
+      "reference_cm": 20.0,
+      "ref_span_rad": 2.401135791059776,
+      "strategy": "",
+      "peak_tilt": 11.187886908290444,
+      "end_tilt": 0.16552769697321165,
+      "end_position": -0.10533161608449886,
+      "travel": 0.10543670101732487,
+      "backward": 0.10533161608449886,
+      "min_v": -0.3997013771608006,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        20,
+        611203,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 43,
+        "balanced": 44
+      },
+      "reference_cm": 20.0,
+      "ref_span_rad": 2.3319549671424236,
+      "strategy": "",
+      "peak_tilt": 10.938206701176545,
+      "end_tilt": 0.1736299059795886,
+      "end_position": -0.10135554027961244,
+      "travel": 0.10149599116588243,
+      "backward": 0.10135554027961244,
+      "min_v": -0.3981304366222312,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        21,
+        611204,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 48,
+        "balanced": 48
+      },
+      "reference_cm": 21.0,
+      "ref_span_rad": 0.7004025990237253,
+      "strategy": "",
+      "peak_tilt": 10.771404148866509,
+      "end_tilt": 0.04882671082370332,
+      "end_position": 0.04929851079486116,
+      "travel": 0.09737215882079191,
+      "backward": 0.0,
+      "min_v": -0.08437565447010532,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        21,
+        611204,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 48,
+        "balanced": 48
+      },
+      "reference_cm": 21.0,
+      "ref_span_rad": 0.7246413249113566,
+      "strategy": "",
+      "peak_tilt": 10.487874167176935,
+      "end_tilt": 0.057191663514198986,
+      "end_position": 0.060650888822204346,
+      "travel": 0.10737483211855067,
+      "backward": 0.0,
+      "min_v": -0.0619941397019094,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        22,
+        611205,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 25,
+        "land": 29,
+        "ready": 46,
+        "balanced": 46
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": 0.6867934562194006,
+      "strategy": "",
+      "peak_tilt": 9.815964761385473,
+      "end_tilt": 0.06904152951178318,
+      "end_position": 0.056603317567116354,
+      "travel": 0.10451232919965601,
+      "backward": 0.0,
+      "min_v": -0.17043320294707756,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        22,
+        611205,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 25,
+        "land": 29,
+        "ready": 48,
+        "balanced": 48
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": 0.4956447718684601,
+      "strategy": "",
+      "peak_tilt": 9.650545648434564,
+      "end_tilt": 0.06025515957268721,
+      "end_position": 0.07936219509188787,
+      "travel": 0.10716047546833028,
+      "backward": 0.0,
+      "min_v": -0.11442011944556893,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        23,
+        611206,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 52,
+        "balanced": 52
+      },
+      "reference_cm": 23.0,
+      "ref_span_rad": 0.7803960935806928,
+      "strategy": "",
+      "peak_tilt": 12.000270426657142,
+      "end_tilt": 0.1746922723604403,
+      "end_position": 0.05444425726470103,
+      "travel": 0.1015700163878368,
+      "backward": 0.001127229812724404,
+      "min_v": -0.2013121748530328,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        23,
+        611206,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 52,
+        "balanced": 52
+      },
+      "reference_cm": 23.0,
+      "ref_span_rad": 0.6951132233441818,
+      "strategy": "",
+      "peak_tilt": 12.014281405798153,
+      "end_tilt": 0.16487469890969023,
+      "end_position": 0.06166454942216099,
+      "travel": 0.10138631906527709,
+      "backward": 0.001114986773129827,
+      "min_v": -0.17643292930948928,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        25,
+        611207,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 54,
+        "balanced": 54
+      },
+      "reference_cm": 25.0,
+      "ref_span_rad": 0.579999040777834,
+      "strategy": "",
+      "peak_tilt": 9.62052470109694,
+      "end_tilt": 0.3470210683886,
+      "end_position": 0.1470647126237578,
+      "travel": 0.14712746568219548,
+      "backward": 0.0,
+      "min_v": -0.0503002288362721,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        25,
+        611207,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 54,
+        "balanced": 54
+      },
+      "reference_cm": 25.0,
+      "ref_span_rad": 0.7942024435220542,
+      "strategy": "",
+      "peak_tilt": 9.565419163055225,
+      "end_tilt": 0.3351825857435623,
+      "end_position": 0.17641021117629668,
+      "travel": 0.17646280761371555,
+      "backward": 0.0,
+      "min_v": -0.0014596292822375773,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        27,
+        611208,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 52,
+        "balanced": 52
+      },
+      "reference_cm": 27.0,
+      "ref_span_rad": 0.615819931142306,
+      "strategy": "",
+      "peak_tilt": 13.989915625896082,
+      "end_tilt": 0.4404573867663989,
+      "end_position": 0.1106472780541142,
+      "travel": 0.1106903606226698,
+      "backward": 0.0,
+      "min_v": -0.15511021312130685,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        27,
+        611208,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 52,
+        "balanced": 52
+      },
+      "reference_cm": 27.0,
+      "ref_span_rad": 0.5205357513196237,
+      "strategy": "",
+      "peak_tilt": 13.944089865418237,
+      "end_tilt": 0.4268999675888668,
+      "end_position": 0.12300592358187416,
+      "travel": 0.1230440486692914,
+      "backward": 0.0,
+      "min_v": -0.12714871822213866,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        30,
+        611209,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 30.0,
+      "ref_span_rad": 0.3263323977824969,
+      "strategy": "",
+      "peak_tilt": 10.020043011068985,
+      "end_tilt": 0.45417850145416566,
+      "end_position": 0.17403193915487988,
+      "travel": 0.17406374579695158,
+      "backward": 0.0,
+      "min_v": -0.10474472730766939,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        30,
+        611209,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 30.0,
+      "ref_span_rad": 0.5704687339950718,
+      "strategy": "",
+      "peak_tilt": 9.874697458233436,
+      "end_tilt": 0.4382247443614448,
+      "end_position": 0.15144698557349404,
+      "travel": 0.15150460792879766,
+      "backward": 0.0,
+      "min_v": -0.15917508082567577,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        32,
+        611210,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 32.0,
+      "ref_span_rad": 0.8173614505925113,
+      "strategy": "",
+      "peak_tilt": 9.335440193799359,
+      "end_tilt": 0.39593596835197775,
+      "end_position": 0.2629194139847633,
+      "travel": 0.26293143667302743,
+      "backward": 0.0,
+      "min_v": -0.006817782246860336,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        32,
+        611210,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 32.0,
+      "ref_span_rad": 0.5419557343388424,
+      "strategy": "",
+      "peak_tilt": 9.302426551654284,
+      "end_tilt": 0.37951633075555524,
+      "end_position": 0.19690139233440543,
+      "travel": 0.19692049774374512,
+      "backward": 0.0,
+      "min_v": -0.12155147370671228,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        34,
+        611211,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 57,
+        "balanced": 57
+      },
+      "reference_cm": 34.0,
+      "ref_span_rad": 0.8568346885115288,
+      "strategy": "",
+      "peak_tilt": 10.205883240680087,
+      "end_tilt": 0.3139062263501588,
+      "end_position": 0.2850039074918104,
+      "travel": 0.28502761819889494,
+      "backward": 0.0,
+      "min_v": -0.0021228232032143627,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v10",
+      "kind": "standing",
+      "case": [
+        34,
+        611211,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 58,
+        "balanced": 58
+      },
+      "reference_cm": 34.0,
+      "ref_span_rad": 2.052944635158769,
+      "strategy": "",
+      "peak_tilt": 10.320314954249424,
+      "end_tilt": 0.2985845593668055,
+      "end_position": 0.3519242524578583,
+      "travel": 0.3519398247592375,
+      "backward": 0.0,
+      "min_v": 0.003170296290716492,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        17,
+        611200,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 39,
+        "balanced": 44
+      },
+      "reference_cm": 17.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.635836501100567,
+      "end_tilt": 0.48219318480143286,
+      "end_position": -0.09060094523947668,
+      "travel": 0.09064531589985868,
+      "backward": 0.09060094523947668,
+      "min_v": -0.3749963012259728,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        17,
+        611200,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 39,
+        "balanced": 44
+      },
+      "reference_cm": 17.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.587470742019667,
+      "end_tilt": 0.4760617168659685,
+      "end_position": -0.08700686904237444,
+      "travel": 0.08704295748712261,
+      "backward": 0.08700686904237444,
+      "min_v": -0.41660570749533876,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        18,
+        611201,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 39,
+        "balanced": 44
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.513358994613819,
+      "end_tilt": 0.3902087593492692,
+      "end_position": -0.036004523146263526,
+      "travel": 0.07315716852636915,
+      "backward": 0.036004523146263526,
+      "min_v": -0.2439105814460618,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        18,
+        611201,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 39,
+        "balanced": 44
+      },
+      "reference_cm": 18.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.367125904763773,
+      "end_tilt": 0.3848565235487675,
+      "end_position": -0.032335148891963074,
+      "travel": 0.07476924244067844,
+      "backward": 0.032335148891963074,
+      "min_v": -0.31162419959545123,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        19,
+        611202,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 42,
+        "balanced": 44
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.280976502073726,
+      "end_tilt": 0.22049996890874052,
+      "end_position": 0.011662791911849518,
+      "travel": 0.08394177894320257,
+      "backward": 0.005623442151373577,
+      "min_v": -0.41752693863296936,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        19,
+        611202,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 41,
+        "balanced": 44
+      },
+      "reference_cm": 19.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.04465342004824,
+      "end_tilt": 0.21542832298870287,
+      "end_position": 0.014286967200653172,
+      "travel": 0.08628877671076458,
+      "backward": 0.02083615167844771,
+      "min_v": -0.4960509464679872,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        20,
+        611203,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 42,
+        "balanced": 44
+      },
+      "reference_cm": 20.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 11.187886908290444,
+      "end_tilt": 0.12009839368302247,
+      "end_position": 0.030585259724164447,
+      "travel": 0.0735886583047376,
+      "backward": 0.0,
+      "min_v": -0.32406625162810004,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        20,
+        611203,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 42,
+        "balanced": 44
+      },
+      "reference_cm": 20.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.938206701176545,
+      "end_tilt": 0.13070243849035892,
+      "end_position": 0.03131388498418464,
+      "travel": 0.07304284003826376,
+      "backward": 0.0,
+      "min_v": -0.32612947970393796,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        21,
+        611204,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 26,
+        "land": 29,
+        "ready": 50,
+        "balanced": 50
+      },
+      "reference_cm": 21.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.771404148866509,
+      "end_tilt": 0.0748428455349775,
+      "end_position": 0.0585966562824653,
+      "travel": 0.1389455753420049,
+      "backward": 0.0,
+      "min_v": -0.06743633174987396,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        21,
+        611204,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 25,
+        "land": 29,
+        "ready": 50,
+        "balanced": 50
+      },
+      "reference_cm": 21.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.487874167176935,
+      "end_tilt": 0.07657879501836642,
+      "end_position": 0.058232138796062434,
+      "travel": 0.12956294192520862,
+      "backward": 0.0,
+      "min_v": -0.07294126780262257,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        22,
+        611205,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 25,
+        "land": 29,
+        "ready": 46,
+        "balanced": 46
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.815964761385473,
+      "end_tilt": 0.08303879699218933,
+      "end_position": 0.08058568714860376,
+      "travel": 0.10451232919965601,
+      "backward": 0.0,
+      "min_v": -0.17043320294707756,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        22,
+        611205,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 25,
+        "land": 29,
+        "ready": 46,
+        "balanced": 46
+      },
+      "reference_cm": 22.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.650545648434564,
+      "end_tilt": 0.06114447520183714,
+      "end_position": 0.08187638223528376,
+      "travel": 0.10817713194211756,
+      "backward": 0.0,
+      "min_v": -0.11442011944556893,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        23,
+        611206,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 45,
+        "balanced": 52
+      },
+      "reference_cm": 23.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 12.000270426657142,
+      "end_tilt": 0.1645080695749845,
+      "end_position": 0.0981378081901748,
+      "travel": 0.12247086236084702,
+      "backward": 0.001127229812724404,
+      "min_v": -0.03981774397894774,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        23,
+        611206,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 45,
+        "balanced": 52
+      },
+      "reference_cm": 23.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 12.014281405798153,
+      "end_tilt": 0.15535446449603393,
+      "end_position": 0.09934341288185192,
+      "travel": 0.12165424841087093,
+      "backward": 0.001114986773129827,
+      "min_v": -0.052078698765088735,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        25,
+        611207,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 54,
+        "balanced": 54
+      },
+      "reference_cm": 25.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.62052470109694,
+      "end_tilt": 0.3360459464697723,
+      "end_position": 0.1317293776562773,
+      "travel": 0.13179955266601878,
+      "backward": 0.0,
+      "min_v": -0.0503002288362721,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        25,
+        611207,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 54,
+        "balanced": 54
+      },
+      "reference_cm": 25.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.565419163055225,
+      "end_tilt": 0.3053518222804713,
+      "end_position": 0.13339976772130652,
+      "travel": 0.15104097629766078,
+      "backward": 0.0,
+      "min_v": -0.024830442023235276,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        27,
+        611208,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 46,
+        "balanced": 52
+      },
+      "reference_cm": 27.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 13.989915625896082,
+      "end_tilt": 0.44554392139726356,
+      "end_position": 0.14144192457058197,
+      "travel": 0.14147731248247847,
+      "backward": 0.0,
+      "min_v": -0.11226134578369941,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        27,
+        611208,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 31,
+        "land": 35,
+        "ready": 52,
+        "balanced": 52
+      },
+      "reference_cm": 27.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 13.944089865418237,
+      "end_tilt": 0.42956156491467395,
+      "end_position": 0.14187218998419504,
+      "travel": 0.14190345652395497,
+      "backward": 0.0,
+      "min_v": -0.12297495292708796,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        30,
+        611209,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 30.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.020043011068985,
+      "end_tilt": 0.4570921177857392,
+      "end_position": 0.17926761690250967,
+      "travel": 0.17929875698691874,
+      "backward": 0.0,
+      "min_v": -0.10474472730766939,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        30,
+        611209,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 30.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.874697458233436,
+      "end_tilt": 0.45460828183706725,
+      "end_position": 0.17969916488669693,
+      "travel": 0.1797463163201532,
+      "backward": 0.0,
+      "min_v": -0.1568147037077972,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        32,
+        611210,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 32.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.335440193799359,
+      "end_tilt": 0.36973260174622835,
+      "end_position": 0.21645010413992008,
+      "travel": 0.2164622911051685,
+      "backward": 0.0,
+      "min_v": -0.025357695010749644,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        32,
+        611210,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 32.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 9.302426551654284,
+      "end_tilt": 0.3899611132025379,
+      "end_position": 0.21646079074928673,
+      "travel": 0.21647900175129559,
+      "backward": 0.0,
+      "min_v": -0.12155147370671228,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        34,
+        611211,
+        97.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 57,
+        "balanced": 57
+      },
+      "reference_cm": 34.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.205883240680087,
+      "end_tilt": 0.2902200929663676,
+      "end_position": 0.23598008601713824,
+      "travel": 0.23600452760333848,
+      "backward": 0.0,
+      "min_v": -0.027287771009817996,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    },
+    {
+      "version": "v11",
+      "kind": "standing",
+      "case": [
+        34,
+        611211,
+        103.0
+      ],
+      "ok": true,
+      "stable": true,
+      "clean": true,
+      "phase": "DRIVE",
+      "events": {
+        "start": 0,
+        "touch": 35,
+        "land": 39,
+        "ready": 56,
+        "balanced": 56
+      },
+      "reference_cm": 34.0,
+      "ref_span_rad": 0.0,
+      "strategy": "",
+      "peak_tilt": 10.320314954249424,
+      "end_tilt": 0.23744984220681223,
+      "end_position": 0.23636515866566485,
+      "travel": 0.23722999700410455,
+      "backward": 0.0,
+      "min_v": -0.053323589899591815,
+      "peak_n": {
+        "guide": 0.0,
+        "body": 0.0
+      }
+    }
+  ]
+}

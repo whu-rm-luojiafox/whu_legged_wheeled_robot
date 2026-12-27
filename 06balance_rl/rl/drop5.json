@@ -1,0 +1,10 @@
+{
+  "path": "runs/drop05/step_100.onnx",
+  "sha256": "80ac4cca56d15a1571c9ce8a90df5502040ddac72ab4dd61093cd265d2761d79",
+  "features": 73,
+  "history": 5,
+  "outputs": 6,
+  "period_ms": 40,
+  "selection": "results/drop5_selection.json",
+  "validation": "results/drop5_validation.json"
+}

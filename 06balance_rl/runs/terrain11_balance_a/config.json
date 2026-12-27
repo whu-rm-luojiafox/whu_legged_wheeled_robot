@@ -1,0 +1,73 @@
+{
+  "tag": "terrain11_balance_a",
+  "n": 256,
+  "seed": 113707,
+  "save": 20,
+  "iters": 80,
+  "curriculum": 30,
+  "lr": 0.00016,
+  "std": 0.115,
+  "floor": 0.005,
+  "init": "runs/terrain10_g2/checkpoint_60.pt",
+  "task": "terrain11",
+  "geometry": "guides",
+  "focus": true,
+  "stairs": false,
+  "clean_landing": true,
+  "clearance_m": 0.042,
+  "max_contact_s": 0.12,
+  "stable_ticks": 15,
+  "rollers": {
+    "status": "simulation-estimate",
+    "single_ccd": false,
+    "ccd_iterations": 100,
+    "ccd_tolerance": 1e-08,
+    "diameter_mm": 27.0,
+    "width_mm": 9.0,
+    "mass_kg_each": 0.008,
+    "bearing_damping_Nms": 1.5e-05,
+    "axis": [
+      0,
+      1,
+      0
+    ],
+    "under": {
+      "front_x": 39.54837,
+      "rear_x": -32.59837,
+      "abs_y": 103.0,
+      "z": -103.14608
+    },
+    "corner": {
+      "front_x": 255.975,
+      "rear_x": -249.025,
+      "abs_y": 81.5,
+      "z": -81.5
+    },
+    "evidence": {
+      "operator": "approximately 27 mm diameter, four underbody and four corners, horizontal axles",
+      "cad": "underbody x and z from bracket holes, bracket faces y=+/-93 to +/-98 mm",
+      "assumptions": "corner mounting pattern used as XY estimate, Z estimated, underbody mounted outward, all widths, masses and bearing damping unmeasured"
+    }
+  },
+  "levels_m": [
+    0.0,
+    0.02,
+    0.03,
+    0.04,
+    0.045,
+    0.05,
+    0.055,
+    0.06,
+    -0.04,
+    -0.1,
+    -0.2,
+    0.03
+  ],
+  "frames": 5,
+  "schema": "drive06-v2",
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "horizon": 32,
+  "initial_parity": 5.7220458984375e-06,
+  "base": "1b3fde8b6c93927145ae9aef183141de0fdc22a3acd17de7559b7a1112c6d794",
+  "pt": "38b6cc004f6ffd3a953b0b8872d2bd5c399e731d32a4936ea1c7a722aeee3ead"
+}

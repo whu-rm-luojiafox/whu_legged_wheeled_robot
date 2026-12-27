@@ -1,0 +1,20 @@
+{
+  "status": "simulation-only",
+  "allowed_loads": [],
+  "drive": {
+    "path": "runs/terrain9_a/combo_100.onnx",
+    "sha256": "2ec593dffd5fee766dbbda193c036db7e0557fbbd4b561f0f7dd1d534676e8c4"
+  },
+  "climb": {
+    "path": "runs/climb9c/policy.npz",
+    "sha256": "f331644918535478e540d1aeba500ba4e80b93b2284c57cd3e1d87ee11790bb8"
+  },
+  "curb": {
+    "path": "runs/curb9_b/iter_23.json",
+    "sha256": "7dadf00cde33288101483670ba4b4c8050da9731a0c5741eb87aaa37da85d1ef"
+  },
+  "reference": {
+    "path": "runs/terrain8_b/combo_20.onnx",
+    "sha256": "64713eac0be6289d2986c470e2b6a7c284e397257c7c43d78186782eb63c160d"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "path": "runs/impact62/final.onnx",
+  "schema": "drive06-v2",
+  "frames": 5,
+  "sha256": "7e262f2c004134a19abb334c4e75f54b9a6c821de5a668ff4222a3bb08decfd4",
+  "status": "simulation-only",
+  "routing": "landing62",
+  "base_sha256": "1b3fde8b6c93927145ae9aef183141de0fdc22a3acd17de7559b7a1112c6d794",
+  "tests": [
+    "results/transition62_v62final.json",
+    "results/holdout62_v62final.json",
+    "results/handoff6_v62final.json",
+    "results/landing61_7e262f2c0041.json",
+    "results/drop62_v62final.json",
+    "results/drop62_v62finalhold.json",
+    "results/rearm61_v62final.json",
+    "results/blind6_v62final.json",
+    "results/drive6_v62final_full.json",
+    "results/st62/comparison.json"
+  ],
+  "jump_residual": "runs/land62_a/step_100.onnx",
+  "late_prior": "runs/land62_fit/prior.json",
+  "drive_parent": "5689b0cd2059472b72492ea88db330565c6f18704d16eced759ed7f02f4e6ed5",
+  "recovery_sha256": "1678156f61490edeb561a31c099ba779c5f8d646d151c342d4c2b0b907528176"
+}

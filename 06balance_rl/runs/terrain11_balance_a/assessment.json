@@ -1,0 +1,25 @@
+{
+  "status": "simulation-only, keep terrain10_g2/60 as the baseline",
+  "reason": "Development 5 cm clean 4 to 3 of 14. Fresh 5 cm clean 3 to 5 of 16, but 5 cm split-height stable 6 to 3 of 8 with guards 2 to 4. Both split-height clean 0 of 8.",
+  "warnings": [
+    "Warp 1.14.0 cylinder/box supports at most one contact in this version.",
+    "Warning: EPA horizon = 24 is not large enough. Repeated in training, incidence not counted. No equivalent warning observed in native CPU tests. Numerical invalid metric does not test for EPA capacity."
+  ],
+  "train_sec": 189.27,
+  "steps": 655360,
+  "steps_at_frozen_candidate": 491520,
+  "onnx_max": 7.62939453125e-06,
+  "invalid_max": 0.0,
+  "side_edge_step_fraction": 0.10690155029296874,
+  "development": "results/screen10_v11baladev.json",
+  "holdout": "results/balance11_a.json",
+  "commands": [
+    "python -B -u train_terrain11.py --tag terrain11_balance_a",
+    "python -B -u screen10.py --tag v11baladev --workers 2 --models terrain10_g2/60 terrain11_balance_a/20 terrain11_balance_a/40 terrain11_balance_a/60 terrain11_balance_a/80",
+    "python -B -u audit_balance11.py --tag a --screen v11baladev"
+  ],
+  "sources": {
+    "train_terrain11.py": "9328d1c2da5b969fabc88d13c1fdea5b0698f6ad7215d1ab93763bae9e9cf359",
+    "audit_balance11.py": "2f3381719dd340f7967c002c94cbd4342ecba43dc7afb8bd3d1dfb118e30d06f"
+  }
+}
